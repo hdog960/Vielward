@@ -160,6 +160,7 @@ async function toggleWorldPreview(){
   await window.VeilwardRasterPilot.load();
   await Promise.all([window.VeilwardRasterPilot.loadWinterScenery?.(),
    window.VeilwardRasterPilot.loadLandmarkScenery?.(),window.VeilwardRoutes.loadMaterials?.(),
+   window.VeilwardRasterPilot.loadWorkshopScenery?.(),
    window.VeilwardTerrainArt.loadRegionalGround?.(),window.VeilwardTerrainArt.loadShoreScenery?.(),
    window.VeilwardTerrainArt.loadWaterMaterials?.(),window.VeilwardIllustration.loadHabitat?.()]);
   // Decode the independent painted Greenwood sprites before world tiles

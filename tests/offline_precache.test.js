@@ -69,6 +69,7 @@ async function verifyPrecache() {
   ["world_illustration.js", "HABITAT_SCENERY"],
   ["world_raster_pilot.js", "WINTER_SCENERY"],
   ["world_raster_pilot.js", "LANDMARK_SCENERY"],
+  ["world_raster_pilot.js", "WORKSHOP_SCENERY"],
   ["world_greenwood_art.js", "WOODLAND_SCENERY"]
  ];
  for (const [script, declaration] of scenerySources) {

@@ -58,6 +58,22 @@ const jump = id => page.evaluate(node => {
  return point;
 }, id);
 
+const visitWorkshop = () => page.evaluate(() => {
+ const world = window.surveyStream;
+ const entry = world.jumpToNode("joren");
+ if (world.geometry.nearbyInteraction(entry.x, entry.y)?.id !== "joren_door")
+  throw Error("The workshop inspection point must stay at the original doorstep");
+ const solid = world.geometry.solids.find(solid => solid.id === "joren_building");
+ const xs = solid.polygon.map(point => point[0]), ys = solid.polygon.map(point => point[1]);
+ const left = Math.min(...xs), right = Math.max(...xs), bottom = Math.max(...ys);
+ const x = left + (right - left) * .14, y = bottom + 98;
+ if (world.blocked(x, y) || !world.blocked(x, bottom - 110))
+  throw Error("The painted workshop frontage must preserve passable ground and the physical wall");
+ Object.assign(world.player, {x, y, moving: false});
+ world.warm(x, y, 2400, 1500);
+ return {node: "joren", x, y};
+});
+
 // Replay source centerlines through the production mover at a fixed
 // frame interval. The disposable review player has no campaign save.
 async function replayRoads() {
@@ -162,6 +178,7 @@ try {
  await page.locator("#pause").waitFor({state: "hidden"});
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.winterSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.landmarkSceneryReady), true);
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.shoreSceneryReady), true, "Shore artwork must decode offline");
@@ -181,6 +198,7 @@ try {
  for (const [region, nodes] of Object.entries(anchors)) {
   for (const node of nodes) await capture(`${region}-${node}`, await jump(node));
  }
+ await capture("hollowreach-workshop-frontage", await visitWorkshop());
  const routeReplays = await replayRoads();
  assert.equal(routeReplays.length, 65);
  const crossings = routeReplays.filter(road => road.crossing);

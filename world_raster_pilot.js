@@ -14,6 +14,14 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
 const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=1";
+const WORKSHOP_SCENERY="./assets/veilward_workshop_setpieces.webp?v=1";
+let workshopScenery=null,workshopSceneryLoad=null;
+function loadWorkshopScenery(){
+ if(!workshopSceneryLoad)workshopSceneryLoad=decode(WORKSHOP_SCENERY,484,296,"Joren's workshop")
+  .then(image=>{workshopScenery=image;return image})
+  .catch(error=>{console.warn("Workshop scenery unavailable; using established art",error);return null});
+ return workshopSceneryLoad
+}
 const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,113,144],
  stall:[480,0,162,136],reeds:[642,0,170,89],memorial:[812,0,138,144]};
 let landmarkScenery=null,landmarkSceneryLoad=null;
@@ -161,6 +169,12 @@ function create(model,geometry,options={}){
  const region="hollowreach";
  const winter=(x,y)=>footprint.regionAt(x,y)?.id===region;
  const nodes=new Map(model.nodes.map(n=>[n.id,n]));
+ const workshopPolygon=geometry.solids.find(solid=>solid.id==="joren_building")?.polygon;
+ const workshopBounds=workshopPolygon&&[
+  Math.min(...workshopPolygon.map(p=>p[0])),Math.min(...workshopPolygon.map(p=>p[1])),
+  Math.max(...workshopPolygon.map(p=>p[0])),Math.max(...workshopPolygon.map(p=>p[1]))
+ ];
+ const workshopNode=nodes.get("joren")?.point.map(value=>value*model.worldDesign.worldUnitScale);
  function regionOfAnchor(id){return nodes.get(id)?.region}
  const supported=new Set(["snow_cottage","brazier","bridge_post","sign"]);
  const workshop=o=>o.kind==="forge_stall"&&o.anchor==="joren";
@@ -270,7 +284,47 @@ function create(model,geometry,options={}){
  }
  function drawHub(ctx,h){
   if(!coveredHub(h)||h.kind!=="smithy")return false;
+  if(workshopScenery&&workshopBounds){
+   drawWorkshop(ctx);
+   return true
+  }
   return stamp(ctx,1,h.x,h.y,410,355,false,1,2)
+ }
+ function drawWorkshop(ctx){
+  const [left,top,right,bottom]=workshopBounds;
+  const height=(bottom-top)*1.09;
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(workshopScenery,left-22,bottom-height,right-left+44,height);
+  ctx.restore()
+ }
+ function drawWorkshopGround(ctx,bounds){
+  if(!workshopScenery||!workshopBounds||!workshopNode||
+     typeof ctx.createRadialGradient!=="function")return;
+  const [left,top,right,bottom]=workshopBounds,[entryX,entryY]=workshopNode;
+  if(entryX-160>bounds[2]||right+190<bounds[0]||top-200>bounds[3]||entryY+210<bounds[1])return;
+  ctx.save();
+  const span=right-left,depth=bottom-top;
+  // An apron on the original dry doorstep leads toward the already
+  // collision-backed southwest face. The inspect point stays put.
+  const endX=left+span*.14,endY=bottom+81;
+  for(let col=0;col<22;col++)for(let row=-2;row<=2;row++){
+   const t=col/21,n=Math.sin(col*1.8+row*5.49);
+   if((Math.abs(row)*.28-t*.24)>.42+n*.16)continue;
+   const x=entryX+(endX-entryX)*t+n*9,y=entryY+(endY-entryY)*t+row*28+n*11;
+   if(geometry.obstacle(x,y,8)||geometry.waterAt(x,y,8)||!footprint.onLand(x,y))continue;
+   const width=28+(n+1)*10,height=12+(n+1)*5;
+   ctx.fillStyle="rgba(46,63,79,.28)";ctx.fillRect(x-3,y+2,width+2,height);
+   ctx.globalAlpha=.58;
+   ctx.drawImage(ground,(col%4)*32,64,32,32,x,y,width,height);
+   ctx.globalAlpha=1
+  }
+  ctx.translate(left+span*.57,bottom-24);ctx.scale(span*.58,depth*.14);
+  const shade=ctx.createRadialGradient(0,0,.18,0,0,1);
+  shade.addColorStop(0,"rgba(33,43,57,.60)");
+  shade.addColorStop(.7,"rgba(33,43,57,.31)");
+  shade.addColorStop(1,"rgba(33,43,57,0)");
+  ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);
+  ctx.restore()
  }
  function drawSetpieces(ctx,bounds,objects){
   let count=0;
@@ -625,6 +679,12 @@ function create(model,geometry,options={}){
    if(!paintWinterScenery(ctx,o))drawSetpieces(ctx,[o.x-550,o.y-550,o.x+550,o.y+550],[o]);
    ctx.restore();drawn++
   }
+  if(workshopScenery&&workshopBounds){
+   const [left,top,right]=workshopBounds;
+   if(player.x>=left&&player.x<=right&&player.y>=top-180&&player.y<top){
+    ctx.save();ctx.globalAlpha=.68;drawWorkshop(ctx);ctx.restore();drawn++
+   }
+  }
   return drawn
  }
  function drawVillageAtmosphere(ctx,bounds,objects=[]){
@@ -688,7 +748,13 @@ function create(model,geometry,options={}){
    const n=nodes.get(h.anchor);if(!n)continue;
    const x=n.point[0]*model.worldDesign.worldUnitScale;
    const y=n.point[1]*model.worldDesign.worldUnitScale;
-   if(visible(x,y,530))tasks.push({y,id:"h"+h.anchor,
+   if(workshopScenery&&workshopBounds){
+    const [left,top,right,bottom]=workshopBounds;
+    if(left-40<=bounds[2]&&right+40>=bounds[0]&&top-220<=bounds[3]&&bottom+60>=bounds[1])
+     tasks.push({y:bottom,id:"h"+h.anchor,paint:()=>drawWorkshop(ctx)});
+    if(visible(x+104,y+54,150))
+     tasks.push({y:y+54,id:"s-workshop-sign",paint:()=>stampWinterScenery(ctx,"sign",x+104,y+54,114)});
+   }else if(visible(x,y,530))tasks.push({y,id:"h"+h.anchor,
     paint:()=>drawHub(ctx,{...h,x,y})})
   }
   for(const o of objects){
@@ -1165,6 +1231,7 @@ function create(model,geometry,options={}){
  function drawVillageGround(ctx,bounds,objects=[]){
   // A source-authored square and connected cottage thresholds: NO painted
   // background, invented route, changed collider or free-floating art cards.
+  drawWorkshopGround(ctx,bounds);
   const node=nodes.get("village");if(!node)return false;
   const unit=model.worldDesign.worldUnitScale,x=node.point[0]*unit,y=node.point[1]*unit;
   // Landforms extend past the square; keep the distant chunks coherent
@@ -1272,7 +1339,8 @@ function create(model,geometry,options={}){
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
   handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintLandmarkSolid,paintLandmarkHub,paintWetlandReeds,stats}
 }
-window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,create,
+window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,loadWorkshopScenery,create,
+ get workshopSceneryReady(){return !!workshopScenery},
  get landmarkSceneryReady(){return !!landmarkScenery},
  get winterSceneryReady(){return !!winterScenery},
  get ready(){return !!picture&&!!detail&&!!ground&&!!neighborhood},
