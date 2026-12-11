@@ -64,17 +64,18 @@ function create(model,options={}){
  const climate=window.VeilwardClimate?window.VeilwardClimate.create(model):null;
  const footprint=options.footprint&&geometry&&window.VeilwardFootprint?
    window.VeilwardFootprint.create(model,geometry,options.footprint,{climate}):null;
+ const composedGround=!options.terrainArt&&window.VeilwardTerrainArt?.sceneGroundReady===true;
  const raster=geometry&&footprint&&climate&&window.VeilwardRasterPilot?.ready?
    window.VeilwardRasterPilot.create(model,geometry,{
-    footprint,climate,experimentalArchitecture:options.experimentalArchitecture===true
+    footprint,climate,composedCourt:composedGround,experimentalArchitecture:options.experimentalArchitecture===true
    }):null;
  const routeArt=geometry&&window.VeilwardRoutes?
-   window.VeilwardRoutes.create(model,geometry,{climate,raster}):null;
+   window.VeilwardRoutes.create(model,geometry,{climate,raster,composedCourt:composedGround}):null;
  const setpieces=geometry&&footprint&&climate&&window.VeilwardSetpieces?
    window.VeilwardSetpieces.create(model,geometry,{footprint,climate,raster}):null;
  const illustration=geometry&&footprint&&climate&&window.VeilwardIllustration?
    window.VeilwardIllustration.create(model,geometry,{footprint,climate,setpieces,raster,
-    composedLookout:!options.terrainArt&&window.VeilwardTerrainArt?.sceneGroundReady===true}):null;
+    composedLookout:composedGround}):null;
  const art=options.terrainArt||(geometry&&window.VeilwardTerrainArt?
    window.VeilwardTerrainArt.create(model,geometry,{canvasFactory:factory,footprint,climate,routeArt,illustration,setpieces,raster}):null);
  const points=Object.fromEntries(model.nodes.map(n=>[n.id,n]));

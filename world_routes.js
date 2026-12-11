@@ -121,6 +121,8 @@ function create(model,geometry,options={}){
  }
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
+  const courtEntry=options.composedCourt&&road.from==="village";
+  const courtExit=options.composedCourt&&road.to==="village";
   for(const [a,b,prior,len] of road.parts){
    if(!len)continue;
    const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len;
@@ -133,7 +135,11 @@ function create(model,geometry,options={}){
      (roadNoise(distance,113,seed,71)*2-1)*.21;
     const offset=radius*.58*Math.max(-1,Math.min(1,drift))*atJoin;
     const x=a[0]+dx*along-dy*offset,y=a[1]+dy*along+dx*offset;
-    const shoulder=radius*(.28+.33*roadNoise(distance,251,seed,63));
+    // The narrow streets run into one walkable plaza surface. Let their
+    // worn treads dissolve into the broad paving as they reach its center.
+    const courtDistance=courtEntry?distance:courtExit?road.total-distance:Infinity;
+    const approach=clamp((courtDistance-155)/215,0,1);
+    const shoulder=radius*(.28+.33*roadNoise(distance,251,seed,63))*approach*approach*(3-2*approach);
     const free=radius-Math.abs(offset)-6;
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
     const right=Math.min(free,shoulder*(.79+.48*roadNoise(distance,172,seed,97)));

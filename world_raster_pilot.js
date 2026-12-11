@@ -165,6 +165,7 @@ function create(model,geometry,options={}){
  // FAILED actual gameplay screenshot comparison; default to the better
  // existing painted PNG. Only isolated explicit test previews may opt in.
  const architectureExperiment=options.experimentalArchitecture===true;
+ const composedCourt=options.composedCourt===true;
  if(!geometry||!footprint||!climate)throw Error("Hollowreach art requires physical world geometry");
  const region="hollowreach";
  const winter=(x,y)=>footprint.regionAt(x,y)?.id===region;
@@ -276,6 +277,7 @@ function create(model,geometry,options={}){
   ctx.restore();return true
  }
  function drawStatic(ctx,s){
+  if(s?.id==="village_notice_post"&&stampWinterScenery(ctx,"sign",s.cx,s.cy,126))return true;
   if(s?.material==="lantern-post"&&winter(s.cx,s.cy))
    return drawNeighborhood(ctx,7,s.cx,s.cy,108,169);
   if(!s||!["tree-trunk","pine-trunk"].includes(s.material)||!winter(s.cx,s.cy))return false;
@@ -1266,7 +1268,7 @@ function create(model,geometry,options={}){
   }
   // Hand-laid winter flagstones: coherent bands and missing stones, not
   // isolated random pixel confetti. Most are partly submerged in snow.
-  for(let gy=-5;gy<=5;gy++)for(let gx=-7;gx<=7;gx++){
+  if(!composedCourt)for(let gy=-5;gy<=5;gy++)for(let gx=-7;gx<=7;gx++){
    const key=(gx*53+gy*101),h=Math.sin(key*2.17+19)*43758.5453;
    const f=h-Math.floor(h);
    const px=x+gx*51+(gy%2)*24+(f-.5)*13;
@@ -1296,9 +1298,19 @@ function create(model,geometry,options={}){
    if(Math.abs(o.x-x)>1800||Math.abs(o.y-y)>1450)continue;
    if(o.x+235<bounds[0]||o.x-235>bounds[2]||
      o.y+240<bounds[1]||o.y-300>bounds[3])continue;
+   const side=o.seed%2?1:-1;
+   if(composedCourt&&typeof ctx.createRadialGradient==="function"){
+    ctx.save();ctx.translate(o.x+o.r*.20,o.y+o.r*.26);ctx.scale(o.r*1.85,o.r*.87);
+    const shade=ctx.createRadialGradient(0,0,.12,0,0,1);
+    shade.addColorStop(0,"rgba(32,47,65,.42)");
+    shade.addColorStop(.52,"rgba(44,62,82,.26)");
+    shade.addColorStop(1,"rgba(58,79,97,0)");
+    ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();
+    drawEnvironment(ctx,3,o.x+o.r*.84*side,o.y+o.r*.32,o.r*1.5,o.r*.71,side<0,.64);
+    continue
+   }
    oval(o.x+15,o.y+14,o.r*1.7,o.r*.67,"rgba(45,64,84,.13)");
    oval(o.x-5,o.y+o.r*.62,o.r*1.36,o.r*.59,"rgba(116,138,159,.12)");
-   const side=o.seed%2?1:-1;
    // Two staggered bands of entrance paving immediately OUTSIDE the structure.
    for(let k=0;k<9;k++){
     const px=o.x+(k-4)*28+side*3,py=o.y+o.r*.60+(k%3)*24;
@@ -1324,7 +1336,7 @@ function create(model,geometry,options={}){
   architectureRasterReady:!!window.VeilwardArchitectureAtlas?.ready,
   architectureExperimentActive:architectureExperiment,
   artistAcceptedArchitecture:false,
-  winterTerraces:true,forecourtPaving:true,groundedCottageApproaches:true,
+  winterTerraces:true,forecourtPaving:true,groundedCottageApproaches:true,composedCourt,
   sourceRootedLandscape:true,paintedStoneFlagstones:true,crispRasterSprites:true,
   sourceLandscapeAtlasReady:!!environment,sourceLandscapeSourcePixels:environment?144:0,
   sourceWinterCliffSprites:environment?2:0,sourcePassableDriftSprites:environment?1:0,
