@@ -28,8 +28,8 @@ const PALETTES={
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=2";
-const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=5";
-const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=3;
+const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=6";
+const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=4;
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
@@ -283,7 +283,10 @@ function create(model,geometry,options={}){
   ["worldscar_ring",76,90,1460,1200],
   ["commons",-65,45,2380,1710],
   ["oldroad_tower",320,-130,2100,1610],
-  ["colp_lodge",-155,130,2240,1670]
+  ["colp_lodge",-155,130,2240,1670],
+  ["bridge_w",-105,25,2190,1660],
+  ["island",85,55,2190,1920],
+  ["cave_mouth",135,125,1910,1470]
  ].flatMap(([id,dx,dy,width,height],cell)=>{
   const node=model.nodes.find(n=>n.id===id);
   if(!node)return [];
@@ -568,9 +571,9 @@ function create(model,geometry,options={}){
   frostbridge.line.forEach(([x,y],i)=>i?ctx.lineTo(x/scale,y/scale):ctx.moveTo(x/scale,y/scale));
   ctx.lineCap="round";ctx.lineJoin="round";
   const waterWidth=frostbridge.halfWidth*2/scale;
-  ctx.lineWidth=waterWidth+92/scale;ctx.strokeStyle="rgba(37,76,92,.16)";ctx.stroke();
-  ctx.lineWidth=waterWidth+35/scale;ctx.strokeStyle="rgba(139,175,169,.21)";ctx.stroke();
-  ctx.lineWidth=waterWidth+8/scale;ctx.strokeStyle="rgba(180,202,187,.35)";ctx.stroke();
+  // A slight bank contact tint under the cutout shelves. Wide even-colored
+  // bands made the frosted river read like a concrete drainage channel.
+  ctx.lineWidth=waterWidth+18/scale;ctx.strokeStyle="rgba(60,89,97,.13)";ctx.stroke();
   ctx.lineWidth=waterWidth;ctx.strokeStyle=pattern||"#386882";ctx.stroke();
   for(const [width,alpha] of [[.91,.12],[.77,.09],[.61,.07]]){
    ctx.lineWidth=waterWidth*width;ctx.strokeStyle="rgba(17,39,65,"+alpha+")";ctx.stroke()
