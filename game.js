@@ -153,7 +153,8 @@ async function toggleWorldPreview(){
   // Do not present placeholder assets as a successful Hollowreach art pass.
   // Real painted atlas must be decoded before streaming chunks are generated.
   await window.VeilwardRasterPilot.load();
-  await window.VeilwardRasterPilot.loadWinterScenery?.();
+  await Promise.all([window.VeilwardRasterPilot.loadWinterScenery?.(),
+   window.VeilwardRasterPilot.loadLandmarkScenery?.()]);
   // Decode the independent painted Greenwood sprites before world tiles
   // are cached; a failed optional decode preserves the older R17 forest.
   await window.VeilwardGreenwoodArt?.loadPainted?.();

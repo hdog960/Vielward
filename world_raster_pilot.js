@@ -13,6 +13,24 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 // Four original transparent 144px sprites. Never paste the reference painting.
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
+const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=1";
+const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,113,144],
+ stall:[480,0,162,136],reeds:[642,0,170,89],memorial:[812,0,138,144]};
+let landmarkScenery=null,landmarkSceneryLoad=null;
+function loadLandmarkScenery(){
+ if(!landmarkSceneryLoad)landmarkSceneryLoad=decode(LANDMARK_SCENERY,950,144,"landmark scenery")
+  .then(image=>{landmarkScenery=image;return image})
+  .catch(error=>{console.warn("Landmark scenery unavailable; using established art",error);return null});
+ return landmarkSceneryLoad
+}
+function stampLandmark(ctx,kind,x,y,width,mirror=false){
+ if(!landmarkScenery)return false;
+ const cell=LANDMARK_CELLS[kind],height=width*cell[3]/cell[2];
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.translate(Math.round(x),Math.round(y));ctx.scale(mirror?-1:1,1);
+ ctx.drawImage(landmarkScenery,...cell,-width*.5,-height,width,height);
+ ctx.restore();return true
+}
 const SCENERY={stall:[0,0,144,144],ledge:[144,0,176,72],brazier:[320,0,64,116],
  sign:[384,0,68,124],scrub:[452,0,140,68]};
 const PAINTED_GROUND_REGIONS=new Set(["hollowreach","northwatch","coldpine","frost_river","thawline"]);
@@ -156,6 +174,7 @@ function create(model,geometry,options={}){
   ctx.restore();return true
  }
  function paintWinterScenery(ctx,o){
+  if(o.kind==="market_stall")return stampLandmark(ctx,"stall",o.x,o.y+o.r*.57,o.r*2.24,o.seed%2===0);
   if(!PAINTED_GROUND_REGIONS.has(regionOfAnchor(o.anchor)))return false;
   if(workshop(o))return stampWinterScenery(ctx,"stall",o.x,o.y+o.r*.57,o.r*2.35);
   if(o.kind==="brazier")return stampWinterScenery(ctx,"brazier",o.x,o.y+o.r*.3,72);
@@ -282,6 +301,27 @@ function create(model,geometry,options={}){
   let n=Math.imul(gx+317,73428767)^Math.imul(gy-29,192486581)^row*0x45d9f3b;
   n=(n^(n>>>16))>>>0;
   return row*4+(n%4)
+ }
+ function paintLandmarkSolid(ctx,solid){
+  if(!landmarkScenery)return false;
+  if(solid.id.startsWith("worldscar_pillar_"))
+   return stampLandmark(ctx,"rune",solid.cx,solid.cy+solid.radius*.52,solid.radius*1.72,solid.id.endsWith("_e"));
+  const kind=solid.id==="northwatch_plinth"?"memorial":
+   solid.id==="old_crown_tower"?"watchtower":null;
+  if(!kind)return false;
+  const xs=solid.polygon.map(point=>point[0]),ys=solid.polygon.map(point=>point[1]);
+  const left=Math.min(...xs),right=Math.max(...xs);
+  return stampLandmark(ctx,kind,(left+right)*.5,Math.max(...ys),(right-left)*.92)
+ }
+ function paintLandmarkHub(ctx,hub){
+  if(!landmarkScenery)return false;
+  if(["monument","watchtower","arcane"].includes(hub.kind))return true;
+  if(hub.kind==="cave")return stampLandmark(ctx,"cave",hub.x,hub.y-38,hub.r*.76);
+  return false
+ }
+ function paintWetlandReeds(ctx,object){
+  return object.kind==="reeds"&&footprint.regionAt(object.x,object.y)?.id==="mossmere"&&
+   stampLandmark(ctx,"reeds",object.x,object.y,object.radius*2.5,(object.variant??0)>.5)
  }
  function coversGround(x,y){return PAINTED_GROUND_REGIONS.has(footprint.regionAt(x,y)?.id)}
  function paintGroundCell(ctx,material,gx,gy,x,y,size){
@@ -1219,9 +1259,10 @@ function create(model,geometry,options={}){
   fullBackgroundPasted:false,creatorApproved:false}}
  return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
-  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,stats}
+  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintLandmarkSolid,paintLandmarkHub,paintWetlandReeds,stats}
 }
-window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,create,
+window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,create,
+ get landmarkSceneryReady(){return !!landmarkScenery},
  get winterSceneryReady(){return !!winterScenery},
  get ready(){return !!picture&&!!detail&&!!ground&&!!neighborhood},
  get materialPlateMode(){return groundPlates?"seam-composed":"single-cell fallback"},

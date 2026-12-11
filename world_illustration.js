@@ -136,7 +136,7 @@ function create(model,geometry,options={}){
   for(let i=0;i<5;i++)line(ctx,[x-r*.65+i*r*.34,y-27-i*2],[x-r*.63+i*r*.34,y-22-i*2],"#b99a79",3)
  }
  function drawFeature(ctx,o){
-  if(raster?.drawFeature(ctx,o))return;
+  if(raster?.drawFeature(ctx,o)||raster?.paintWetlandReeds?.(ctx,o))return;
   // R17: detailed, native-pixel art only on EXISTING Greenwood root objects.
   if(greenwood?.paintFeature(ctx,o))return;
   switch(o.kind){
@@ -252,6 +252,7 @@ function create(model,geometry,options={}){
  }
  function marker(ctx,h){
   const {x,y}=h,kind=h.kind;
+  if(raster?.paintLandmarkHub?.(ctx,h))return;
   const c=climate.sample(x,y),snow=c.snow>.4;
   if(kind==="settlement"){
    // Real packed-stone snowbound crossroads; leave the usable footpoint clear.

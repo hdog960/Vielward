@@ -38,6 +38,7 @@ async function verifyPrecache() {
   "the launch page must load the versioned Greenwood renderer");
  const scenerySources = [
   ["world_raster_pilot.js", "WINTER_SCENERY"],
+  ["world_raster_pilot.js", "LANDMARK_SCENERY"],
   ["world_greenwood_art.js", "WOODLAND_SCENERY"]
  ];
  for (const [script, declaration] of scenerySources) {

@@ -9,11 +9,15 @@ const model=JSON.parse(fs.readFileSync("docs/overworld/world_blueprint.json","ut
 const gd=JSON.parse(fs.readFileSync("docs/overworld/terrain_geometry.json","utf8"));
 const fd=JSON.parse(fs.readFileSync("docs/overworld/outdoor_footprint.json","utf8"));
 let checks=0;const yes=(v,m)=>{assert.ok(v,m);checks++},eq=(a,b,m)=>{assert.equal(a,b,m);checks++};
-const rendered={fills:0,images:0,strokes:0,clips:0,paths:0};
+const rendered={fills:0,images:0,strokes:0,clips:0,paths:0,patternFills:0};
 function context(){return{fillStyle:"",strokeStyle:"",lineWidth:1,imageSmoothingEnabled:false,globalAlpha:1,
  fillRect(){rendered.fills++},drawImage(){rendered.images++},
- beginPath(){rendered.paths++},moveTo(){},lineTo(){},closePath(){},arc(){},fill(){rendered.fills++},
- stroke(){rendered.strokes++},strokeText(){},fillText(){},save(){},restore(){},translate(){},scale(){},clip(){rendered.clips++},setLineDash(){}}
+ beginPath(){rendered.paths++},moveTo(){},lineTo(){},closePath(){},arc(){},
+ fill(){rendered.fills++;if(this.fillStyle?.source)rendered.patternFills++},
+ stroke(){rendered.strokes++;if(this.strokeStyle?.source)rendered.patternFills++},strokeText(){},fillText(){},save(){},restore(){},translate(){},scale(){},clip(){rendered.clips++},setLineDash(){},
+ createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
+ putImageData(){},
+ createPattern(source){return {source}}}
 }
 const canvas=()=>({width:0,height:0,getContext:()=>context()});
 const host={console:{warn(){},log(){},error(){}}};host.window=host;
@@ -42,7 +46,7 @@ eq(mapInfo.roadCount,65,"overview plots all source road polylines");
 eq(mapInfo.crossingCount,7,"overview covers all crossing destinations");
 yes(rendered.fills>2000&&rendered.strokes>60,"actual climate/water/roads/region map drawn");
 const ids=new Set(),anchors=new Set();
-let previousImages=rendered.images,previousFills=rendered.fills;
+let previousPaint=rendered.images+rendered.patternFills;
 for(const r of review.regions){
  yes(!ids.has(r.id),"unique region "+r.id);ids.add(r.id);
  yes(r.name&&r.notes&&r.anchor,"useful actual review label and travel anchor "+r.id);
@@ -53,15 +57,9 @@ for(const r of review.regions){
  eq(c.width,120,"genuine thumbnail output resolution "+r.id);
  eq(c.height,120,"thumbnail squares prevent stretching "+r.id);
  yes(out.authentic&&out.node===r.anchor,"world-preview compositor uses source anchor "+r.id);
- // The R25 Greenwood source plate uses putImageData in a real browser.
- // Headless older mock Canvas lacks pixel buffers and paints an opaque
- // low-chroma ground fallback instead of drawing the old leaf-atlas stamp.
- if(r.id==="greenwood")
-  yes(rendered.images>previousImages||rendered.fills>previousFills,
-   "actual Greenwood landscape uses material source or safe Canvas fallback");
- else yes(rendered.images>previousImages,
-  "genuine source atlas sprite assets painted "+r.id);
- previousImages=rendered.images;previousFills=rendered.fills;anchors.add(r.anchor);
+ yes(rendered.images+rendered.patternFills>previousPaint,
+  "region composites real material pixels from atlas or patterned geometry "+r.id);
+ previousPaint=rendered.images+rendered.patternFills;anchors.add(r.anchor);
 }
 eq(ids.size,12,"all twelve reviews included");
 eq(anchors.size,12,"all twelve reviewed areas have an unambiguous source travel anchor");

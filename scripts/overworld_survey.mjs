@@ -119,6 +119,7 @@ try {
  await tap("#worldPreviewBtn");
  await page.locator("#pause").waitFor({state: "hidden"});
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.winterSceneryReady), true);
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.landmarkSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.paintedReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.woodlandSceneryReady), true);
  await tap("#pauseBtn");

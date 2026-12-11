@@ -766,7 +766,7 @@ function create(model,geometry,options={}){
    const pts=s.polygon||(s.shape==="segment"?[s.a,s.b]:[[s.cx,s.cy]]);
    if(!inBounds(pts,bounds,600))continue;
    const x=s.cx,y=s.cy,r=s.radius;
-   if(raster?.drawStatic(ctx,s))continue;
+   if(raster?.drawStatic(ctx,s)||raster?.paintLandmarkSolid?.(ctx,s))continue;
    if(s.material==="cliff-face"&&raster?.drawCliff(ctx,s))continue;
    if(s.material==="cliff-face"&&setpieces?.drawCliff(ctx,s))continue;
    if(s.material==="tree-trunk"||s.material==="pine-trunk"){
