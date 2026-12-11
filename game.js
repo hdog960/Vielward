@@ -799,8 +799,7 @@ function bind(){
  ["interactBtn",interact],
  ["potionBtn",()=>worldPreview.enabled?notify("Your potions are safe in the main adventure"):potion()],
  ["bagBtn",()=>worldPreview.enabled?notify("Inventory is safe in the main adventure"):openInv()],
- ["mapBtn",()=>worldPreview.enabled?openReviewAtlas():openInv("map")],
- ["worldPreviewBtn",toggleWorldPreview],["materialShowcaseBtn",cycleTerrainShowcase],["crossingShowcaseBtn",cycleCrossingShowcase],["reviewAtlasBtn",openReviewAtlas],["closeReviewBtn",closeReviewAtlas],
+ ["worldPreviewBtn",toggleWorldPreview],["materialShowcaseBtn",cycleTerrainShowcase],["crossingShowcaseBtn",cycleCrossingShowcase],["closeReviewBtn",closeReviewAtlas],
  ["lightPreviewBtn",()=>{
   if(!worldPreview.enabled)return;
   worldPreview.night=!worldPreview.night;closeAll();showWorldPreviewStatus(true)
@@ -817,6 +816,10 @@ function bind(){
   }
   active=true;$("start").style.display="none";notify("Welcome to Hollowreach")
  }]].forEach(([id,fn])=>bindActionButton(id,fn));
+// Open the atlas on the completed tap. Revealing its travel cards on
+// pointerdown lets WebKit deliver the same tap's click to the new panel.
+$("mapBtn").addEventListener("click",()=>worldPreview.enabled?openReviewAtlas():openInv("map"));
+$("reviewAtlasBtn").addEventListener("click",openReviewAtlas);
 document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{invTab=t.dataset.tab;renderInventory()}));
 addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==="Escape"){closeAll();return}if(!active||modal)return;
  if(worldPreview.enabled){

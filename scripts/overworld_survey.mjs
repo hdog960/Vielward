@@ -237,6 +237,7 @@ try {
  await tap("#reviewAtlasBtn");
  assert.equal(await page.locator(".reviewRegion").count(), 12);
  await capture("atlas");
+ assert.equal(await page.locator("#worldReview").isVisible(), true, "Opening the atlas must not activate a region under the same touch");
  await tap('.reviewRegion[aria-label="Explore Greenwood"]');
  await page.locator("#worldReview").waitFor({state: "hidden"});
  const arrival = await page.evaluate(() => ({x: window.surveyStream.player.x, y: window.surveyStream.player.y}));
