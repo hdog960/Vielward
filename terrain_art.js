@@ -150,6 +150,12 @@ function smoothstep(a,b,value){
  return t*t*(3-2*t)
 }
 function hash(x,y,k=0){let n=Math.imul((x|0)^0x4a58,374761393)+Math.imul(y|0,668265263)+Math.imul(k|0,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
+function terrainNoise(x,y,scale,seed){
+ const sx=x/scale,sy=y/scale,gx=Math.floor(sx),gy=Math.floor(sy);
+ const u=smoothstep(0,1,sx-gx),v=smoothstep(0,1,sy-gy);
+ const a=hash(gx,gy,seed),b=hash(gx+1,gy,seed),c=hash(gx,gy+1,seed),d=hash(gx+1,gy+1,seed);
+ return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v
+}
 function rgbaPixel(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.floor(x),Math.floor(y),Math.max(1,Math.ceil(w)),Math.max(1,Math.ceil(h)))}
 function drawMotif(ctx,ox,oy,material,variant){
  const p=PALETTES[material],step=VARIANTS*3+variant;
@@ -330,18 +336,28 @@ function create(model,geometry,options={}){
   if(!regionAtlas||!climate||!surfaceMaterials[material])return false;
   const cx=c.x+WORLD_CELL*.5,cy=c.y+WORLD_CELL*.5;
   const weather=climate.sample(cx,cy);
-  const cold=weather.snow>.42;
-  if(cold)drawRegionalCell(ctx,material==="frost"||weather.rock>.51?"frost":"snow",
-   c.gx,c.gy,c.x,c.y,WORLD_CELL);
-  const warm=cold?1-smoothstep(.42,.77,weather.snow):1;
+  // A logical tile's snow/rock label is hashed for gameplay descriptions.
+  // Use a continuous exposure field for paint so that label never leaves
+  // a square swatch of frost across a continuous physical hillside.
+  const ridge=terrainNoise(cx,cy,910,211),shelter=terrainNoise(cx,cy,1530,307);
+  const cold=smoothstep(.35,.79,weather.snow+(shelter-.5)*.11);
+  if(cold){
+   drawRegionalCell(ctx,"snow",c.gx,c.gy,c.x,c.y,WORLD_CELL);
+   const exposed=smoothstep(.43,.73,weather.rock+(ridge-.5)*.37+(weather.exposure-.5)*.10);
+   if(exposed){
+    ctx.save();ctx.globalAlpha=exposed;
+    drawRegionalCell(ctx,"frost",c.gx,c.gy,c.x,c.y,WORLD_CELL);ctx.restore()
+   }
+  }
+  const warm=1-cold;
   if(!warm)return true;
   // Blend the geography-driven weights on the shared source grid. At
   // most three textures contribute to each streamed ground cell.
   const layers=[
-   ["forest",weather.forest**2*1.6],
-   ["meadow",weather.meadow**2*1.8+.045],
-   ["wetland",(weather.wetland+weather.waterInfluence*.22)**2*1.7],
-   ["scree",(weather.canyon*.76+weather.road*.65+weather.rock*.5)**2*1.9],
+   ["forest",weather.forest**2*(1.34+shelter*.47)],
+   ["meadow",weather.meadow**2*(1.43+ridge*.64)+.045],
+   ["wetland",(weather.wetland+weather.waterInfluence*.22)**2*(1.38+shelter*.62)],
+   ["scree",(weather.canyon*.76+weather.road*.65+weather.rock*.5)**2*(1.42+ridge*.88)],
    ["highland",weather.arcane**2*2.2],
    ["thaw",weather.snow**2*.9]
   ].sort((a,b)=>b[1]-a[1]).slice(0,3).reverse();
@@ -442,7 +458,7 @@ function create(model,geometry,options={}){
    registerShore(frozenBanks,frostbridge.line.slice(0,7),frostbridge.id,frostbridge.halfWidth,0);
    registerShore(woodedBanks,frostbridge.line.slice(6),frostbridge.id,frostbridge.halfWidth,2);
   }
-  if(lake){
+  if(lake&&!woodland?.mossmere){
    registerShore(lakeBanks,close(lake.polygon),lake.id,0,3);
    registerShore(lakeBanks,close(lake.island),lake.id,0,3);
   }
@@ -514,10 +530,15 @@ function create(model,geometry,options={}){
   }
   ctx.fillStyle=pattern||"#2b586f";ctx.fill("evenodd");
   ctx.clip("evenodd");
-  ctx.lineJoin="round";
-  ctx.strokeStyle="rgba(117,149,128,.13)";ctx.lineWidth=121/scale;ctx.stroke();
-  ctx.strokeStyle="rgba(132,173,156,.31)";ctx.lineWidth=57/scale;ctx.stroke();
-  ctx.strokeStyle="rgba(185,200,167,.46)";ctx.lineWidth=18/scale;ctx.stroke();
+  if(woodland?.mossmere){
+   ctx.scale(1/scale,1/scale);
+   woodland.mossmere.paintShallows(ctx,bounds);
+  }else{
+   ctx.lineJoin="round";
+   ctx.strokeStyle="rgba(117,149,128,.13)";ctx.lineWidth=121/scale;ctx.stroke();
+   ctx.strokeStyle="rgba(132,173,156,.31)";ctx.lineWidth=57/scale;ctx.stroke();
+   ctx.strokeStyle="rgba(185,200,167,.46)";ctx.lineWidth=18/scale;ctx.stroke();
+  }
   ctx.restore()
  }
  const fallsChannel=frostbridge?.line.slice(6)||[];
@@ -958,6 +979,7 @@ function create(model,geometry,options={}){
   for(const {cell,left,top,width,height} of groundCompositions){
    if(hollowreach&&(cell===0||cell===3||cell===9))continue;
    if(woodland&&(cell===1||cell===2))continue;
+   if(woodland?.mossmere&&cell===10)continue;
    if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
    // One painted arrangement per place. Its irregular alpha margin
    // blends into local ground and both chunks sample the same coordinates.
@@ -982,7 +1004,7 @@ function create(model,geometry,options={}){
    // The dedicated paintings replace the old hard polygon stamp on these
    // terraces. Elevation, collision and the stair art still use the source.
    if(sceneGround&&PAINTED_TERRACES.has(s.id)||hollowreach&&s.id==="hollowreach_square"||
-      woodland&&s.id==="falls_overlook_terrace")continue;
+      woodland&&s.id==="falls_overlook_terrace"||woodland?.mossmere&&s.id==="island_dry_ground")continue;
    if(!inBounds(s.polygon,bounds))continue;
    ctx.save();polygon(ctx,s.polygon);ctx.clip();
    const cells=boundsCells([
@@ -1315,6 +1337,7 @@ function create(model,geometry,options={}){
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
   hollowreachShoreCount:hollowreach?.shoreCount||0,
   woodlandJourney:!!woodland,woodlandVerges:woodland?.vergeCount||0,woodlandShelves:woodland?.shelfCount||0,
+  mossmereReeds:woodland?.mossmere?.reedCount||0,mossmerePads:woodland?.mossmere?.padCount||0,
   fallsShoreCollisionUntouchedR40:true,landmass:footprint?.stats()??null,climateEnabled:!!climate,routeNetworkEnabled:!!routeArt,illustrationEnabled:!!illustration,setpiecesEnabled:!!setpieces,rasterPilot:!!raster,usesAuthoritativeSolids:true}}
  return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintForeground,
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,

@@ -2,18 +2,20 @@
 (function(){
 "use strict";
 
-const ATLAS="./assets/veilward_woodland_journey.webp?v=1";
+const ATLAS="./assets/veilward_woodland_journey.webp?v=2";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const SHELF_WIDTH=250,SHELF_HEIGHT=148;
 const SPAN=[1080,1088,880,196];
 const STONES=[1980,1088,132,90];
+const STEPS=[1040,1828,300,126];
+const TERRACE=[1370,1828,430,150];
 let atlas=null,loading=null;
 
 function load(){
  if(!loading)loading=new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth===2112&&image.naturalHeight===1284)atlas=image;
+   if(image.naturalWidth===2112&&image.naturalHeight===1978)atlas=image;
    resolve(!!atlas)
   };
   image.onerror=()=>resolve(false);
@@ -41,6 +43,61 @@ function stamp(ctx,cell,x,y,w,h,angle=0,flip=false){
  ctx.restore()
 }
 
+function createMossmere(geometry,footprint){
+ const lake=geometry.waterways.find(w=>w.id==="mossmere_lake");
+ if(!lake?.island.length)return null;
+ const isWater=(x,y)=>geometry.waterFootprintAt(x,y,0,w=>w===lake)===lake;
+ const pockets=[],reeds=[],pads=[];
+ for(const ring of [lake.polygon,lake.island])for(let side=0;side<ring.length;side++){
+  const a=ring[side],b=ring[(side+1)%ring.length];
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const tx=(b[0]-a[0])/length,ty=(b[1]-a[1])/length;
+  const sections=Math.max(2,Math.ceil(length/285));
+  for(let i=0;i<sections;i++){
+   const t=(i+.5)/sections,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+   const sign=isWater(x-ty*42,y+tx*42)?1:-1,nx=-ty*sign,ny=tx*sign;
+   if(!isWater(x+nx*42,y+ny*42)||isWater(x-nx*42,y-ny*42))continue;
+   const variation=.5+.5*Math.sin(i*1.63+side*4.19);
+   const ripple=length/sections*(.87+.28*variation),reach=148+183*variation;
+   const angle=Math.atan2(ty,tx);
+   pockets.push({x:x+nx*56,y:y+ny*56,angle,ripple,reach,variation});
+   // Reeds sit behind the actual shoreline and are omitted at deck entries.
+   // Lily pads stay entirely on the wet side with space around the crossings.
+   const rx=x-nx*(68+variation*25),ry=y-ny*(68+variation*25);
+   if((i+side)%3!==0&&[-.24,0,.24].every(offset=>{
+    const px=rx+tx*ripple*offset,py=ry+ty*ripple*offset;
+    return footprint.onLand(px,py)&&!geometry.waterFootprintAt(px,py,19)&&
+     !geometry.nearRoad(px,py,undefined,72)&&!geometry.obstacle(px,py,25)&&!footprint.blocked(px,py,18)
+   }))reeds.push({x:rx,y:ry,angle:Math.sin(i+side)*.30,width:157+variation*139,cell:(i+side)%4===1?1:0});
+   const lx=x+nx*reach*.66,ly=y+ny*reach*.66;
+   if((i+side)%4===1&&[-32,0,32].every(offset=>isWater(lx+tx*offset,ly+ty*offset))&&
+      !geometry.nearRoad(lx,ly,undefined,164)){
+    pads.push({x:lx,y:ly,angle:Math.sin(i+side)*.27,width:76+variation*73,cell:2});
+   }
+  }
+ }
+ function plant(ctx,o){
+  stamp(ctx,[o.cell*SHELF_WIDTH,1828,SHELF_WIDTH,SHELF_HEIGHT],o.x,o.y,o.width,
+   o.width*SHELF_HEIGHT/SHELF_WIDTH,o.angle)
+ }
+ function paintShallows(ctx,bounds){
+  for(const p of pockets){
+   if(!visible(p.x,p.y,Math.max(p.ripple,p.reach),bounds))continue;
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.scale(p.ripple,p.reach);
+   const wash=ctx.createRadialGradient(0,0,.04,0,0,1);
+   wash.addColorStop(0,`rgba(128,157,109,${.30+p.variation*.20})`);
+   wash.addColorStop(.49,"rgba(130,160,133,.14)");
+   wash.addColorStop(1,"rgba(110,155,143,0)");
+   ctx.fillStyle=wash;ctx.fillRect(-1,-1,2,2);ctx.restore()
+  }
+  for(const o of pads)if(visible(o.x,o.y,o.width,bounds))plant(ctx,o)
+ }
+ function paintReeds(ctx,bounds){
+  for(const o of reeds)if(visible(o.x,o.y,o.width,bounds))plant(ctx,o)
+ }
+ return {paintShallows,paintReeds,reedCount:reeds.length,padCount:pads.length}
+}
+
 function create(geometry,footprint){
  if(!atlas||!geometry||!footprint)return null;
  const unit=geometry.model.worldDesign.worldUnitScale;
@@ -65,6 +122,12 @@ function create(geometry,footprint){
  panel(2,station(south,south.total*.53),41,-38,3540,2670);
  panel(5,place("falls_e"),-22,2,2840,2380);
  panel(3,place("falls_overlook"),25,14,2830,2140);
+ const mossmere=createMossmere(geometry,footprint);
+ if(mossmere){
+  panel(6,place("mossmere_w"),46,45,3370,2510);
+  panel(7,place("island"),111,165,3360,2310);
+  panel(8,place("mossmere_e"),-75,-29,3620,2690);
+ }
 
  const verges=[];
  function dry(x,y,clearance){
@@ -120,9 +183,12 @@ function create(geometry,footprint){
  function paintGround(ctx,bounds){
   for(const {cell,x,y,width,height} of plans){
    if(!visible(x,y,Math.max(width,height)*.5,bounds))continue;
-   stamp(ctx,[(cell%3)*PANEL_WIDTH,Math.floor(cell/3)*PANEL_HEIGHT,PANEL_WIDTH,PANEL_HEIGHT],
+   const sourceY=cell>=6?1284:Math.floor(cell/3)*PANEL_HEIGHT;
+   stamp(ctx,[(cell%3)*PANEL_WIDTH,sourceY,PANEL_WIDTH,PANEL_HEIGHT],
     x,y,width,height)
   }
+  const [x,y]=nodes.get("falls_overlook");
+  if(visible(x,y,395,bounds))stamp(ctx,TERRACE,x+62,y+27,702,385,-.12);
  }
  function paintVerges(ctx,bounds){
   for(const {x,y,width,cell,angle,flip} of shelfArt){
@@ -130,26 +196,47 @@ function create(geometry,footprint){
    stamp(ctx,[cell*SHELF_WIDTH,1088,SHELF_WIDTH,SHELF_HEIGHT],x,y,width,
     width*SHELF_HEIGHT/SHELF_WIDTH,angle,flip)
   }
+  mossmere?.paintReeds(ctx,bounds)
  }
  function bridgeDeck(ctx,route,span,bounds){
   const midpoint=station(route,(span.start+span.end)*.5),width=span.end-span.start;
   if(!visible(midpoint.x,midpoint.y,width*.63,bounds))return;
   stamp(ctx,SPAN,midpoint.x,midpoint.y,width,route.halfWidth*1.91,midpoint.angle)
  }
- function bridgeApron(ctx,route,edge,direction,bounds){
+ function bridgeApron(ctx,route,edge,direction,bounds,marsh=false){
   for(const [distance,side,width] of [[69,-4,235],[157,24,181],[242,-17,142],[428,13,155]]){
    const p=station(route,edge+direction*distance);
    if(!visible(p.x,p.y,width,bounds))continue;
    const x=p.x+p.nx*side,y=p.y+p.ny*side;
    ctx.save();ctx.globalAlpha=distance<155?.87:.56;
-   stamp(ctx,STONES,x,y,width,Math.min(route.halfWidth*1.4,width*.58),p.angle+direction*distance*.0007,direction>0);
+   const source=marsh?[3*SHELF_WIDTH,1828,SHELF_WIDTH,SHELF_HEIGHT]:STONES;
+   stamp(ctx,source,x,y,width,Math.min(route.halfWidth*1.4,width*.58),p.angle+direction*distance*.0007,direction>0);
+   ctx.restore()
+  }
+ }
+ function paintStaircase(ctx,route,bounds){
+  // Some original steps give way to worn flat landings. Keep each flight
+  // inside the existing climbable corridor and let the painted earth show
+  // between the flights and under the irregular stone edges.
+  const spacing=162;
+  for(let i=0,at=78;at<route.total-36;i++,at+=spacing){
+   const p=station(route,at);
+   if(!visible(p.x,p.y,170,bounds))continue;
+   const endSpace=Math.min(at,route.total-at),length=Math.min(186,endSpace*1.9);
+   const flat=i%6===2||at>route.total-210;
+   const width=route.halfWidth*(flat?1.43:1.48+.12*Math.sin(i*2.37));
+   ctx.save();ctx.globalAlpha=flat?.74:.98;
+   if(flat)stamp(ctx,STONES,p.x,p.y,length,width,p.angle+.03);
+   else stamp(ctx,STEPS,p.x,p.y,width,length,p.angle+Math.PI*.5);
    ctx.restore()
   }
  }
 
  const trails=new Set([gate,hearth,south,overlook,paths.get("greenwood_south--greenwood_gate")]);
- return {paintGround,paintVerges,bridgeDeck,bridgeApron,
+ return {paintGround,paintVerges,bridgeDeck,bridgeApron,mossmere,paintStaircase,
   treatsTrail:route=>trails.has(route),treatsBridge:route=>route===bridge,
+  treatsStair:route=>route===steps,
+  treatsMossmere:route=>!!mossmere&&(route.crossing==="mossmere_west_footbridge"||route.crossing==="mossmere_east_causeway"),
   vergeCount:verges.length,shelfCount:shelves.length}
 }
 

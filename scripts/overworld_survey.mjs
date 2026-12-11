@@ -230,6 +230,8 @@ try {
  assert.equal(winter.woodlandJourney, true, "The woodland journey must decode offline and resolve the source Falls bridge");
  assert.ok(winter.woodlandVerges >= 10, "The woodland verges must sit on scenery ground outside the walking lines");
  assert.ok(winter.woodlandShelves >= 2, "The Falls shelves must tie into their dry banks");
+ assert.ok(winter.mossmereReeds >= 30, "Mossmere must have real dry shore planting without blocking the crossings");
+ assert.ok(winter.mossmerePads >= 20, "Mossmere must carry rooted shore detail and floating pads on its actual water");
  assert.equal(await page.evaluate(() => window.surveyStream.illustration.stats().composedLookout), true, "The painted lookout must replace the legacy patch layers");
  assert.equal(await page.evaluate(() => window.surveyStream.art.diagnostics().sourceFallsRapids), true, "The artwork must decode offline and sit inside the source water channel");
  assert.equal(await page.evaluate(() => window.surveyStream.raster.stats().composedCourt), true, "The painted forecourt must replace the rows of repeated flagstones");
@@ -278,6 +280,10 @@ try {
   ["woodland-hearth-trail", "greenwood_gate--greenwood_hearth", .59],
   ["woodland-south-grove", "greenwood_south--greenwood_hearth", .51],
   ["woodland-overlook-trail", "falls_overlook--greenwood_south", .22]
+ ]) await capture(name, await routeVisit(id, 2, false, position));
+ for (const [name,id,position] of [
+  ["mossmere-west-shallows", "mossmere_west_footbridge", .19],
+  ["mossmere-island-causeway", "mossmere_east_causeway", .14]
  ]) await capture(name, await routeVisit(id, 2, false, position));
  for (const id of ["falls_e--falls_overlook", "northwatch_stairs--northwatch_plaza", "worldscar_stairs--worldscar_ring"])
   await capture(`stair-${id}`, await routeVisit(id, 2));
