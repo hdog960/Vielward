@@ -48,9 +48,9 @@ const deckTypes={
  "raised stepped stones":{bed:"#9fa49d",dark:"#4e6665",trim:"#d1d0bd",rail:null,joint:"#62756f",spacing:54,kind:"ford"},
  stone:{bed:"#a1a9a0",dark:"#58625d",trim:"#c2cec4",rail:null,joint:"#748178",spacing:54,kind:"causeway"}
 };
-const crownAscent={grit:"rgba(103,81,53,.25)",face:"rgba(71,57,41,.62)",rim:"rgba(190,165,115,.43)",
+const crownAscent={material:"limestone",grit:"rgba(103,81,53,.23)",face:"rgba(71,57,41,.69)",rim:"rgba(190,165,115,.40)",
  slabs:["#91846b","#89775c","#a29274","#9a8c71"]};
-const scarAscent={grit:"rgba(100,90,117,.27)",face:"rgba(57,48,69,.64)",rim:"rgba(184,169,190,.40)",
+const scarAscent={material:"slate",grit:"rgba(100,90,117,.22)",face:"rgba(57,48,69,.68)",rim:"rgba(184,169,190,.38)",
  slabs:["#858194","#706a81","#918899","#7a738b"]};
 const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownAscent],["oldroad_tower--oldroad_e",crownAscent],
  ["worldscar_stairs--worldscar_ring",scarAscent],["worldscar_ring--worldscar_return",scarAscent]]);
@@ -311,6 +311,7 @@ function create(model,geometry,options={}){
  function paintErodedAscent(ctx,e,bounds,stone){
   const routeSeed=roadSeed(e.id),uphill=e.toHeight>=e.fromHeight?1:-1;
   const radius=e.halfWidth;
+  const stoneTexture=materialPattern(ctx,stone.material,e.path[0],routeSeed%37,.80,.71);
   ctx.save();
   // Open joints and low landings show the painted hillside through the walk.
   strokePath(ctx,e.path,stone.grit,radius*.77);
@@ -330,11 +331,15 @@ function create(model,geometry,options={}){
     const landing=flight<.35||position<pitch||position>length-pitch;
     const depth=pitch*(landing?.39:.29+.11*wear),skew=(wear-.5)*depth*.7;
     const point=(across,along)=>[x-riseY*across+riseX*along*uphill,y+riseX*across+riseY*along*uphill];
-    const top=[point(-left*.91,-depth+skew),point(right,-depth-skew),point(right*.90,depth*.37),
-     point(right*.52,depth+skew),point(-left*.83,depth),point(-left,depth*.02)];
-    if(!landing)segment(ctx,top[0],top[1],stone.face,6+wear*6);
-    ctx.globalAlpha=landing?.47:.85;
+    const top=[point(-left*.91,-depth+skew),point(right*.83,-depth-skew),point(right,depth*.23),
+     point(right*(.53+.24*wear),depth+skew),point(-left*(.69+.26*wear),depth),point(-left,depth*.02)];
+    if(!landing){
+     const face=[top[0],top[1],point(right*.79,-depth-skew-8-wear*9),point(-left*.89,-depth+skew-8-wear*6)];
+     line(ctx,face);ctx.closePath();ctx.fillStyle=stone.face;ctx.fill()
+    }
+    ctx.globalAlpha=landing?.31:.78;
     line(ctx,top);ctx.closePath();ctx.fillStyle=stone.slabs[Math.floor(wear*stone.slabs.length)];ctx.fill();
+    if(stoneTexture){ctx.globalAlpha=landing?.18:.46;ctx.fillStyle=stoneTexture;ctx.fill()}
     segment(ctx,top[3],top[4],stone.rim,3+wear*2);
     ctx.globalAlpha=1;
    }
