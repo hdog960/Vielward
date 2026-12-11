@@ -165,7 +165,7 @@ function create(model,geometry,options={}){
     const atJoin=Math.min(1,along/138,(len-along)/138);
     const drift=(roadNoise(distance,330,seed,47)*2-1)*.88+
      (roadNoise(distance,113,seed,71)*2-1)*.21;
-    const offset=radius*.58*Math.max(-1,Math.min(1,drift))*atJoin;
+    const offset=radius*.66*Math.max(-1,Math.min(1,drift))*atJoin;
     const x=a[0]+dx*along-dy*offset,y=a[1]+dy*along+dx*offset;
     // The narrow streets run into one walkable plaza surface. Let their
     // worn treads dissolve into the broad paving as they reach its center.
@@ -215,7 +215,7 @@ function create(model,geometry,options={}){
    const winter=snow*snow*(3-2*snow);
    frost.addColorStop(t,"rgba(161,184,206,"+(winter*.41)+")");
    const rim=[98+17*winter,83+34*winter,64+68*winter].map(Math.round);
-   shoulder.addColorStop(t,"rgba("+rim.join(",")+","+(1-winter*.48)+")")
+   shoulder.addColorStop(t,"rgba("+rim.join(",")+","+(1-winter*.68)+")")
   }
   ctx.save();
   for(const samples of ranges){
@@ -230,7 +230,7 @@ function create(model,geometry,options={}){
    }
    band(1,shoulder,.125);
    band(.81,shoulder,.19);
-   band(.69,earth,.36);
+   band(.69,earth,.31);
    band(.67,frost,.68);
    band(.43,"#c0aa8a",.075)
   }

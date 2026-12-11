@@ -28,8 +28,9 @@ const PALETTES={
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=2";
-const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=4";
-const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=2;
+const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=5";
+const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=3;
+const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
  if(!sceneGroundLoad)sceneGroundLoad=new Promise(resolve=>{
@@ -279,7 +280,10 @@ function create(model,geometry,options={}){
   ["falls_overlook",36,-84,2250,1760],
   ["village",80,24,1510,920],
   ["northwatch_plaza",-315,-290,1990,1670],
-  ["worldscar_ring",76,90,1460,1200]
+  ["worldscar_ring",76,90,1460,1200],
+  ["commons",-65,45,2380,1710],
+  ["oldroad_tower",320,-130,2100,1610],
+  ["colp_lodge",-155,130,2240,1670]
  ].flatMap(([id,dx,dy,width,height],cell)=>{
   const node=model.nodes.find(n=>n.id===id);
   if(!node)return [];
@@ -968,6 +972,9 @@ function create(model,geometry,options={}){
   const remap={"packed-snow":"snow","stone-snow":"frost","pale-stone":"stone",
    "stone-road":"road","violet-stone":"arcane","moss-stone":"moss","island-grass":"grass"};
   for(const s of surfaces){
+   // The dedicated paintings replace the old hard polygon stamp on these
+   // terraces. Elevation, collision and the stair art still use the source.
+   if(sceneGround&&PAINTED_TERRACES.has(s.id))continue;
    if(!inBounds(s.polygon,bounds))continue;
    ctx.save();polygon(ctx,s.polygon);ctx.clip();
    const cells=boundsCells([

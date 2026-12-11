@@ -93,20 +93,20 @@ const visitCliff = id => page.evaluate(cliffId => {
  return {cliff: cliffId, ...point};
 }, id);
 
-const visitMemorial = () => page.evaluate(() => {
+const visitStoneFrontage = (id, node) => page.evaluate(({id, node}) => {
  const world = window.surveyStream;
- const plinth = world.geometry.solids.find(solid => solid.id === "northwatch_plinth");
+ const plinth = world.geometry.solids.find(solid => solid.id === id);
  const xs = plinth.polygon.map(point => point[0]), ys = plinth.polygon.map(point => point[1]);
  const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
  const bottom = Math.max(...ys), centerY = (Math.min(...ys) + bottom) / 2;
- world.jumpToNode("northwatch_plaza");
- const point = world.footprint.safePoint(centerX, bottom + 220);
+ world.jumpToNode(node);
+ const point = world.footprint.safePoint(centerX, bottom + 92);
  if (!world.blocked(centerX, centerY) || world.blocked(point.x, point.y))
-  throw Error("The memorial frontage must preserve the original plinth and passable approach");
+  throw Error(`The ${id} frontage must preserve the original plinth and passable approach`);
  Object.assign(world.player, {...point, moving: false});
  world.warm(point.x, point.y, 2400, 1500);
- return {node: "northwatch_plaza", ...point};
-});
+ return {node, solid: id, ...point};
+}, {id, node});
 
 // Replay source centerlines through the production mover at a fixed
 // frame interval. The disposable review player has no campaign save.
@@ -246,7 +246,8 @@ try {
   for (const node of nodes) await capture(`${region}-${node}`, await jump(node));
  }
  await capture("hollowreach-workshop-frontage", await visitWorkshop());
- await capture("northwatch-memorial-frontage", await visitMemorial());
+ await capture("northwatch-memorial-frontage", await visitStoneFrontage("northwatch_plinth", "northwatch_plaza"));
+ await capture("old_crown-watchtower-frontage", await visitStoneFrontage("old_crown_tower", "oldroad_tower"));
  for (const id of ["northwatch_cliff_face", "worldscar_cliff_face", "ravine_cliff_face", "colpine_cliff_face"])
   await capture(`cliff-${id}`, await visitCliff(id));
  const routeReplays = await replayRoads();

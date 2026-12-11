@@ -16,6 +16,7 @@ assert(section.includes("const w=p.size*(.92+hash(seed,j,1523)*.16),h=w"),"nativ
 for(const token of ["geometry.waterAt(sx,sy,16)","geometry.nearRoad(sx,sy,()=>true,75)","geometry.obstacle(sx,sy,16)","footprint.blocked?.(sx,sy,16)","for(const fx of [-.49,-.245,0,.245,.49])","for(const fy of [.01,.255,.5,.745,.99])"])assert(section.includes(token),token);
 assert(section.includes("paintedFootprints.some("),"composition suppresses overpaint between neighboring banks");
 assert(section.includes("sy=y-h*.68+h*fy"),"clearance follows actual painted destination rectangle");
-assert(s.includes("  paintFallsWoodlandBankTransition(ctx,bounds);"),"new composition integrated into gameplay renderer");
+assert.match(s,/if\(!composedLookout\)paintFallsWoodlandBankTransition\(ctx,bounds\);/,
+ "The original woodland bank remains the gameplay fallback when the scene painting is unavailable");
 assert(!section.includes("geometry.solids.push")&&!section.includes("saveSchema"),"art does not mutate collision or saves");
 console.log("R52 Greenwood woodland-to-bank composition PASS");
