@@ -9,6 +9,7 @@ on:
       - "world_geometry.js"
       - "world_stream.js"
       - "assets/veilward_*_setpieces.webp"
+      - "assets/veilward_*_materials.webp"
       - ".github/workflows/visual-qa.yml"
       - "world_raster_pilot.js"
       - "world_architecture_atlas.js"

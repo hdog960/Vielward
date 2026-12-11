@@ -37,6 +37,7 @@ async function verifyPrecache() {
  assert.ok([...required].some(path => path.startsWith("./world_greenwood_art.js?")),
   "the launch page must load the versioned Greenwood renderer");
  const scenerySources = [
+  ["world_routes.js", "ROUTE_MATERIAL"],
   ["world_raster_pilot.js", "WINTER_SCENERY"],
   ["world_raster_pilot.js", "LANDMARK_SCENERY"],
   ["world_greenwood_art.js", "WOODLAND_SCENERY"]

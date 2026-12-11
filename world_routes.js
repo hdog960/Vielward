@@ -6,6 +6,32 @@
 "use strict";
 const VERSION="1.3.32",TAU=Math.PI*2;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ROUTE_MATERIAL="./assets/veilward_route_materials.webp?v=1";
+const MATERIAL_PIXELS=128;
+let materialTiles=null,materialLoad=null;
+function loadMaterials(){
+ if(materialLoad)return materialLoad;
+ materialLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   const size=MATERIAL_PIXELS;
+   if(image.naturalWidth!==size*2||image.naturalHeight!==size*2){resolve(false);return}
+   const tiles={};
+   for(const [i,name] of ["timber","slate","limestone","earth"].entries()){
+    const tile=document.createElement("canvas");
+    tile.width=size;tile.height=size;
+    const ctx=tile.getContext("2d");
+    if(!ctx){resolve(false);return}
+    ctx.drawImage(image,(i%2)*size,Math.floor(i/2)*size,size,size,0,0,size,size);
+    tiles[name]=tile
+   }
+   materialTiles=tiles;resolve(true)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=ROUTE_MATERIAL
+ });
+ return materialLoad
+}
 const palettes={
  alpine:{rim:"#687c8a",bed:"#adafa8",center:"#d7d6c7",shade:"#62758a",detail:"#f0e8d4"},
  melt:{rim:"#59665d",bed:"#9c9b85",center:"#b5aea0",shade:"#65655a",detail:"#cbd2b8"},
@@ -75,6 +101,47 @@ function create(model,geometry,options={}){
  function strokePath(ctx,path,color,width){
   line(ctx,path);ctx.strokeStyle=color;ctx.lineWidth=width;
   ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke()
+ }
+ function materialPattern(ctx,kind,origin=[0,0],angle=0,scale=2,across=scale){
+  if(!materialTiles||typeof DOMMatrix==="undefined")return null;
+  const pattern=ctx.createPattern(materialTiles[kind],"repeat");
+  if(!pattern?.setTransform)return null;
+  pattern.setTransform(new DOMMatrix().translate(...origin).rotate(angle).scale(scale,across));
+  return pattern
+ }
+ function stairAscent(ctx,e,bounds){
+  const first=e.path[0],last=e.path[e.path.length-1];
+  const sample=climate?.sample((first[0]+last[0])*.5,(first[1]+last[1])*.5);
+  const limestone=sample?.snow>=.59&&sample?.arcane<.4;
+  const stone=materialPattern(ctx,limestone?"limestone":"slate");
+  if(!stone)return false;
+  const width=e.halfWidth;
+  ctx.save();
+  strokePath(ctx,e.path,"rgba(29,39,43,.25)",width*1.48);
+  strokePath(ctx,e.path,"rgba(68,80,68,.55)",width*1.33);
+  strokePath(ctx,e.path,stone,width*1.14);
+  const uphill=e.toHeight>=e.fromHeight?1:-1;
+  for(const [a,b,prior,len] of e.parts){
+   if(!len||!closeTo(bounds,a,b,130))continue;
+   const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len,nx=-dy,ny=dx;
+   const steps=Math.max(1,Math.round(len/(e.id==="falls_e--falls_overlook"?94:76)));
+   const stride=len/steps;
+   for(let i=0;i<steps;i++){
+    const position=(i+.5)*stride;
+    const variation=hash(Math.round(prior+position),e.id.length,83);
+    const x=a[0]+position*dx,y=a[1]+position*dy;
+    if(x<bounds[0]-100||x>bounds[2]+100||y<bounds[1]-100||y>bounds[3]+100)continue;
+    const half=width*(.43+.12*variation),depth=6+variation*5;
+    const inset=uphill*(4+variation*3);
+    const left=[x-nx*half,y-ny*half],right=[x+nx*half,y+ny*half];
+    segment(ctx,left,right,"rgba(25,33,39,.69)",depth);
+    segment(ctx,[left[0]+dx*inset,left[1]+dy*inset],
+     [right[0]+dx*inset,right[1]+dy*inset],
+     limestone?"rgba(232,237,232,.34)":"rgba(174,186,161,.32)",3);
+   }
+  }
+  ctx.restore();
+  return true
  }
  // Phase 9 R29: painted woodland travel tread, following the REAL road
  // centerlines with a few-unit natural wear (never a new shortcut).
@@ -189,13 +256,26 @@ function create(model,geometry,options={}){
 
  function ribbon(ctx,e,bounds){
   if(raster?.paintedRoad(ctx,e,bounds))return;
+  const stair=e.kind==="stairs"||e.slope==="stairs";
+  if(stair&&stairAscent(ctx,e,bounds))return;
   if(woodlandEdge(e)){paintWoodlandTrail(ctx,e,bounds);return}
   if(e.id==="falls_e--falls_overlook"){
    fallsStoneAscent(ctx,e,bounds);return
   }
   const first=e.path[0],last=e.path[e.path.length-1];
   const colors=palette((first[0]+last[0])/2,(first[1]+last[1])/2);
-  const wide=e.kind==="street"||e.kind==="road"||e.kind==="old-road",stair=e.kind==="stairs"||e.slope==="stairs",steep=e.kind==="switchback"||e.slope==="switchback";
+  const wide=e.kind==="street"||e.kind==="road"||e.kind==="old-road",
+   steep=e.kind==="switchback"||e.slope==="switchback";
+  const earth=!stair&&!steep&&materialPattern(ctx,"earth",[0,0],0,1.75);
+  if(earth){
+   ctx.save();
+   strokePath(ctx,e.path,"rgba(33,50,37,.17)",e.halfWidth*1.3);
+   strokePath(ctx,e.path,colors.rim,e.halfWidth*1.09);
+   ctx.globalAlpha=.85;
+   strokePath(ctx,e.path,earth,e.halfWidth*.94);
+   ctx.restore();
+   return
+  }
   // Road shoulders and the actual tread share geometry, so the road cannot
   // visually promise a shortcut that physical collision contradicts.
   // The earlier full-width round strokes looked like elevated concrete pipes.
@@ -267,9 +347,18 @@ function create(model,geometry,options={}){
   if(!style)throw Error("Unknown crossing deck "+e.id);
   // Layered structural underside and real worn deck; source centerline,
   // widths, 7% landings and edgeGuard rail positions are unchanged.
+  const timber=style.kind==="planks";
+  const first=e.path[0],last=e.path[e.path.length-1];
+  const angle=Math.atan2(last[1]-first[1],last[0]-first[0])*180/Math.PI;
+  const crossWidth=e.halfWidth*1.66;
+  const heading=angle*Math.PI/180;
+  const origin=timber?[first[0]+Math.sin(heading)*crossWidth*.5,
+   first[1]-Math.cos(heading)*crossWidth*.5]:first;
+  const surface=materialPattern(ctx,timber?"timber":e.deck==="stone-and-timber"?"limestone":"slate",
+   origin,timber?angle+90:0,timber?crossWidth/MATERIAL_PIXELS:1.95,1.75);
   strokePath(ctx,e.path,"rgba(23,35,47,.65)",e.halfWidth*1.78+19);
   strokePath(ctx,e.path,style.dark,e.halfWidth*1.73+7);
-  strokePath(ctx,e.path,style.bed,e.halfWidth*1.53);
+  strokePath(ctx,e.path,surface||style.bed,e.halfWidth*(surface?1.66:1.53));
   const full=e.total;
   for(const [a,b,prior,len] of e.parts){
    if(!len||!closeTo(bounds,a,b,170))continue;
@@ -279,37 +368,45 @@ function create(model,geometry,options={}){
     if(x<bounds[0]-140||x>bounds[2]+140||y<bounds[1]-140||y>bounds[3]+140)continue;
     const t=(prior+k)/full,seed=hash(Math.floor((prior+k)/18),e.id.length,11);
     const width=e.halfWidth*(style.kind==="ford"?.72:.87);
-    const col=style.kind==="planks"?(seed>.48?style.dark:style.joint):
-      style.kind==="ford"?style.dark:style.kind==="causeway"?"#66796f":style.joint;
-    segment(ctx,[x-nx*width,y-ny*width],[x+nx*width,y+ny*width],col,style.kind==="planks"?9:6);
-    segment(ctx,[x-nx*width*.76+dx*6,y-ny*width*.76+dy*6],
-      [x+nx*width*.76+dx*6,y+ny*width*.76+dy*6],style.trim,style.kind==="ford"?8:3);
-    if(style.kind==="planks"){
-     // Board-end grain, staggered nail heads and weathered fibres:
-     // timber reads as wood rather than a striped vector road.
-     for(const side of [-1,1]){
-      const px=x+nx*side*width*.66,py=y+ny*side*width*.66;
-      ctx.fillStyle="#51484a";ctx.fillRect(Math.round(px),Math.round(py),5,5);
-      ctx.fillStyle=seed>.55?"#e1c49f":"#987c6a";
-      ctx.fillRect(Math.round(px+dx*9),Math.round(py+dy*9),10,3)
+    if(!surface){
+     const col=style.kind==="planks"?(seed>.48?style.dark:style.joint):
+       style.kind==="ford"?style.dark:style.kind==="causeway"?"#66796f":style.joint;
+     segment(ctx,[x-nx*width,y-ny*width],[x+nx*width,y+ny*width],col,style.kind==="planks"?9:6);
+     segment(ctx,[x-nx*width*.76+dx*6,y-ny*width*.76+dy*6],
+       [x+nx*width*.76+dx*6,y+ny*width*.76+dy*6],style.trim,style.kind==="ford"?8:3);
+     if(style.kind==="planks"){
+      // Board-end grain, staggered nail heads and weathered fibres:
+      // timber reads as wood rather than a striped vector road.
+      for(const side of [-1,1]){
+       const px=x+nx*side*width*.66,py=y+ny*side*width*.66;
+       ctx.fillStyle="#51484a";ctx.fillRect(Math.round(px),Math.round(py),5,5);
+       ctx.fillStyle=seed>.55?"#e1c49f":"#987c6a";
+       ctx.fillRect(Math.round(px+dx*9),Math.round(py+dy*9),10,3)
+      }
+      if(seed>.26){
+       segment(ctx,[x-nx*width*.42+dx*10,y-ny*width*.42+dy*10],
+        [x+nx*width*.18+dx*10,y+ny*width*.18+dy*10],
+        "rgba(62,49,48,.33)",2.5)
+      }
+     }else if(style.kind==="flagstone"||style.kind==="causeway"){
+      // Broken offset stone joints plus shallow chipped stone highlights.
+      const zz=width*(.40+.20*seed);
+      segment(ctx,[x-nx*zz+dx*11,y-ny*zz+dy*11],
+       [x-nx*width*.12+dx*11,y-ny*width*.12+dy*11],"rgba(54,64,73,.38)",4);
+      segment(ctx,[x+nx*width*.1-dx*5,y+ny*width*.1-dy*5],
+       [x+nx*width*.62-dx*5,y+ny*width*.62-dy*5],style.trim,2.5)
      }
-     if(seed>.26){
-      segment(ctx,[x-nx*width*.42+dx*10,y-ny*width*.42+dy*10],
-       [x+nx*width*.18+dx*10,y+ny*width*.18+dy*10],
-       "rgba(62,49,48,.33)",2.5)
+     if(style.kind==="ford"){
+      // Dry raised stepping-stone caps are continuous over the authored ford
+      // centerline: never imply an unsupported swimming shortcut.
+      ctx.fillStyle=style.trim;ctx.fillRect(Math.round(x-9),Math.round(y-5),18,7)
      }
-    }else if(style.kind==="flagstone"||style.kind==="causeway"){
-     // Broken offset stone joints plus shallow chipped stone highlights.
-     const zz=width*(.40+.20*seed);
-     segment(ctx,[x-nx*zz+dx*11,y-ny*zz+dy*11],
-      [x-nx*width*.12+dx*11,y-ny*width*.12+dy*11],"rgba(54,64,73,.38)",4);
-     segment(ctx,[x+nx*width*.1-dx*5,y+ny*width*.1-dy*5],
-      [x+nx*width*.62-dx*5,y+ny*width*.62-dy*5],style.trim,2.5)
     }
-    if(style.kind==="ford"){
-     // Dry raised stepping-stone caps are continuous over the authored ford
-     // centerline: never imply an unsupported swimming shortcut.
-     ctx.fillStyle=style.trim;ctx.fillRect(Math.round(x-9),Math.round(y-5),18,7)
+    if(surface&&style.kind==="ford"&&seed>.22){
+     // The distinct, low raised tread reads continuously across the
+     // shallow ford without dark gaps that look like broken footing.
+     const left=[x-nx*width*.50,y-ny*width*.50],right=[x+nx*width*.56,y+ny*width*.56];
+     segment(ctx,left,right,"rgba(169,183,161,.38)",5)
     }
     if(style.rail&&t>.07&&t<.93&&Math.floor((prior+k)/style.spacing)%3===0){
      for(const side of [-1,1]){
@@ -402,5 +499,5 @@ function create(model,geometry,options={}){
   sourceWoodlandTrails:roads.filter(woodlandEdge).length,greenwoodTrailR29:true,fallsMossStoneAscentR35b:true}}
  return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,draw,drawDebug}
 }
-window.VeilwardRoutes={version:VERSION,create,deckTypes};
+window.VeilwardRoutes={version:VERSION,create,deckTypes,loadMaterials,get materialsReady(){return !!materialTiles}};
 })();

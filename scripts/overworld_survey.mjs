@@ -58,6 +58,39 @@ const jump = id => page.evaluate(node => {
  return point;
 }, id);
 
+// Replay the production mover along source centerlines and photograph
+// main deck surfaces from their own positions in the live canvas.
+const routeVisit = (id, replay) => page.evaluate(({id, replay}) => {
+ const world = window.surveyStream;
+ const road = world.geometry.roads.find(edge => edge.crossing === id || edge.id === id);
+ if (!road) throw Error(`Unknown material survey route ${id}`);
+ const walk = points => {
+  for (const [x, y] of points) {
+   let budget = Math.ceil(Math.hypot(x - world.player.x, y - world.player.y) / 8) + 36;
+   while (Math.hypot(x - world.player.x, y - world.player.y) > 1 && budget-- > 0) {
+    const dx = x - world.player.x, dy = y - world.player.y, distance = Math.hypot(dx, dy);
+    world.move(dx / distance, dy / distance, Math.min(.055, distance / 165));
+   }
+   if (Math.hypot(x - world.player.x, y - world.player.y) > 1)
+    throw Error(`Crossing replay stalled on ${id} approaching ${x},${y}`);
+  }
+ };
+ world.jumpToNode(road.from);
+ if (replay) {
+  walk(road.path.slice(1));
+  walk(road.path.slice(0, -1).reverse());
+ }
+ const half = road.total * .5;
+ const [start, end, prior, length] = road.parts.find(([, , prior, length]) => prior + length >= half);
+ const fraction = (half - prior) / length;
+ const x = start[0] + (end[0] - start[0]) * fraction;
+ const y = start[1] + (end[1] - start[1]) * fraction;
+ if (world.blocked(x, y)) throw Error(`Blocked route camera for ${id}`);
+ Object.assign(world.player, {x, y, moving: false});
+ world.warm(x, y, 2400, 1500);
+ return {route: road.id, deck: road.deck, x, y, replayedDirections: replay ? 2 : 0};
+}, {id, replay});
+
 try {
  await symlink(process.cwd(), join(documentRoot, "Vielward"), "dir");
  await mkdir(output, {recursive: true});
@@ -120,6 +153,7 @@ try {
  await page.locator("#pause").waitFor({state: "hidden"});
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.winterSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.landmarkSceneryReady), true);
+ assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.paintedReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.woodlandSceneryReady), true);
  await tap("#pauseBtn");
@@ -134,6 +168,12 @@ try {
  for (const [region, nodes] of Object.entries(anchors)) {
   for (const node of nodes) await capture(`${region}-${node}`, await jump(node));
  }
+ const crossingIds = await page.evaluate(() => window.surveyStream.geometry.roads
+  .filter(edge => edge.crossing).map(edge => edge.crossing));
+ assert.equal(crossingIds.length, 7);
+ for (const id of crossingIds) await capture(`crossing-${id}`, await routeVisit(id, true));
+ for (const id of ["falls_e--falls_overlook", "northwatch_stairs--northwatch_plaza", "worldscar_stairs--worldscar_ring"])
+  await capture(`stair-${id}`, await routeVisit(id, false));
  const counts = await page.evaluate(() => {
   const stream = window.surveyStream;
   const reachable = stream.model.nodes.filter(node => {
@@ -158,7 +198,7 @@ try {
  assert.deepEqual(pageErrors, []);
  assert.deepEqual(failedRequests, []);
  await writeFile(join(output, "survey.json"), JSON.stringify({candidate, chromium: browser.version(), counts, screenshots}, null, 2));
- console.log("Overworld survey PASS: offline adventure, movement, save/reload, in-game atlas and all 48 passable camera anchors");
+ console.log("Overworld survey PASS: offline adventure, movement, save/reload, in-game atlas, seven bidirectional crossings, and all 48 passable camera anchors");
 } finally {
  await browser?.close();
  server?.kill();

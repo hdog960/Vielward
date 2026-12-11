@@ -159,7 +159,7 @@ async function toggleWorldPreview(){
   // Real painted atlas must be decoded before streaming chunks are generated.
   await window.VeilwardRasterPilot.load();
   await Promise.all([window.VeilwardRasterPilot.loadWinterScenery?.(),
-   window.VeilwardRasterPilot.loadLandmarkScenery?.()]);
+   window.VeilwardRasterPilot.loadLandmarkScenery?.(),window.VeilwardRoutes.loadMaterials?.()]);
   // Decode the independent painted Greenwood sprites before world tiles
   // are cached; a failed optional decode preserves the older R17 forest.
   await window.VeilwardGreenwoodArt?.loadPainted?.();
