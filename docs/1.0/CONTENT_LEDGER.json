@@ -11,8 +11,8 @@
   "outdoors": {
     "regions": {"target": 12, "previewImplemented": 12, "previewCameraSurveyed": 12},
     "anchors": {"target": 48, "previewImplemented": 48, "previewReachableAtSourceAnchor": 48},
-    "routes": {"target": 65, "previewImplemented": 65, "sourceAudited": 65},
-    "crossings": {"target": 7, "previewImplemented": 7, "sourceAudited": 7},
+    "routes": {"target": 65, "previewImplemented": 65, "sourceAudited": 65, "replayedDirections": 130},
+    "crossings": {"target": 7, "previewImplemented": 7, "sourceAudited": 7, "replayedDirections": 14},
     "integratedInNormalCampaign": false
   },
   "legacyAdventure": {

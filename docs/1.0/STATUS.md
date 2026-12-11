@@ -6,8 +6,8 @@ The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, st
 
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
-| 0. Recovery and technical baseline | 5% | Locally qualified. GitHub runner verification is queued. |
-| 1. Overworld art recovery | 18% | Twelve-region survey and winter/woodland renderer recovery underway. Visual checkpoint remains open. |
+| 0. Recovery and technical baseline | 5% | Baseline repair qualified locally and in GitHub Actions. |
+| 1. Overworld art recovery | 18% | All 12 regions have a native material pass. Overworld scene composition and creator review remain open. |
 | 2. Unified world, controls and perspective | 12% | Locked by creator art checkpoint |
 | 3. Settlements, traversal and interiors | 12% | Locked by creator art checkpoint |
 | 4. Combat, bestiary and ecology | 13% | Locked by creator art checkpoint |

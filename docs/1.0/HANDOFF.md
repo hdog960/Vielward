@@ -8,7 +8,14 @@
 | Regression repair | [1ac84f9b1fac67967673f6d1a814d3f087d7679a](https://github.com/hdog960/Vielward/commit/1ac84f9b1fac67967673f6d1a814d3f087d7679a) |
 | Winter and Greenwood composition | [85b95ab8bf2740d522d76208bf308c0546ec0bc7](https://github.com/hdog960/Vielward/commit/85b95ab8bf2740d522d76208bf308c0546ec0bc7) |
 | Landmark artwork | [fbf6c0497bf5ae9d533411dba5f7a342da6f1757](https://github.com/hdog960/Vielward/commit/fbf6c0497bf5ae9d533411dba5f7a342da6f1757) |
-| Review build | [7b435278edc51043889a4fb44201c8b3e52323f8](https://github.com/hdog960/Vielward/commit/7b435278edc51043889a4fb44201c8b3e52323f8) |
+| Route materials | [R86 8818c56](https://github.com/hdog960/Vielward/commit/8818c563d3bca627ceb7033736836aa0ef0abf1b) |
+| Native ground and habitat | [R87 060bcfe](https://github.com/hdog960/Vielward/commit/060bcfebc1bd86798e5f946a3224adb8b5e89449) · [R88 838bd80](https://github.com/hdog960/Vielward/commit/838bd804a395ea7e63590df7d086136d1259a42b) |
+| Shores and offline install | [R89 82a872e](https://github.com/hdog960/Vielward/commit/82a872e9c0977984e0160f91c8e0cdb5be166c3d) |
+| Water, switchbacks and waystones | [R90 bb39f3e](https://github.com/hdog960/Vielward/commit/bb39f3e94752a3c7f00ea6c49369982e172ff0cf) |
+| Workshop frontage | [R91 e8c5697](https://github.com/hdog960/Vielward/commit/e8c56971cec19749e8af61d0b717a52b706a343f) |
+| Four cliff faces | [R92 60a0cdc](https://github.com/hdog960/Vielward/commit/60a0cdc9fbb0852a9fb94fdf348e695fba4b630b) |
+| Continuous cliff projection | [R93 61d05b6](https://github.com/hdog960/Vielward/commit/61d05b6f032b0c857bd6aff5b82c9cfb9a6d5a87) |
+| Review runtime | [R94 f04e122](https://github.com/hdog960/Vielward/commit/f04e122ebe055ee689f77a3b549e9f1cd9e278e1) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -20,16 +27,20 @@ At intake there were no open PRs or visible concurrent modifications to these fi
 - To play the legacy smoke route, enter Hollowreach, speak to Joren, leave through the currently scripted Greenwood trail, find Smuggler’s Hollow, defeat a cave bandit, recover the crate, return it to Joren and attune the Worldscar. Reload before and after the hand-in and check that the chest, rewards and attunement remain repeat-safe. The VM suites cover this route and early attunement. The separate overworld atlas never writes campaign progress.
 - This change does not introduce a save migration. The rollback commit reads the same `veilward-hollowreach-v01` key and data. Until publication, recover by running the rollback SHA in a separate worktree. If a later authorized publication is reverted, preserve history and requalify the service worker on that reverted release. Preserve any real saved browser profile when comparing builds. [Coordinates and migration](../overworld/COORDINATES_AND_MIGRATION.md)
 
-## Verified runtime evidence
+## Runtime verification
 
-The final local full syntax and regression run exited 0 on Node 22.24.0, including all configured audits. The runtime source was the review revision. The final test-only change, `39eb7468d9d4db1b1eebdb231f205cf0b9047c5e`, was in place before the material audit ran. Focused late renderer tests also passed independently. The golden reference and locked Wanderer/Warden Git blobs match the protected asset manifest.
+The R94 survey passed on local Chromium 160.0.8195.19 with Playwright 1.66.0, the browser release used by GitHub's visual workflow. It generated 45 captures covering all 12 regions, the workshop frontage, four cliff approaches, all seven crossings, three stair routes, the atlas, day and night lighting, and the phone-sized views. All 48 source anchors resolved to passable positions. The production mover completed all 65 routes in both directions. The normal adventure started Joren’s quest offline, saved after movement and restored the quest and player position on reload. Preview activity left that save intact.
 
-The local Chromium 156.0.8078.79 survey passed for review revision `7b435278edc51043889a4fb44201c8b3e52323f8`. It generated 30 captures from the running game, including two per region, day and night, phone-sized views, the atlas and the normal adventure. In an offline context it entered Hollowreach, started Joren's quest using keyboard and touch input, saved after movement, restored the quest and position after a reload, and entered the overworld with its palettes and all three new art atlases loaded. No browser page errors or request failures were reported. All 48 anchor positions resolved to passable ground. The older scene-specific browser QA also passed after the landmark atlas was integrated.
+The R94 workflow links below follow the exact review runtime. The regression suite includes the protected adventure, art and route contracts. The browser workflow uses a desktop Chromium engine with touch and a phone-sized viewport. GitHub-hosted status is tracked in Actions.
 
-Private runtime evidence is available while the Cloud environment is running. Both the gallery and game serve the review revision. [Playable build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Region captures and comparisons](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/)
+[Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48871361572) · [Browser visual workflow and review artifacts](https://github.com/hdog960/Vielward/actions/runs/48871361541)
 
-Hosted Actions runs were queued at the review revision. [Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48841186612) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48841186669)
+## Play the overworld review
+
+From the game, choose **Enter Hollowreach**, then choose **Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. The primary comparison views are the Hollowreach square, Joren’s workshop approach and frontage, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs and the four painted cliff faces.
+
+The Cloud environment serves the private game and gallery for the current session. The source-controlled runtime and hosted workflows provide a way to reproduce them after that environment ends. [Playable review](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Capture gallery](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/)
 
 ## Resume checkpoint
 
-Phase 1 visual recovery continues inside original Phase 9. Review the all-region evidence against the two existing golden reference paintings. Prioritize cohesive Hollowreach and Greenwood/Falls compositions, the route and entrance readability issues in the original register, and the areas outside the two pilots where scenery remains provisional. Complete the appearance checkpoint before recording any progress for original Phase 10 or starting campaign integration. Physical iPhone review and explicit creator appearance approval are outstanding.
+Original Phase 9 remains active. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval for the identified build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
