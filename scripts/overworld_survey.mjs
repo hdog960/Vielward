@@ -146,7 +146,10 @@ try {
  page = await context.newPage();
  page.setDefaultTimeout(60000);
  page.on("pageerror", error => pageErrors.push(error.message));
- page.on("requestfailed", request => failedRequests.push(new URL(request.url()).pathname));
+ page.on("requestfailed", request => {
+  const url = new URL(request.url());
+  failedRequests.push({path: url.pathname + url.search, error: request.failure()?.errorText});
+ });
  const launch = await fetch(base).then(response => response.text());
  const build = launch.match(/<title>[^<]*\bv(\d+\.\d+\.\d+)/)?.[1];
  assert.ok(build, "Launch page must identify its build");

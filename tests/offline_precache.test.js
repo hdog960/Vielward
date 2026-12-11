@@ -59,6 +59,9 @@ async function verifyPrecache() {
  for (const [, path] of shell.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="(\.\/[^"#]+)"/gi)) {
   required.add(path.replace(/&amp;/g, "&"));
  }
+ for (const css of [shell, read("visual.css")]) {
+  for (const [, path] of css.matchAll(/url\(\s*["']?(\.\/[^\s)'"]+)/gi)) required.add(path);
+ }
  assert.ok([...required].some(path => path.startsWith("./world_greenwood_art.js?")),
   "the launch page must load the versioned Greenwood renderer");
  const scenerySources = [
