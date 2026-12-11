@@ -145,6 +145,12 @@ try {
    routes: stream.geometry.roads.length, crossings: stream.geometry.roads.filter(edge => edge.crossing).length};
  });
  assert.deepEqual(counts, {regions: 12, nodes: 48, routes: 65, crossings: 7});
+ await tap("#pauseBtn");
+ await tap("#lightPreviewBtn");
+ await capture("night-hollowreach", await jump("joren"));
+ await capture("night-greenwood-falls", await jump("falls_overlook"));
+ await tap("#pauseBtn");
+ await tap("#lightPreviewBtn");
  await page.setViewportSize({width: 844, height: 390});
  await capture("phone-greenwood-falls", await jump("falls_overlook"));
  await capture("phone-hollowreach", await jump("joren"));

@@ -15,7 +15,7 @@ const SAVE="veilward-hollowreach-v01";
 const Q=window.VeilwardQuest;
 const DEFAULT={zone:"village",x:925,y:620,artVersion:2,navVersion:4,sceneVersion:6,hp:100,mp:70,st:100,hpMax:100,mpMax:70,lv:1,xp:0,gold:26,quest:0,kills:0,herbs:0,supplies:false,loot:false,weapon:"Worn Steel Sword",armor:"Traveler's Mantle",potions:3,herbHarvested:[],defeatedEnemies:[],suppliesRecovered:false,suppliesDelivered:false,caveBanditCleared:false,scarAttuned:false,questVersion:1,skills:{blade:1,sorcery:1,survival:1},lastSave:0};
 let pendingTravel=null,travelCooldown=0,arrivalPulse=0,lastCombatNotice=-100;
-const worldPreview={enabled:false,loading:false,stream:null,lastDt:.016,debug:location.search.includes("debugWorld"),showcaseIndex:-1,crossingIndex:-1,review:null};
+const worldPreview={enabled:false,loading:false,stream:null,lastDt:.016,debug:location.search.includes("debugWorld"),showcaseIndex:-1,crossingIndex:-1,review:null,night:false,lights:[]};
 const showcaseStops=[
  ["village","Hollowreach · Frostbridge Village"],
  ["northwatch_plaza","Northwatch · Memorial Heights"],
@@ -125,6 +125,11 @@ function showWorldPreviewStatus(show){
  if(showcase)showcase.style.display=show?"block":"none";
  const crossings=$("crossingShowcaseBtn");if(crossings)crossings.style.display=show?"block":"none";
  const reviewButton=$("reviewAtlasBtn");if(reviewButton)reviewButton.style.display=show?"block":"none";
+ const lighting=$("lightPreviewBtn");
+ if(lighting){
+  lighting.style.display=show?"block":"none";
+  lighting.textContent=worldPreview.night?"Review in daylight":"Review at night"
+ }
  const option=$("worldPreviewBtn");
  if(option)option.textContent=show?"Return to Hollowreach Adventure":"Explore the Overworld Preview";
 }
@@ -170,6 +175,13 @@ async function toggleWorldPreview(){
   await new Promise(resolve=>requestAnimationFrame(resolve));
   stream.warm(stream.player.x,stream.player.y,viewWidth()+320,viewHeight()+320);
   worldPreview.stream=stream;worldPreview.review=window.VeilwardReview.create(blueprint,stream);
+  worldPreview.night=false;
+  worldPreview.lights=[
+   ...stream.geometry.solids.filter(s=>s.material==="lantern-post")
+    .map(s=>({x:s.cx,y:s.cy-95,radius:163})),
+   ...(stream.setpieces.objects||[]).filter(o=>["snow_cottage","brazier","forge_stall"].includes(o.kind))
+    .map(o=>({x:o.x,y:o.y-(o.kind==="snow_cottage"?112:72),radius:170}))
+  ];
    worldPreview.enabled=true;worldPreview.lastDt=.016;worldPreview.showcaseIndex=-1;worldPreview.crossingIndex=-1;
   clearJoystick();closeAll();showWorldPreviewStatus(true);
   $("location").textContent="STREAMING PREVIEW · "+stream.regionName();
@@ -200,6 +212,21 @@ function tickWorldPreview(dt){
   // an interaction cue when the player's boots are close to a real object.
   setHint(item?"✋ Inspect "+item.name:"");
 }
+function drawPreviewNight(view,zoom){
+ g.save();g.fillStyle="rgba(13,25,47,.43)";g.fillRect(0,0,vw,vh);
+ g.globalCompositeOperation="screen";
+ for(const light of worldPreview.lights){
+  const x=(light.x-Math.floor(view.camera.x))*zoom,
+   y=(light.y-Math.floor(view.camera.y))*zoom,r=light.radius*zoom;
+  if(x+r<0||y+r<0||x-r>vw||y-r>vh)continue;
+  const gradient=g.createRadialGradient(x,y,0,x,y,r);
+  gradient.addColorStop(0,"rgba(235,142,57,.44)");
+  gradient.addColorStop(.38,"rgba(207,116,42,.20)");
+  gradient.addColorStop(1,"rgba(186,102,42,0)");
+  g.fillStyle=gradient;g.fillRect(x-r,y-r,r*2,r*2)
+ }
+ g.restore()
+}
 function renderWorldPreview(){
  const s=worldPreview.stream;if(!s)return;
  g.setTransform(1,0,0,1,0,0);
@@ -216,6 +243,7 @@ function renderWorldPreview(){
  }
  s.renderForeground(g,s.player);
  g.restore();
+ if(worldPreview.night)drawPreviewNight(view,adaptiveZoom);
  if(worldPreview.debug)s.renderDebug(g,vw,vh,adaptiveZoom);
  if(toastTime>0){toastTime-=worldPreview.lastDt;if(toastTime<=0)$("toast").style.display="none"}
 }
@@ -768,6 +796,10 @@ function bind(){
  ["bagBtn",()=>worldPreview.enabled?notify("Inventory is safe in the main adventure"):openInv()],
  ["mapBtn",()=>worldPreview.enabled?openReviewAtlas():openInv("map")],
  ["worldPreviewBtn",toggleWorldPreview],["materialShowcaseBtn",cycleTerrainShowcase],["crossingShowcaseBtn",cycleCrossingShowcase],["reviewAtlasBtn",openReviewAtlas],["closeReviewBtn",closeReviewAtlas],
+ ["lightPreviewBtn",()=>{
+  if(!worldPreview.enabled)return;
+  worldPreview.night=!worldPreview.night;closeAll();showWorldPreviewStatus(true)
+ }],
  ["geometryDebugBtn",()=>{
   if(!worldPreview.enabled){notify("Open the terrain preview to inspect its geometry");return}
   worldPreview.debug=!worldPreview.debug;showWorldPreviewStatus(true);
