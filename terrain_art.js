@@ -1010,7 +1010,7 @@ function create(model,geometry,options={}){
   ctx.restore();
   if(window.VeilwardIllustration?.habitatReady){
    const count=Math.max(2,Math.ceil(Math.hypot(pts[2][0]-pts[3][0],pts[2][1]-pts[3][1])/172));
-   const kind=cell===0||cell===3?"snowbank":"slate";
+   const kind=cell===0||cell===3?"snowbank":"scree";
    for(let i=0;i<count;i++){
     const salt=hash(cell*321,i,457);
     if(salt<.18)continue;
