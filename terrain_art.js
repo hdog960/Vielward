@@ -28,6 +28,21 @@ const PALETTES={
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=1";
+const SHORE_SCENERY="./assets/veilward_shore_setpieces.webp?v=1";
+const SHORE_WIDTH=208, SHORE_HEIGHT=85;
+let shoreAtlas=null,shoreLoad=null;
+function loadShoreScenery(){
+ if(!shoreLoad)shoreLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===SHORE_WIDTH*2&&image.naturalHeight===SHORE_HEIGHT*2)shoreAtlas=image;
+   resolve(!!shoreAtlas)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=SHORE_SCENERY
+ }).catch(()=>false);
+ return shoreLoad
+}
 const REGION_TILE=128, REGION_CELL=16, REGION_PERIOD=8;
 const regionMaterials=["forest","meadow","wetland","scree","highland","thaw"];
 const surfaceMaterials={forest:"forest",moss:"forest",grass:"meadow",wetland:"wetland",cliff:"scree",
@@ -328,6 +343,54 @@ function create(model,geometry,options={}){
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
  const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
+ const frozenBanks=[],woodedBanks=[],lakeBanks=[];
+ if(shoreAtlas){
+  const close=ring=>ring?.length?[...ring,ring[0]]:[];
+  if(frostbridge){
+   registerShore(frozenBanks,frostbridge.line.slice(0,7),frostbridge.id,frostbridge.halfWidth,0);
+   registerShore(woodedBanks,frostbridge.line.slice(6),frostbridge.id,frostbridge.halfWidth,2);
+  }
+  if(lake){
+   registerShore(lakeBanks,close(lake.polygon),lake.id,0,3);
+   registerShore(lakeBanks,close(lake.island),lake.id,0,3);
+  }
+ }
+ function registerShore(output,pathPoints,waterway,halfWidth,firstCell){
+  for(let i=1;i<pathPoints.length;i++){
+   const a=pathPoints[i-1],b=pathPoints[i],dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+   if(length<100)continue;
+   const tx=dx/length,ty=dy/length,nx=-ty,ny=tx;
+   const frames=Math.max(1,Math.round(length/252));
+   for(let j=0;j<frames;j++)for(const side of [-1,1]){
+    const salt=hash(i*171+j,j*353+i,side+291);
+    const along=(j+.5)*length/frames;
+    const bankX=a[0]+tx*along+nx*side*halfWidth,bankY=a[1]+ty*along+ny*side*halfWidth;
+    const width=Math.min(330,length/frames*(1.05+salt*.24));
+    const dry=(x,y)=>!geometry.waterAt(x,y,3)&&!geometry.obstacle(x,y,6)&&(!footprint||footprint.onLand(x,y));
+    const wet=geometry.waterAt(bankX-nx*side*27,bankY-ny*side*27,0)?.id===waterway;
+    if(!wet||![-.38,0,.38].every(offset=>{
+     const x=bankX+tx*width*offset,y=bankY+ty*width*offset;
+     return dry(x+nx*side*38,y+ny*side*38)&&!geometry.nearRoad(x,y,undefined,71)
+    }))continue;
+    const cell=firstCell===0&&salt>.42?1:firstCell;
+    output.push({x:bankX-nx*side*22,y:bankY-ny*side*22,angle:Math.atan2(dy,dx),
+     side,width,cell,height:width*(cell===3?.30:.37),opacity:cell===2?.60:.82})
+   }
+  }
+ }
+ const shoreArtwork=frozenBanks.concat(woodedBanks,lakeBanks);
+ function paintShoreArtwork(ctx,bounds){
+  if(!shoreAtlas||typeof ctx.rotate!=="function")return;
+  for(const o of shoreArtwork){
+   if(o.x+o.width<bounds[0]||o.x-o.width>bounds[2]||
+      o.y+o.width<bounds[1]||o.y-o.width>bounds[3])continue;
+   ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=o.opacity;
+   ctx.translate(o.x,o.y);ctx.rotate(o.angle);ctx.scale(1,-o.side);
+   ctx.drawImage(shoreAtlas,(o.cell%2)*SHORE_WIDTH,Math.floor(o.cell/2)*SHORE_HEIGHT,
+    SHORE_WIDTH,SHORE_HEIGHT,-o.width*.5,-o.height,o.width,o.height);
+   ctx.restore()
+  }
+ }
  function paintRavine(ctx,bounds){
   if(!chasm||!inBounds(chasm.line,bounds,chasm.halfWidth))return;
   const pattern=ravinePlate&&ctx.createPattern?.(ravinePlate,"repeat");
@@ -993,6 +1056,7 @@ function create(model,geometry,options={}){
   // R40: overlay the native water/dry-bank contact AFTER forest floor,
   // BEFORE source road/deck drawing. No physical geometry is touched.
   paintFallsShorelineTransition(ctx,bounds);
+  paintShoreArtwork(ctx,bounds);
   if(raster)raster.drawVillageGround(ctx,bounds,setpieces?.objects||[]);
   if(routeArt)routeArt.draw(ctx,bounds);else drawRoads(ctx,bounds);
   // Actual boots have walked the original snowy roads; never stamp false paths.
@@ -1039,6 +1103,6 @@ function create(model,geometry,options={}){
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
   paintFallsShorelineTransition,fallsShoreBands,diagnostics}
 }
-window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,get regionalGroundReady(){return !!regionAtlas},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
+window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadShoreScenery,get shoreSceneryReady(){return !!shoreAtlas},get regionalGroundReady(){return !!regionAtlas},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};
 })();

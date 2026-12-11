@@ -120,6 +120,7 @@ function gameSession(){
       path.includes("veilward_landmark_setpieces.webp")?[950,144]:
       path.includes("veilward_route_materials.webp")?[256,256]:
       path.includes("veilward_terrain_materials.webp")?[384,256]:
+      path.includes("veilward_shore_setpieces.webp")?[416,170]:
       path.includes("veilward_habitat_setpieces.webp")?[608,340]:null;
     assert.ok(dims,"Unexpected artist sprite "+path);
     [this.naturalWidth,this.naturalHeight]=dims;this.onload?.()}
@@ -152,8 +153,8 @@ async function integration(){
  ok(!!qa.preview.stream.art&&!!qa.preview.stream.raster,"game uses transparent authored Hollowreach painting atlas");
  ok(!!qa.preview.stream.footprint,"game preview now uses full outdoor landmass, not an isolated scene");
  ok(!!qa.preview.stream.routeArt,"game preview includes Phase 8 full road-network artwork and physical rail collision");
- ok(ctx.VeilwardRoutes.materialsReady&&ctx.VeilwardTerrainArt.regionalGroundReady&&ctx.VeilwardIllustration.habitatReady,
-  "real preview prepares all three native art atlases before using the outdoor stream");
+ ok(ctx.VeilwardRoutes.materialsReady&&ctx.VeilwardTerrainArt.regionalGroundReady&&ctx.VeilwardTerrainArt.shoreSceneryReady&&ctx.VeilwardIllustration.habitatReady,
+  "real preview prepares the native environment atlases before using the outdoor stream");
  ok(!!qa.preview.stream.climate,"Phase 7 world uses shared climate model");
  eq(el("streamStatus").style.display,"none","scenic preview hides diagnostic overlay unless debugging");
  eq(el("quest").style.display,"none","quest HUD hidden only while in preview");

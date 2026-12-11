@@ -160,7 +160,8 @@ async function toggleWorldPreview(){
   await window.VeilwardRasterPilot.load();
   await Promise.all([window.VeilwardRasterPilot.loadWinterScenery?.(),
    window.VeilwardRasterPilot.loadLandmarkScenery?.(),window.VeilwardRoutes.loadMaterials?.(),
-   window.VeilwardTerrainArt.loadRegionalGround?.(),window.VeilwardIllustration.loadHabitat?.()]);
+   window.VeilwardTerrainArt.loadRegionalGround?.(),window.VeilwardTerrainArt.loadShoreScenery?.(),
+   window.VeilwardIllustration.loadHabitat?.()]);
   // Decode the independent painted Greenwood sprites before world tiles
   // are cached; a failed optional decode preserves the older R17 forest.
   await window.VeilwardGreenwoodArt?.loadPainted?.();

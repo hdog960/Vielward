@@ -4,22 +4,25 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-async function verifyPrecache() {
- const read = path => fs.readFileSync(path, "utf8");
+const read = path => fs.readFileSync(path, "utf8");
+const scope = new URL("https://example.test/Vielward/");
+
+function installWorker(add) {
  const listeners = new Map();
  const cached = new Set();
+ let activated = false;
  let install;
- const scope = new URL("https://example.test/Vielward/");
  vm.runInNewContext(read("sw.js"), {
   self: {
    addEventListener: (event, handler) => listeners.set(event, handler),
-   skipWaiting() {}
+   skipWaiting() { activated = true; }
   },
   caches: {
    async open(name) {
     assert.match(name, /^veilward-r\d+-[a-z0-9-]+$/);
     return {
      async add(path) {
+      await add(path);
       cached.add(new URL(path, scope).href);
      }
     };
@@ -27,10 +30,32 @@ async function verifyPrecache() {
   }
  }, {filename: "sw.js"});
  listeners.get("install")({waitUntil: promise => { install = promise; }});
- await install;
+ return {install, cached, get activated() { return activated; }};
+}
+
+async function verifyPrecache() {
+ const fallback = "./assets/village_golden_v05.jpg?art=23";
+ let attempts = 0;
+ const retry = installWorker(path => {
+  if (path === fallback && ++attempts === 1) throw Error("Transient asset failure");
+ });
+ await retry.install;
+ assert.equal(attempts, 2);
+ assert.ok(retry.activated, "a completed retry must let the new worker activate");
+
+ const incomplete = installWorker(path => {
+  if (path === fallback) throw Error("Asset unavailable");
+ });
+ await assert.rejects(incomplete.install, /Asset unavailable/);
+ assert.ok(!incomplete.activated, "a failed install must leave the previous worker active");
 
  const shell = read("index.html");
  const required = new Set(["./", "./index.html"]);
+ const visual = read("visual.js");
+ const artVersion = visual.match(/\bART="(\d+)"/)?.[1];
+ assert.ok(artVersion);
+ for (const [, file] of visual.matchAll(/"([\w.-]+\.(?:jpg|png|webp))"/g))
+  required.add(`./assets/${file}?art=${artVersion}`);
  for (const [, path] of shell.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="(\.\/[^"#]+)"/gi)) {
   required.add(path.replace(/&amp;/g, "&"));
  }
@@ -39,6 +64,7 @@ async function verifyPrecache() {
  const scenerySources = [
   ["world_routes.js", "ROUTE_MATERIAL"],
   ["terrain_art.js", "REGION_MATERIAL"],
+  ["terrain_art.js", "SHORE_SCENERY"],
   ["world_illustration.js", "HABITAT_SCENERY"],
   ["world_raster_pilot.js", "WINTER_SCENERY"],
   ["world_raster_pilot.js", "LANDMARK_SCENERY"],
@@ -51,7 +77,7 @@ async function verifyPrecache() {
  }
  for (const path of required) {
   const url = new URL(path, scope);
-  assert.ok(cached.has(url.href), `install must cache the exact launch URL ${path}`);
+  assert.ok(retry.cached.has(url.href), `install must cache the exact launch URL ${path}`);
   if (path !== "./") assert.ok(fs.existsSync(decodeURIComponent(url.pathname.slice(scope.pathname.length))), `missing source for ${path}`);
  }
  console.log(`Offline precache PASS: ${required.size} exact launch URLs under the Pages subpath`);

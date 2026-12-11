@@ -274,10 +274,10 @@ function create(model,geometry,options={}){
   const earth=!stair&&!steep&&materialPattern(ctx,"earth",[0,0],0,1.75);
   if(earth){
    ctx.save();
-   strokePath(ctx,e.path,"rgba(33,50,37,.17)",e.halfWidth*1.3);
-   strokePath(ctx,e.path,colors.rim,e.halfWidth*1.09);
-   ctx.globalAlpha=.85;
-   strokePath(ctx,e.path,earth,e.halfWidth*.94);
+   for(const [opacity,width] of [[.12,1.42],[.27,1.21],[.44,1.01],[.84,.81]]){
+    ctx.globalAlpha=opacity;
+    strokePath(ctx,e.path,earth,e.halfWidth*width)
+   }
    ctx.restore();
    return
   }
