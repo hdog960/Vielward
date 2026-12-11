@@ -7,6 +7,33 @@
 "use strict";
 const V="1.3.32",PI=Math.PI;
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+const HABITAT_SCENERY="./assets/veilward_habitat_setpieces.webp?v=1";
+const habitatCells={
+ alder:[0,0,152,152],birch:[152,0,118,158],spruce:[270,0,96,174],juniper:[366,0,162,120],
+ scree:[0,174,156,98],snowbank:[156,174,162,88],tent:[318,174,150,142],fire:[468,174,127,78]
+};
+let habitatAtlas=null,habitatLoad=null;
+function loadHabitat(){
+ if(!habitatLoad)habitatLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===608&&image.naturalHeight===340)habitatAtlas=image;
+   resolve(!!habitatAtlas)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=HABITAT_SCENERY
+ }).catch(()=>false);
+ return habitatLoad
+}
+function stampHabitat(ctx,kind,x,y,width,flip=false){
+ if(!habitatAtlas)return false;
+ const source=habitatCells[kind],height=width*source[3]/source[2];
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.translate(Math.round(x),Math.round(y));ctx.scale(flip?-1:1,1);
+ ctx.drawImage(habitatAtlas,...source,-width*.5,-height,width,height);
+ ctx.restore();
+ return true
+}
 function hash(a,b,c=0){let n=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,1442695041);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296}
 function rect(ctx,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))}
 function poly(ctx,pts,col){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=col;ctx.fill()}
@@ -20,6 +47,18 @@ function create(model,geometry,options={}){
  const anchors=Object.fromEntries(model.nodes.map(n=>[n.id,n.point.map(q=>q*unit)]));
  const hubs=footprint.source.hubs.map(h=>({...h,x:anchors[h.anchor][0],y:anchors[h.anchor][1],r:h.radius*unit}));
  const solidById=new Map(geometry.solids.map(s=>[s.id,s]));
+ const fires=new Map();
+ if(habitatAtlas)for(const hub of hubs){
+  if(hub.kind!=="camp"&&hub.kind!=="market")continue;
+  for(const [side,forward] of [[.25,.23],[-.25,.22],[.32,.17],[-.34,.1]]){
+   const x=hub.x+side*hub.r,y=hub.y+forward*hub.r;
+   if(!footprint.onLand(x,y)||geometry.waterAt(x,y,78)||
+      geometry.nearRoad(x,y,undefined,76)||geometry.obstacle(x,y,72)||
+      footprint.blocked(x,y,70)||setpieces?.blocked(x,y,70))continue;
+   fires.set(hub.id,{x,y});
+   break
+  }
+ }
  function lightSnow(x,y){return climate.sample(x,y).snow}
  function shadow(ctx,x,y,rx,ry){oval(ctx,x+15,y+13,rx,ry,"rgba(20,30,48,.31)")}
  function bough(ctx,x,y,w,dy,level,snow,seed){
@@ -135,8 +174,27 @@ function create(model,geometry,options={}){
   oval(ctx,x-r*.82,y-21,10,14,"#c3a384");oval(ctx,x-r*.82,y-21,5,8,"#5f4b43");
   for(let i=0;i<5;i++)line(ctx,[x-r*.65+i*r*.34,y-27-i*2],[x-r*.63+i*r*.34,y-22-i*2],"#b99a79",3)
  }
+ function drawHabitatFeature(ctx,o){
+  if(!habitatAtlas)return false;
+  const region=footprint.regionAt(o.x,o.y)?.id;
+  if(["greenwood","greenwood_falls","hollowreach"].includes(region))return false;
+  const radius=o.radius||40,flip=(o.variant??0)>.5;
+  if(o.kind==="oak"||o.kind==="pine"){
+   const kind=region==="mossmere"?"alder":region==="smugglers"?"juniper":
+    o.kind==="pine"?"spruce":"birch";
+   const width=kind==="spruce"?radius*2.65:radius*(kind==="juniper"?3.9:3.45);
+   return stampHabitat(ctx,kind,o.x,o.y,clamp(width,95,310),flip)
+  }
+  if(o.kind==="boulder"||o.kind==="snowstone"){
+   const kind=lightSnow(o.x,o.y)>.63?"snowbank":"scree";
+   return stampHabitat(ctx,kind,o.x,o.y,clamp(radius*2.9,75,251),flip)
+  }
+  if(o.kind==="scrub"&&lightSnow(o.x,o.y)>.48)
+   return stampHabitat(ctx,"snowbank",o.x,o.y,clamp(radius*2.1,62,140),flip);
+  return false
+ }
  function drawFeature(ctx,o){
-  if(raster?.drawFeature(ctx,o)||raster?.paintWetlandReeds?.(ctx,o))return;
+  if(raster?.paintWetlandReeds?.(ctx,o)||drawHabitatFeature(ctx,o)||raster?.drawFeature(ctx,o))return;
   // R17: detailed, native-pixel art only on EXISTING Greenwood root objects.
   if(greenwood?.paintFeature(ctx,o))return;
   switch(o.kind){
@@ -288,6 +346,11 @@ function create(model,geometry,options={}){
    // forest floor and source-rooted canopy already ground this location.
    // No fake objects or new physical obstacles are added.
   }else if(kind==="camp"||kind==="market"){
+   if(habitatAtlas){
+    const fire=fires.get(h.id);
+    if(fire)stampHabitat(ctx,"fire",fire.x,fire.y,146);
+    return
+   }
    // Intentionally placed shallow ground prop, warm centre.
    const yy=y+h.r*.18;
    oval(ctx,x,yy,76,31,"rgba(21,34,42,.37)");
@@ -454,5 +517,5 @@ function create(model,geometry,options={}){
  function stats(){return{version:V,sourceAnchors:hubs.length,collisionSource:"existing footprint & geometry",visualTrees:"tiered pixel boughs",reference:"approved in-repository snowy-village/woodland artwork",changesPhysics:false,worldCompositions:!!setpieces,authoredRasterPilot:!!raster,greenwoodAtlasSprites:greenwood?.stats().totalSprites||0,greenwoodOriginalAnchors:!!greenwood,greenwoodSanctuaryIllustration:!!window.VeilwardGreenwoodSanctuary?.ready,greenwoodActorCanopyDepthR33:true,greenwoodLiveSortedDepthR33b:true,fallsNativeForestR34b:true,fallsOriginalLookoutR36:true}}
  return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,stats}
 }
-window.VeilwardIllustration={version:V,create};
+window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get habitatReady(){return !!habitatAtlas}};
 })();

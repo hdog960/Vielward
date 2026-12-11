@@ -39,6 +39,7 @@ async function verifyPrecache() {
  const scenerySources = [
   ["world_routes.js", "ROUTE_MATERIAL"],
   ["terrain_art.js", "REGION_MATERIAL"],
+  ["world_illustration.js", "HABITAT_SCENERY"],
   ["world_raster_pilot.js", "WINTER_SCENERY"],
   ["world_raster_pilot.js", "LANDMARK_SCENERY"],
   ["world_greenwood_art.js", "WOODLAND_SCENERY"]

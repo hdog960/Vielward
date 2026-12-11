@@ -32,17 +32,26 @@ const REGION_TILE=128, REGION_CELL=16, REGION_PERIOD=8;
 const regionMaterials=["forest","meadow","wetland","scree","highland","thaw"];
 const surfaceMaterials={forest:"forest",moss:"forest",grass:"meadow",wetland:"wetland",cliff:"scree",
  arcane:"highland",ruin:"highland",frost:"thaw",thaw:"thaw",snow:"thaw",stone:"highland",road:"scree",dirt:"scree"};
-let regionAtlas=null,regionAtlasLoad=null;
+let regionAtlas=null,regionAtlasLoad=null,ravinePlate=null;
 function loadRegionalGround(){
  if(!regionAtlasLoad)regionAtlasLoad=new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth===REGION_TILE*3&&image.naturalHeight===REGION_TILE*2)regionAtlas=image;
+   if(image.naturalWidth===REGION_TILE*3&&image.naturalHeight===REGION_TILE*2){
+    regionAtlas=image;
+    const tile=document.createElement("canvas");tile.width=REGION_TILE;tile.height=REGION_TILE;
+    const c=tile.getContext("2d");
+    if(c){
+     c.drawImage(image,0,REGION_TILE,REGION_TILE,REGION_TILE,0,0,REGION_TILE,REGION_TILE);
+     c.fillStyle="rgba(40,28,32,.44)";c.fillRect(0,0,REGION_TILE,REGION_TILE);
+     ravinePlate=tile
+    }
+   }
    resolve(!!regionAtlas)
   };
   image.onerror=()=>resolve(false);
   image.src=REGION_MATERIAL
- });
+ }).catch(()=>false);
  return regionAtlasLoad
 }
 function drawRegionalCell(ctx,kind,gx,gy,x,y,size){
@@ -321,10 +330,19 @@ function create(model,geometry,options={}){
  const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
  function paintRavine(ctx,bounds){
   if(!chasm||!inBounds(chasm.line,bounds,chasm.halfWidth))return;
-  ctx.save();path(ctx,chasm.line);
+  const pattern=ravinePlate&&ctx.createPattern?.(ravinePlate,"repeat");
+  const scale=pattern?WORLD_CELL/REGION_CELL:1;
+  ctx.save();ctx.scale(scale,scale);
+  path(ctx,chasm.line.map(([x,y])=>[x/scale,y/scale]));
   ctx.lineCap="round";ctx.lineJoin="round";
-  for(const [width,color] of [[2,"#52443c"],[1.66,"#3d302f"],[1.14,"#211e26"]]){
-   ctx.lineWidth=chasm.halfWidth*width;
+  for(const [width,color] of [
+   [2.37,"rgba(38,27,26,.16)"],
+   [2,pattern||"#52443c"],
+   [1.81,"rgba(44,31,40,.36)"],
+   [1.42,"rgba(32,27,35,.45)"],
+   [1.05,"rgba(19,18,28,.64)"]
+  ]){
+   ctx.lineWidth=chasm.halfWidth*width/scale;
    ctx.strokeStyle=color;ctx.stroke()
   }
   ctx.restore()

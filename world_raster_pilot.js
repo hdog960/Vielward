@@ -176,6 +176,8 @@ function create(model,geometry,options={}){
  function paintWinterScenery(ctx,o){
   if(o.kind==="market_stall")return stampLandmark(ctx,"stall",o.x,o.y+o.r*.57,o.r*2.24,o.seed%2===0);
   if(!PAINTED_GROUND_REGIONS.has(regionOfAnchor(o.anchor)))return false;
+  if(o.anchor==="colp_lodge"&&o.kind==="snow_cottage")
+   return stamp(ctx,1,o.x,o.y+o.r*.48,o.r*3.35,o.r*3.15);
   if(workshop(o))return stampWinterScenery(ctx,"stall",o.x,o.y+o.r*.57,o.r*2.35);
   if(o.kind==="brazier")return stampWinterScenery(ctx,"brazier",o.x,o.y+o.r*.3,72);
   if(o.kind==="sign")return stampWinterScenery(ctx,"sign",o.x+14,o.y+6,84);
@@ -239,7 +241,8 @@ function create(model,geometry,options={}){
   }
   if(o.kind==="scrub"||o.kind==="flowerbed"){
    const w=Math.max(50,Math.min(155,r*2.55));
-   return stampWinterScenery(ctx,"scrub",o.x,o.y,w)||drawNeighborhood(ctx,4,o.x,o.y,w,w*.68,flip)
+   return window.VeilwardIllustration?.stampHabitat?.(ctx,"snowbank",o.x,o.y,w,flip)||
+    stampWinterScenery(ctx,"scrub",o.x,o.y,w)||drawNeighborhood(ctx,4,o.x,o.y,w,w*.68,flip)
   }
   // No placeholder white flower mats or procedural reeds in winter.
   if(["reeds","fallenlog"].includes(o.kind))return true;

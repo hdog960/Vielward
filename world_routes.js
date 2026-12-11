@@ -29,7 +29,7 @@ function loadMaterials(){
   };
   image.onerror=()=>resolve(false);
   image.src=ROUTE_MATERIAL
- });
+ }).catch(()=>false);
  return materialLoad
 }
 const palettes={
@@ -181,6 +181,11 @@ function create(model,geometry,options={}){
   for(const [color,width,opacity] of strokes){
    ctx.globalAlpha=opacity;
    strokePath(ctx,center,color,width)
+  }
+  const tread=materialPattern(ctx,"earth",[0,0],0,1.75);
+  if(tread){
+   ctx.globalAlpha=.72;
+   strokePath(ctx,center,tread,hw*.74)
   }
   ctx.restore();
   // Sparse, elongated soil/lichen glazes follow the actual road axis.
