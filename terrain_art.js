@@ -982,23 +982,45 @@ function create(model,geometry,options={}){
   const pts=solid.polygon;
   const along=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
   const sx=cell%2*CLIFF_TILE,sy=Math.floor(cell/2)*CLIFF_TILE;
+  const bandSize=16;
+  function paintTriangle(points,origin,across,down,sourceY){
+   // Extend the two mesh triangles just enough to cover the diagonal's
+   // antialiased edge. The enclosing wall clip still owns the silhouette.
+   const center=[(points[0][0]+points[1][0]+points[2][0])/3,(points[0][1]+points[1][1]+points[2][1])/3];
+   ctx.save();
+   polygon(ctx,points.map(([x,y])=>[x+(x-center[0])*.018,y+(y-center[1])*.018]));
+   ctx.clip();
+   ctx.transform(...across,...down,...origin);
+   ctx.drawImage(cliffAtlas,sx,sourceY,CLIFF_TILE,bandSize,-.012,-.012,1.024,1.024);
+   ctx.restore()
+  }
   // Map the lip and face of each texture from the original top edge to
   // the actual foot of the cliff. The final clip is the physical wall.
   ctx.save();
   polygon(ctx,pts);ctx.fillStyle=cell===2?"#433740":"#444956";ctx.fill();ctx.clip();
   ctx.imageSmoothingEnabled=false;
-  const bandSize=12;
   for(let start=0;start<CLIFF_TILE;start+=bandSize){
    const top=start/CLIFF_TILE,bottom=(start+bandSize)/CLIFF_TILE;
-   const a=along(pts[0],pts[3],top),b=along(pts[1],pts[2],top),c=along(pts[0],pts[3],bottom);
-   const acrossX=(b[0]-a[0])/CLIFF_TILE,acrossY=(b[1]-a[1])/CLIFF_TILE;
-   const rows=Math.min(bandSize+1,CLIFF_TILE-start);
-   ctx.save();
-   ctx.transform(acrossX,acrossY,c[0]-a[0],c[1]-a[1],a[0],a[1]);
-   ctx.drawImage(cliffAtlas,sx,sy+start,CLIFF_TILE,rows,-3,0,CLIFF_TILE+7,rows/bandSize);
-   ctx.restore()
+   const a=along(pts[0],pts[3],top),b=along(pts[1],pts[2],top);
+   const c=along(pts[0],pts[3],bottom),d=along(pts[1],pts[2],bottom);
+   paintTriangle([a,b,c],a,[b[0]-a[0],b[1]-a[1]],[c[0]-a[0],c[1]-a[1]],sy+start);
+   paintTriangle([b,c,d],[b[0]+c[0]-d[0],b[1]+c[1]-d[1]],
+    [d[0]-c[0],d[1]-c[1]],[d[0]-b[0],d[1]-b[1]],sy+start)
   }
   ctx.restore();
+  if(window.VeilwardIllustration?.habitatReady){
+   const count=Math.max(2,Math.ceil(Math.hypot(pts[2][0]-pts[3][0],pts[2][1]-pts[3][1])/172));
+   const kind=cell===0||cell===3?"snowbank":"slate";
+   for(let i=0;i<count;i++){
+    const salt=hash(cell*321,i,457);
+    if(salt<.18)continue;
+    const [x,baseY]=along(pts[3],pts[2],(i+.5)/count),y=baseY+40+salt*26;
+    const width=57+salt*79;
+    if(geometry.waterAt(x,y,width*.36)||geometry.obstacle(x,y,width*.16)||
+       geometry.nearRoad(x,y,undefined,width*.55)||!footprint?.onLand(x,y))continue;
+    window.VeilwardIllustration.stampHabitat(ctx,kind,x,y,width,i%2===0)
+   }
+  }
   return true
  }
  function drawProps(ctx,bounds){
