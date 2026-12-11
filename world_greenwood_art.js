@@ -3041,7 +3041,7 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
    dryMask[index]=1;return true
   }
   for(let gy=Math.floor((bounds[1]-200)/zone);
-      gy<=Math.ceil((bounds[3]+200)/zone);gy++)
+      !composedLookout&&gy<=Math.ceil((bounds[3]+200)/zone);gy++)
    for(let gx=Math.floor((bounds[0]-200)/zone);
        gx<=Math.ceil((bounds[2]+200)/zone);gx++){
     const cx=gx*zone+zone*(.23+hash(gx,gy,119)*.54),
@@ -3171,14 +3171,14 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   }
   // R34: physically sourced moss/stone riverbanks beneath existing decks.
   paintFallsRiverBanks(ctx,bounds);
-  paintFallsWoodlandBankTransition(ctx,bounds);
+  if(!composedLookout)paintFallsWoodlandBankTransition(ctx,bounds);
   if(!composedLookout)paintFallsGroveApron(ctx,bounds);
   paintFallsRootedGorge(ctx,bounds);
   if(!composedLookout){
    paintFallsComposedGround(ctx,bounds);
    paintFallsEscarpmentFloor(ctx,bounds)
   }
-  paintFallsRiverNativeLedges(ctx,bounds);
+  if(!composedLookout)paintFallsRiverNativeLedges(ctx,bounds);
   if(!composedLookout)paintFallsNativeGallery(ctx,bounds);
   // R78: distinct, connected overlook rock-and-forest mural, composed at
   // native pixel resolution. Each face has a separate silhouette; the narrow

@@ -7,17 +7,19 @@
 "use strict";
 const V="1.3.32",PI=Math.PI;
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
-const HABITAT_SCENERY="./assets/veilward_habitat_setpieces.webp?v=1";
+const HABITAT_SCENERY="./assets/veilward_habitat_setpieces.webp?v=2";
 const habitatCells={
  alder:[0,0,152,152],birch:[152,0,118,158],spruce:[270,0,96,174],juniper:[366,0,162,120],
- scree:[0,174,156,98],snowbank:[156,174,162,88],tent:[318,174,150,142],fire:[468,174,127,78]
+ scree:[0,174,156,98],snowbank:[156,174,162,88],tent:[318,174,150,142],fire:[468,174,127,78],
+ windpine:[0,340,196,192],thawBirch:[196,340,196,192],meadowOak:[392,340,196,192],
+ uplandLarch:[0,532,196,192],heather:[196,532,196,192],micaScrub:[392,598,196,126]
 };
 let habitatAtlas=null,habitatLoad=null;
 function loadHabitat(){
  if(!habitatLoad)habitatLoad=new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth===608&&image.naturalHeight===340)habitatAtlas=image;
+   if(image.naturalWidth===608&&image.naturalHeight===724)habitatAtlas=image;
    resolve(!!habitatAtlas)
   };
   image.onerror=()=>resolve(false);
@@ -182,17 +184,24 @@ function create(model,geometry,options={}){
   if(["greenwood","greenwood_falls","hollowreach"].includes(region))return false;
   const radius=o.radius||40,flip=(o.variant??0)>.5;
   if(o.kind==="oak"||o.kind==="pine"){
-   const kind=region==="mossmere"?"alder":region==="smugglers"?"juniper":
-    o.kind==="pine"?"spruce":"birch";
+   let kind=o.kind==="pine"?"spruce":"meadowOak";
+   if(region==="worldscar")kind="uplandLarch";
+   else if(region==="mossmere")kind="alder";
+   else if(region==="smugglers")kind="juniper";
+   else if(lightSnow(o.x,o.y)>.41)
+    kind=o.kind==="pine"?"windpine":"thawBirch";
    const width=kind==="spruce"?radius*2.65:radius*(kind==="juniper"?3.9:3.45);
    return stampHabitat(ctx,kind,o.x,o.y,clamp(width,95,310),flip)
   }
   if(o.kind==="boulder"||o.kind==="snowstone"){
-   const kind=lightSnow(o.x,o.y)>.63?"snowbank":"scree";
+   const kind=lightSnow(o.x,o.y)>.63?(flip?"snowbank":"micaScrub"):"scree";
    return stampHabitat(ctx,kind,o.x,o.y,clamp(radius*2.9,75,251),flip)
   }
-  if(o.kind==="scrub"&&lightSnow(o.x,o.y)>.48)
-   return stampHabitat(ctx,"snowbank",o.x,o.y,clamp(radius*2.1,62,140),flip);
+  if(o.kind==="scrub"){
+   if(lightSnow(o.x,o.y)>.48)return stampHabitat(ctx,"micaScrub",o.x,o.y,clamp(radius*2.1,62,140),flip);
+   if(region==="heatherwood"||region==="worldscar"||region==="thawline")
+    return stampHabitat(ctx,"heather",o.x,o.y,clamp(radius*2.5,76,172),flip)
+  }
   return false
  }
  function drawFeature(ctx,o){

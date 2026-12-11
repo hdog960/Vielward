@@ -126,7 +126,7 @@ function gameSession(){
       path.includes("veilward_water_materials.webp")?[384,128]:
       path.includes("veilward_workshop_setpieces.webp")?[484,296]:
       path.includes("veilward_cliff_setpieces.webp")?[384,384]:
-      path.includes("veilward_habitat_setpieces.webp")?[608,340]:null;
+      path.includes("veilward_habitat_setpieces.webp")?[608,724]:null;
     assert.ok(dims,"Unexpected artist sprite "+path);
     [this.naturalWidth,this.naturalHeight]=dims;this.onload?.()}
   },
