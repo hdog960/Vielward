@@ -31,6 +31,8 @@ At intake there were no open PRs or visible concurrent modifications to these fi
 
 The R94 survey passed on local Chromium 160.0.8195.19 with Playwright 1.66.0, the browser release used by GitHub's visual workflow. It generated 45 captures covering all 12 regions, the workshop frontage, four cliff approaches, all seven crossings, three stair routes, the atlas, day and night lighting, and the phone-sized views. All 48 source anchors resolved to passable positions. The production mover completed all 65 routes in both directions. The normal adventure started Joren’s quest offline, saved after movement and restored the quest and player position on reload. Preview activity left that save intact.
 
+The R94 package also passed the full Node 22.24.0 syntax and regression suite and the scene-specific Chromium visual suite. A separate Chromium update smoke installed R88, saved, switched to R94 and reloaded offline. It restored the original save, loaded the start background from the cache and decoded the cliff and workshop artwork. The four protected character assets and three golden reference assets match their locked Git blob hashes. The world blueprint, terrain geometry and footprint are byte-identical to main.
+
 The R94 workflow links below follow the exact review runtime. The regression suite includes the protected adventure, art and route contracts. The browser workflow uses a desktop Chromium engine with touch and a phone-sized viewport. GitHub-hosted status is tracked in Actions.
 
 [Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48871361572) · [Browser visual workflow and review artifacts](https://github.com/hdog960/Vielward/actions/runs/48871361541)
