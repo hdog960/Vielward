@@ -119,7 +119,7 @@ function gameSession(){
       path.includes("veilward_winter_setpieces.webp")?[592,144]:
       path.includes("veilward_landmark_setpieces.webp")?[950,144]:
       path.includes("veilward_route_materials.webp")?[256,256]:
-      path.includes("veilward_terrain_materials.webp")?[384,256]:
+      path.includes("veilward_terrain_materials.webp")?[1536,768]:
       path.includes("veilward_ground_compositions.webp")?[1408,544]:
       path.includes("veilward_shore_setpieces.webp")?[416,170]:
       path.includes("veilward_water_materials.webp")?[384,128]:

@@ -27,7 +27,7 @@ const PALETTES={
  timber:{base:"#856e62",dark:"#473e47",light:"#c5a783",mid:"#a28b70",spark:"#e5c8a1",motif:"plank"}
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
-const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=1";
+const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=2";
 const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=1";
 const SCENE_WIDTH=704,SCENE_HEIGHT=544;
 let sceneGround=null,sceneGroundLoad=null;
@@ -97,21 +97,21 @@ function loadShoreScenery(){
  }).catch(()=>false);
  return shoreLoad
 }
-const REGION_TILE=128, REGION_CELL=16, REGION_PERIOD=8;
-const regionMaterials=["forest","meadow","wetland","scree","highland","thaw"];
+const REGION_TILE=384, REGION_CELL=16, REGION_COLUMNS=4, REGION_PERIOD=REGION_TILE/REGION_CELL;
+const regionMaterials=["forest","meadow","wetland","scree","highland","thaw","snow","frost"];
 const surfaceMaterials={forest:"forest",moss:"forest",grass:"meadow",wetland:"wetland",cliff:"scree",
- arcane:"highland",ruin:"highland",frost:"thaw",thaw:"thaw",snow:"thaw",stone:"highland",road:"scree",dirt:"scree"};
+ arcane:"highland",ruin:"highland",frost:"frost",thaw:"thaw",snow:"snow",stone:"highland",road:"scree",dirt:"scree"};
 let regionAtlas=null,regionAtlasLoad=null,ravinePlate=null;
 function loadRegionalGround(){
  if(!regionAtlasLoad)regionAtlasLoad=new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth===REGION_TILE*3&&image.naturalHeight===REGION_TILE*2){
+   if(image.naturalWidth===REGION_TILE*REGION_COLUMNS&&image.naturalHeight===REGION_TILE*2){
     regionAtlas=image;
     const tile=document.createElement("canvas");tile.width=REGION_TILE;tile.height=REGION_TILE;
     const c=tile.getContext("2d");
     if(c){
-     c.drawImage(image,0,REGION_TILE,REGION_TILE,REGION_TILE,0,0,REGION_TILE,REGION_TILE);
+     c.drawImage(image,regionMaterials.indexOf("scree")*REGION_TILE,0,REGION_TILE,REGION_TILE,0,0,REGION_TILE,REGION_TILE);
      c.fillStyle="rgba(40,28,32,.44)";c.fillRect(0,0,REGION_TILE,REGION_TILE);
      ravinePlate=tile
     }
@@ -126,7 +126,7 @@ function loadRegionalGround(){
 function drawRegionalCell(ctx,kind,gx,gy,x,y,size){
  const source=regionMaterials.indexOf(kind);
  const wrap=cell=>((cell%REGION_PERIOD)+REGION_PERIOD)%REGION_PERIOD*REGION_CELL;
- ctx.drawImage(regionAtlas,(source%3)*REGION_TILE+wrap(gx),Math.floor(source/3)*REGION_TILE+wrap(gy),
+ ctx.drawImage(regionAtlas,(source%REGION_COLUMNS)*REGION_TILE+wrap(gx),Math.floor(source/REGION_COLUMNS)*REGION_TILE+wrap(gy),
   REGION_CELL,REGION_CELL,x,y,size,size)
 }
 function smoothstep(a,b,value){
@@ -302,8 +302,9 @@ function create(model,geometry,options={}){
   if(!regionAtlas||!climate||!surfaceMaterials[material])return false;
   const cx=c.x+WORLD_CELL*.5,cy=c.y+WORLD_CELL*.5;
   const weather=climate.sample(cx,cy);
-  const cold=weather.snow>.42&&raster?.paintGroundCell(ctx,
-   ["snow","frost","stone"].includes(material)?material:"thaw",c.gx,c.gy,c.x,c.y,WORLD_CELL);
+  const cold=weather.snow>.42;
+  if(cold)drawRegionalCell(ctx,material==="frost"||weather.rock>.51?"frost":"snow",
+   c.gx,c.gy,c.x,c.y,WORLD_CELL);
   const warm=cold?1-smoothstep(.42,.77,weather.snow):1;
   if(!warm)return true;
   // Blend the geography-driven weights on the shared source grid. At
@@ -331,8 +332,7 @@ function create(model,geometry,options={}){
  }
  function stamp(ctx,material,gx,gy,x,y,size=WORLD_CELL){
   if(regionAtlas&&surfaceMaterials[material]){
-   if(!raster?.paintGroundCell(ctx,material,gx,gy,x,y,size))
-    drawRegionalCell(ctx,surfaceMaterials[material],gx,gy,x,y,size);
+   drawRegionalCell(ctx,surfaceMaterials[material],gx,gy,x,y,size);
    return
   }
   // Keep all external climates and rivers untouched. Greenwood no longer
