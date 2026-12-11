@@ -22,7 +22,7 @@ function loadWorkshopScenery(){
   .catch(error=>{console.warn("Workshop scenery unavailable; using established art",error);return null});
  return workshopSceneryLoad
 }
-const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],
+const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,113,144],
  stall:[480,0,162,136],reeds:[642,0,170,89],memorial:[812,0,138,144],wall:[0,144,240,68],
  worldscar_pillar_n:[0,212,98,196],worldscar_pillar_e:[112,212,138,168],
  worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158]};
@@ -34,8 +34,9 @@ function loadLandmarkScenery(){
  return landmarkSceneryLoad
 }
 function stampLandmark(ctx,kind,x,y,width,mirror=false){
- if(!landmarkScenery)return false;
- const cell=LANDMARK_CELLS[kind],height=width*cell[3]/cell[2];
+ const cell=LANDMARK_CELLS[kind];
+ if(!landmarkScenery||!cell)return false;
+ const height=width*cell[3]/cell[2];
  ctx.save();ctx.imageSmoothingEnabled=false;
  ctx.translate(Math.round(x),Math.round(y));ctx.scale(mirror?-1:1,1);
  ctx.drawImage(landmarkScenery,...cell,-width*.5,-height,width,height);
