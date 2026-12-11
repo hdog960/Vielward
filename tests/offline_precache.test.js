@@ -12,25 +12,45 @@ function installWorker(add) {
  const cached = new Set();
  let activated = false;
  let install;
+ let installedName;
  vm.runInNewContext(read("sw.js"), {
   self: {
    addEventListener: (event, handler) => listeners.set(event, handler),
-   skipWaiting() { activated = true; }
+   skipWaiting() { activated = true; },
+   registration: {scope: scope.href}
   },
+  URL,
+  location: {origin: scope.origin},
+  Response,
+  fetch: async () => { throw Error("Offline"); },
   caches: {
    async open(name) {
     assert.match(name, /^veilward-r\d+-[a-z0-9-]+$/);
+    installedName = name;
     return {
      async add(path) {
       await add(path);
       cached.add(new URL(path, scope).href);
      }
     };
+   },
+   async match(request, options) {
+    if (options?.cacheName !== installedName) return "stale cache response";
+    const url = request.url ?? request;
+    return cached.has(url) ? url : undefined;
    }
   }
  }, {filename: "sw.js"});
  listeners.get("install")({waitUntil: promise => { install = promise; }});
- return {install, cached, get activated() { return activated; }};
+ function offline(path, mode = "cors") {
+  let response;
+  listeners.get("fetch")({
+   request: {url: new URL(path, scope).href, method: "GET", mode},
+   respondWith: promise => { response = promise; }
+  });
+  return response;
+ }
+ return {install, cached, offline, get activated() { return activated; }};
 }
 
 async function verifyPrecache() {
@@ -42,6 +62,8 @@ async function verifyPrecache() {
  await retry.install;
  assert.equal(attempts, 2);
  assert.ok(retry.activated, "a completed retry must let the new worker activate");
+ assert.equal(await retry.offline("./?vwbuild=1.3.36", "navigate"), new URL("./index.html", scope).href);
+ assert.equal(await retry.offline(fallback), new URL(fallback, scope).href);
 
  const incomplete = installWorker(path => {
   if (path === fallback) throw Error("Asset unavailable");
