@@ -751,7 +751,7 @@ function loadFallsCrowns(){
  }
  fallsCrownAtlas=canvas;return canvas
 }
-function create({footprint,geometry,model}={}){
+function create({footprint,geometry,model,composedLookout=false}={}){
  if(!footprint||!geometry)throw Error("Greenwood art requires physical source geometry");
  loadPainted();
  const forest=(x,y)=>["greenwood","greenwood_falls"].includes(
@@ -2464,7 +2464,7 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
  // Painting terrain here is nonblocking: no fake standing cliffs, no
  // unsupported path and no changed collision or game save.
  function paintFallsOverlook(ctx,hub){
-  if(!ctx||hub?.kind!=="lookout"||
+  if(composedLookout||!ctx||hub?.kind!=="lookout"||
      footprint.regionAt(hub.x,hub.y)?.id!=="greenwood_falls")return 0;
   const cx=hub.x,cy=hub.y;
   // R43: the two overlook flanks use ONLY the original R18 transparent
@@ -3172,17 +3172,19 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   // R34: physically sourced moss/stone riverbanks beneath existing decks.
   paintFallsRiverBanks(ctx,bounds);
   paintFallsWoodlandBankTransition(ctx,bounds);
-  paintFallsGroveApron(ctx,bounds);
+  if(!composedLookout)paintFallsGroveApron(ctx,bounds);
   paintFallsRootedGorge(ctx,bounds);
-  paintFallsComposedGround(ctx,bounds);
-  paintFallsEscarpmentFloor(ctx,bounds);
+  if(!composedLookout){
+   paintFallsComposedGround(ctx,bounds);
+   paintFallsEscarpmentFloor(ctx,bounds)
+  }
   paintFallsRiverNativeLedges(ctx,bounds);
-  paintFallsNativeGallery(ctx,bounds);
+  if(!composedLookout)paintFallsNativeGallery(ctx,bounds);
   // R78: distinct, connected overlook rock-and-forest mural, composed at
   // native pixel resolution. Each face has a separate silhouette; the narrow
   // stream-side transition is omitted where the real water or road begins.
   // The world geometry and all traversable source corridors remain authoritative.
-  if(fallsGorgeWalls&&fallsAnchor&&ctx.drawImage){
+  if(!composedLookout&&fallsGorgeWalls&&fallsAnchor&&ctx.drawImage){
    const sections=[
     {x:fallsAnchor.x-414,y:fallsAnchor.y-52,w:296,h:236,side:0},
     {x:fallsAnchor.x-218,y:fallsAnchor.y-91,w:244,h:210,side:0},

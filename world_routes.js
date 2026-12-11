@@ -25,15 +25,6 @@ function loadMaterials(){
     ctx.drawImage(image,(i%2)*size,Math.floor(i/2)*size,size,size,0,0,size,size);
     tiles[name]=tile
    }
-   const snow=document.createElement("canvas");
-   snow.width=size;snow.height=size;
-   const frosted=snow.getContext("2d");
-   if(frosted){
-    frosted.drawImage(tiles.earth,0,0);
-    frosted.fillStyle="rgba(177,199,222,.68)";
-    frosted.fillRect(0,0,size,size);
-    tiles.snow=snow
-   }
    materialTiles=tiles;resolve(true)
   };
   image.onerror=()=>resolve(false);
@@ -171,9 +162,22 @@ function create(model,geometry,options={}){
    ranges.push(full.slice(Math.max(0,start-1),i+2))
   }
   const seed=roadSeed(e.id),first=e.path[0],last=e.path[e.path.length-1];
-  const snow=(climate?.sample((first[0]+last[0])*.5,(first[1]+last[1])*.5)?.snow??0)>.58;
-  const earth=materialPattern(ctx,snow&&materialTiles.snow?"snow":"earth",first,seed%93,1.14,1.07);
+  const earth=materialPattern(ctx,"earth",first,seed%93,1.14,1.07);
   if(!earth)return false;
+  // Use the same world climate at each shared road endpoint. A route
+  // crossing the snow line changes tint along its length and both roads
+  // meeting at a junction receive that junction's snow grade.
+  const frost=ctx.createLinearGradient(...first,...last);
+  const shoulder=ctx.createLinearGradient(...first,...last);
+  const samplesAlong=12;
+  for(let i=0;i<=samplesAlong;i++){
+   const t=i/samplesAlong,x=first[0]+(last[0]-first[0])*t,y=first[1]+(last[1]-first[1])*t;
+   const snow=clamp(((climate?.sample(x,y)?.snow??0)-.30)/.47,0,1);
+   const winter=snow*snow*(3-2*snow);
+   frost.addColorStop(t,"rgba(161,184,206,"+(winter*.58)+")");
+   const rim=[98+17*winter,83+34*winter,64+68*winter].map(Math.round);
+   shoulder.addColorStop(t,"rgba("+rim.join(",")+","+(1-winter*.48)+")")
+  }
   ctx.save();
   for(const samples of ranges){
    if(samples.length<2)continue;
@@ -185,19 +189,11 @@ function create(model,geometry,options={}){
     }
     line(ctx,outline);ctx.closePath();ctx.fillStyle=style;ctx.globalAlpha=alpha;ctx.fill()
    }
-   if(snow){
-    // Thin layers of frosted soil let the original snow banks read
-    // through the wear, particularly where the tread narrows.
-    band(1,earth,.10);
-    band(.84,earth,.14);
-    band(.66,earth,.21);
-    band(.46,earth,.30)
-   }else{
-    band(1,"#625340",.18);
-    band(.79,"#625340",.25);
-    band(.68,earth,.49);
-    band(.43,"#c0aa8a",.09)
-   }
+   band(1,shoulder,.16);
+   band(.81,shoulder,.23);
+   band(.69,earth,.49);
+   band(.67,frost,.82);
+   band(.43,"#c0aa8a",.075)
   }
   ctx.restore();
   return true

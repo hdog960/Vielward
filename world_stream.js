@@ -73,7 +73,8 @@ function create(model,options={}){
  const setpieces=geometry&&footprint&&climate&&window.VeilwardSetpieces?
    window.VeilwardSetpieces.create(model,geometry,{footprint,climate,raster}):null;
  const illustration=geometry&&footprint&&climate&&window.VeilwardIllustration?
-   window.VeilwardIllustration.create(model,geometry,{footprint,climate,setpieces,raster}):null;
+   window.VeilwardIllustration.create(model,geometry,{footprint,climate,setpieces,raster,
+    composedLookout:!options.terrainArt&&window.VeilwardTerrainArt?.sceneGroundReady===true}):null;
  const art=options.terrainArt||(geometry&&window.VeilwardTerrainArt?
    window.VeilwardTerrainArt.create(model,geometry,{canvasFactory:factory,footprint,climate,routeArt,illustration,setpieces,raster}):null);
  const points=Object.fromEntries(model.nodes.map(n=>[n.id,n]));

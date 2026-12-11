@@ -28,14 +28,14 @@ const PALETTES={
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=2";
-const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=1";
+const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=2";
 const SCENE_WIDTH=704,SCENE_HEIGHT=544;
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
  if(!sceneGroundLoad)sceneGroundLoad=new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth===SCENE_WIDTH*2&&image.naturalHeight===SCENE_HEIGHT)sceneGround=image;
+   if(image.naturalWidth===SCENE_WIDTH*3&&image.naturalHeight===SCENE_HEIGHT)sceneGround=image;
    resolve(!!sceneGround)
   };
   image.onerror=()=>resolve(false);
@@ -260,7 +260,8 @@ function create(model,geometry,options={}){
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
  const groundCompositions=[
   ["village",600,70,4920,3500],
-  ["greenwood_hearth",55,70,3330,2870]
+  ["greenwood_hearth",55,70,3330,2870],
+  ["falls_overlook",36,-84,2250,1760]
  ].flatMap(([id,dx,dy,width,height],cell)=>{
   const node=model.nodes.find(n=>n.id===id);
   if(!node)return [];
