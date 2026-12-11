@@ -25,6 +25,15 @@ function loadMaterials(){
     ctx.drawImage(image,(i%2)*size,Math.floor(i/2)*size,size,size,0,0,size,size);
     tiles[name]=tile
    }
+   const snow=document.createElement("canvas");
+   snow.width=size;snow.height=size;
+   const frosted=snow.getContext("2d");
+   if(frosted){
+    frosted.drawImage(tiles.earth,0,0);
+    frosted.fillStyle="rgba(177,199,222,.68)";
+    frosted.fillRect(0,0,size,size);
+    tiles.snow=snow
+   }
    materialTiles=tiles;resolve(true)
   };
   image.onerror=()=>resolve(false);
@@ -108,6 +117,90 @@ function create(model,geometry,options={}){
   if(!pattern?.setTransform)return null;
   pattern.setTransform(new DOMMatrix().translate(...origin).rotate(angle).scale(scale,across));
   return pattern
+ }
+ function roadSeed(id){
+  let seed=0;
+  for(const char of id)seed=(Math.imul(seed,31)+char.charCodeAt(0))|0;
+  return seed
+ }
+ function roadNoise(distance,span,seed,salt){
+  const index=Math.floor(distance/span),t=distance/span-index;
+  const a=hash(index,seed,salt),b=hash(index+1,seed,salt);
+  return a+(b-a)*t*t*(3-2*t)
+ }
+ function makeTread(road){
+  const seed=roadSeed(road.id),samples=[];
+  for(const [a,b,prior,len] of road.parts){
+   if(!len)continue;
+   const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len;
+   const steps=Math.ceil(len/29),radius=road.halfWidth;
+   for(let i=0;i<=steps;i++){
+    if(samples.length&&i===0)continue;
+    const along=(i/steps)*len,distance=prior+along;
+    const atJoin=Math.min(1,along/138,(len-along)/138);
+    const drift=(roadNoise(distance,330,seed,47)*2-1)*.88+
+     (roadNoise(distance,113,seed,71)*2-1)*.21;
+    const offset=radius*.58*Math.max(-1,Math.min(1,drift))*atJoin;
+    const x=a[0]+dx*along-dy*offset,y=a[1]+dy*along+dx*offset;
+    const shoulder=radius*(.28+.33*roadNoise(distance,251,seed,63));
+    const free=radius-Math.abs(offset)-6;
+    const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
+    const right=Math.min(free,shoulder*(.79+.48*roadNoise(distance,172,seed,97)));
+    samples.push({x,y,nx:-dy,ny:dx,left,right})
+   }
+  }
+  return samples
+ }
+ function unbuiltTread(e){
+  return !e.crossing&&e.kind!=="stairs"&&e.slope!=="stairs"&&
+   e.kind!=="switchback"&&e.slope!=="switchback"
+ }
+ const treads=new Map(roads.filter(unbuiltTread).map(road=>[road.id,makeTread(road)]));
+ function paintTread(ctx,e,bounds){
+  const full=treads.get(e.id);
+  if(!full?.length||!materialTiles||typeof DOMMatrix==="undefined")return false;
+  // Keep adjacent samples outside the chunk so the polygon is clipped by
+  // the same canvas edge on either side of a streaming seam.
+  const visible=full.map(({x,y})=>x>=bounds[0]-180&&x<=bounds[2]+180&&
+   y>=bounds[1]-180&&y<=bounds[3]+180);
+  const ranges=[];
+  for(let i=0;i<full.length;i++){
+   if(!visible[i])continue;
+   const start=i;
+   while(visible[i+1])i++;
+   ranges.push(full.slice(Math.max(0,start-1),i+2))
+  }
+  const seed=roadSeed(e.id),first=e.path[0],last=e.path[e.path.length-1];
+  const snow=(climate?.sample((first[0]+last[0])*.5,(first[1]+last[1])*.5)?.snow??0)>.58;
+  const earth=materialPattern(ctx,snow&&materialTiles.snow?"snow":"earth",first,seed%93,1.14,1.07);
+  if(!earth)return false;
+  ctx.save();
+  for(const samples of ranges){
+   if(samples.length<2)continue;
+   function band(factor,style,alpha){
+    const outline=samples.map(({x,y,nx,ny,left})=>[x-nx*left*factor,y-ny*left*factor]);
+    for(let i=samples.length-1;i>=0;i--){
+     const {x,y,nx,ny,right}=samples[i];
+     outline.push([x+nx*right*factor,y+ny*right*factor])
+    }
+    line(ctx,outline);ctx.closePath();ctx.fillStyle=style;ctx.globalAlpha=alpha;ctx.fill()
+   }
+   if(snow){
+    // Thin layers of frosted soil let the original snow banks read
+    // through the wear, particularly where the tread narrows.
+    band(1,earth,.10);
+    band(.84,earth,.14);
+    band(.66,earth,.21);
+    band(.46,earth,.30)
+   }else{
+    band(1,"#625340",.18);
+    band(.79,"#625340",.25);
+    band(.68,earth,.49);
+    band(.43,"#c0aa8a",.09)
+   }
+  }
+  ctx.restore();
+  return true
  }
  function stoneAscent(ctx,e,bounds,switchback){
   const first=e.path[0],last=e.path[e.path.length-1];
@@ -268,6 +361,7 @@ function create(model,geometry,options={}){
  }
 
  function ribbon(ctx,e,bounds){
+  if(paintTread(ctx,e,bounds))return;
   if(raster?.paintedRoad(ctx,e,bounds))return;
   const stair=e.kind==="stairs"||e.slope==="stairs",
    steep=e.kind==="switchback"||e.slope==="switchback";
@@ -490,7 +584,8 @@ function create(model,geometry,options={}){
    raster?.decorateRoute(ctx,e,bounds);
    painted++
   }
-  junctions(ctx,bounds);return painted
+  if(!materialTiles)junctions(ctx,bounds);
+  return painted
  }
  function drawDebug(ctx,bounds){
   for(const e of roads.filter(e=>e.crossing&&e.kind==="bridge")){
@@ -510,7 +605,8 @@ function create(model,geometry,options={}){
  function stats(){return{version:VERSION,...categorized,railGuards:"source-coupled bridge rail clearance",
   climatePaths:!!climate,authoredWinterRoads:!!raster,waterCrossingOnly:true,
   sourceWoodlandTrails:roads.filter(woodlandEdge).length,greenwoodTrailR29:true,fallsMossStoneAscentR35b:true}}
- return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,draw,drawDebug}
+ return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,draw,drawDebug,
+  get naturalTreads(){return !!materialTiles&&typeof DOMMatrix!=="undefined"}}
 }
 window.VeilwardRoutes={version:VERSION,create,deckTypes,loadMaterials,get materialsReady(){return !!materialTiles}};
 })();

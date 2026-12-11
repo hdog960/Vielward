@@ -28,6 +28,21 @@ const PALETTES={
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=1";
+const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=1";
+const SCENE_WIDTH=704,SCENE_HEIGHT=544;
+let sceneGround=null,sceneGroundLoad=null;
+function loadSceneGround(){
+ if(!sceneGroundLoad)sceneGroundLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===SCENE_WIDTH*2&&image.naturalHeight===SCENE_HEIGHT)sceneGround=image;
+   resolve(!!sceneGround)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=SCENE_GROUND
+ }).catch(()=>false);
+ return sceneGroundLoad
+}
 const SHORE_SCENERY="./assets/veilward_shore_setpieces.webp?v=1";
 const SHORE_WIDTH=208, SHORE_HEIGHT=85;
 const CLIFF_SCENERY="./assets/veilward_cliff_setpieces.webp?v=1";
@@ -243,6 +258,16 @@ function create(model,geometry,options={}){
  const raster=options.raster||null;
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
+ const groundCompositions=[
+  ["village",600,70,4920,3500],
+  ["greenwood_hearth",55,70,3330,2870]
+ ].flatMap(([id,dx,dy,width,height],cell)=>{
+  const node=model.nodes.find(n=>n.id===id);
+  if(!node)return [];
+  const [x,y]=node.point;
+  const left=x*unit+dx-width*.5,top=y*unit+dy-height*.5;
+  return [{cell,left,top,width,height}]
+ });
  const regions=model.regions;
  const biomeMaterial={
   "alpine-village":"snow","alpine-stone":"frost","alpine-evergreen":"snow",
@@ -862,6 +887,17 @@ function create(model,geometry,options={}){
     ctx.fillRect(c.x+7,c.y+WORLD_CELL-t,WORLD_CELL-30,t)
   }
  }
+ function drawSceneGround(ctx,bounds){
+  if(!sceneGround)return;
+  for(const {cell,left,top,width,height} of groundCompositions){
+   if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
+   // One painted arrangement per place. Its irregular alpha margin
+   // blends into local ground and both chunks sample the same coordinates.
+   ctx.save();ctx.globalAlpha=.88;
+   ctx.drawImage(sceneGround,cell*SCENE_WIDTH,0,SCENE_WIDTH,SCENE_HEIGHT,left,top,width,height);
+   ctx.restore()
+  }
+ }
  function polygon(ctx,p){
   ctx.beginPath();for(let i=0;i<p.length;i++)i?ctx.lineTo(...p[i]):ctx.moveTo(...p[i]);ctx.closePath()
  }
@@ -1145,12 +1181,13 @@ function create(model,geometry,options={}){
   ctx.scale(resolution/worldSize,resolution/worldSize);
   ctx.translate(-bounds[0],-bounds[1]);
   drawBase(ctx,bounds);
+  if(footprint)footprint.draws(ctx,bounds);
+  drawSurfaces(ctx,bounds);
+  drawSceneGround(ctx,bounds);
   // R35d: exact-world continuous native river beneath physical paths.
   paintFallsWaterChannel(ctx,bounds);
   paintMossmere(ctx,bounds);
   paintRavine(ctx,bounds);
-  if(footprint)footprint.draws(ctx,bounds);
-  drawSurfaces(ctx,bounds);
   if(illustration)illustration.drawGround(ctx,bounds,!!regionAtlas);
   // R40: overlay the native water/dry-bank contact AFTER forest floor,
   // BEFORE source road/deck drawing. No physical geometry is touched.
@@ -1159,7 +1196,7 @@ function create(model,geometry,options={}){
   if(raster)raster.drawVillageGround(ctx,bounds,setpieces?.objects||[]);
   if(routeArt)routeArt.draw(ctx,bounds);else drawRoads(ctx,bounds);
   // Actual boots have walked the original snowy roads; never stamp false paths.
-  if(raster?.drawWinterFootpaths)raster.drawWinterFootpaths(ctx,bounds);
+  if(!routeArt?.naturalTreads&&raster?.drawWinterFootpaths)raster.drawWinterFootpaths(ctx,bounds);
   if(illustration)illustration.drawFeatures(ctx,bounds,!!raster?.drawWinterScene);
   else if(footprint)footprint.drawScenery(ctx,bounds);
   if(setpieces)setpieces.draw(ctx,bounds,o=>!!raster?.handlesSetpiece(o));
@@ -1202,7 +1239,8 @@ function create(model,geometry,options={}){
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
   paintFallsShorelineTransition,fallsShoreBands,diagnostics}
 }
-window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadShoreScenery,loadWaterMaterials,loadCliffScenery,
+window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGround,loadShoreScenery,loadWaterMaterials,loadCliffScenery,
+ get sceneGroundReady(){return !!sceneGround},
  get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
  get regionalGroundReady(){return !!regionAtlas},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,

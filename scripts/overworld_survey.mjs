@@ -203,6 +203,8 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
+ assert.equal(await page.evaluate(() => window.surveyStream.routeArt.naturalTreads), true, "Variable road surfaces must render");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.shoreSceneryReady), true, "Shore artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.waterMaterialsReady), true, "Water artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.cliffSceneryReady), true, "Cliff artwork must decode offline");
