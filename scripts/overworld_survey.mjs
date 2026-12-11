@@ -84,6 +84,10 @@ const visitCliff = id => page.evaluate(cliffId => {
  const point = [160, 225, 320].map(offset => world.footprint.safePoint(foot[0], foot[1] + offset))
   .find(({x, y}) => !world.blocked(x, y));
  if (!point) throw Error(`No passable cliff view for ${cliffId}`);
+ const unit = world.model.worldDesign.worldUnitScale;
+ const distance = ({point: [x, y]}) => Math.hypot(point.x - x * unit, point.y - y * unit);
+ const nearest = world.model.nodes.reduce((best, node) => distance(node) < distance(best) ? node : best);
+ world.jumpToNode(nearest.id);
  Object.assign(world.player, {...point, moving: false});
  world.warm(point.x, point.y, 2400, 1500);
  return {cliff: cliffId, ...point};
