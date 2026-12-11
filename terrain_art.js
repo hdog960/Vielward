@@ -1308,6 +1308,7 @@ function create(model,geometry,options={}){
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
+  hollowreachShoreCount:hollowreach?.shoreCount||0,
   fallsShoreCollisionUntouchedR40:true,landmass:footprint?.stats()??null,climateEnabled:!!climate,routeNetworkEnabled:!!routeArt,illustrationEnabled:!!illustration,setpiecesEnabled:!!setpieces,rasterPilot:!!raster,usesAuthoritativeSolids:true}}
  return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintForeground,
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,

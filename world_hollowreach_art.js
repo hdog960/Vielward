@@ -5,7 +5,7 @@
 (function(){
 "use strict";
 
-const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=1";
+const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=2";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const TREE_WIDTH=156,TREE_HEIGHT=256;
 const VERGE_WIDTH=220,VERGE_HEIGHT=104;
@@ -20,7 +20,7 @@ function load(){
   const image=new Image();
   image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth===2112&&image.naturalHeight===1088)atlas=image;
+   if(image.naturalWidth===2112&&image.naturalHeight===1632)atlas=image;
    resolve(!!atlas)
   };
   image.onerror=()=>resolve(false);
@@ -81,17 +81,24 @@ function create(geometry,footprint){
  const road=geometry.roads.find(e=>e.id==="village--bridge_w");
  const bridge=geometry.roads.find(e=>e.crossing==="frostbridge_main");
  if(!road||!bridge)return null;
- let bankDistance=0;
+ let bankDistance=0,exitBank=0;
  for(let at=0;at<bridge.total;at+=24){
   const {x,y}=onRoad(bridge,at);
   if(geometry.waterFootprintAt(x,y,bridge.halfWidth+38)?.id===bridge.waterway){bankDistance=at;break}
  }
- if(!bankDistance)return null;
+ for(let at=bridge.total;at>bankDistance;at-=24){
+  const {x,y}=onRoad(bridge,at);
+  if(geometry.waterFootprintAt(x,y,bridge.halfWidth+38)?.id===bridge.waterway){exitBank=at;break}
+ }
+ if(!bankDistance||!exitBank)return null;
  const village=onRoad(road,0),lane=onRoad(road,road.total*.48),landing=onRoad(bridge,bankDistance*.48);
+ const west=onRoad(bridge,Math.max(0,bankDistance-220)),east=onRoad(bridge,Math.min(bridge.total,exitBank+320));
  const scenes=[
-  [village.x+34,village.y+35,3330,2670],
-  [lane.x,lane.y-12,4030,3180],
-  [landing.x+85,landing.y+6,3580,2840]
+  [village.x+34,village.y+35,3330,2670,0,0],
+  [lane.x,lane.y-12,4030,3180,PANEL_WIDTH,0],
+  [landing.x+85,landing.y+6,3580,2840,2*PANEL_WIDTH,0],
+  [west.x,west.y+37,1820,2310,0,1088],
+  [east.x,east.y-52,2250,2410,PANEL_WIDTH,1088]
  ];
  const verges=[];
  function addVerge(route,distance,side,gap,cell,width){
@@ -118,18 +125,45 @@ function create(geometry,footprint){
   [.60,1,357,0,470],[.73,-1,250,2,440],[.91,-1,238,2,435],[.92,1,282,1,480]
  ])addVerge(bridge,bankDistance*fraction,side,gap,cell,width);
 
+ const shores=[];
+ const water=geometry.waterways.find(w=>w.id===bridge.waterway);
+ const midpoint=onRoad(bridge,(bankDistance+exitBank)*.5);
+ for(let i=1;i<(water?.line.length||0);i++){
+  const a=water.line[i-1],b=water.line[i];
+  const nearest=window.VeilwardGeometry.closest(midpoint.x,midpoint.y,a,b);
+  if(nearest.d>360)continue;
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/length,ty=(b[1]-a[1])/length;
+  for(const [step,side,cell,width] of [
+   [-889,1,0,390],[-590,1,2,415],[-358,-1,1,325],[-320,1,2,365],
+   [278,1,2,385],[321,-1,2,356],[555,-1,0,424],[635,1,1,355],[862,-1,2,425]
+  ]){
+   const distance=nearest.t*length+step;
+   if(distance<115||distance>length-115)continue;
+   const x=a[0]+tx*distance-ty*side*(water.halfWidth+82);
+   const y=a[1]+ty*distance+tx*side*(water.halfWidth+82);
+   if(!footprint.onLand(x,y)||geometry.waterFootprintAt(x,y,37)||
+      geometry.nearRoad(x,y,undefined,119)||geometry.obstacle(x,y,38))continue;
+   shores.push({x,y,cell,width:width*.88,angle:side*.39,flip:side<0})
+  }
+ }
+ const terrainEdges=verges.concat(shores);
+
  function paintGround(ctx,bounds){
-  for(let i=0;i<scenes.length;i++){
-   const [x,y,width,height]=scenes[i];
+  for(const [x,y,width,height,sx,sy] of scenes){
    if(!visible(x,y,Math.max(width,height)*.5,bounds))continue;
-   stamp(ctx,[i*PANEL_WIDTH,0,PANEL_WIDTH,PANEL_HEIGHT],x,y,width,height,.5,.5)
+   stamp(ctx,[sx,sy,PANEL_WIDTH,PANEL_HEIGHT],x,y,width,height,.5,.5)
   }
  }
  function paintVerges(ctx,bounds){
-  for(const {x,y,cell,width,flip} of verges){
+  for(const {x,y,cell,width,angle=0,flip} of terrainEdges){
    if(!visible(x,y,width,bounds))continue;
-   stamp(ctx,[780+cell*VERGE_WIDTH,544,VERGE_WIDTH,VERGE_HEIGHT],x,y,width,
-    width*VERGE_HEIGHT/VERGE_WIDTH,.5,.68,flip)
+   const size=width*.84;
+   // Cool, soft contact at the base of the stone picks up the same ground
+   // color as the drift, without a second visible outline around the sprite.
+   paintTreeContact(ctx,{x,y:y+size*.08,radius:size*.32});
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+   stamp(ctx,[780+cell*VERGE_WIDTH,544,VERGE_WIDTH,VERGE_HEIGHT],0,0,size,
+    size*VERGE_HEIGHT/VERGE_WIDTH,.5,.75,flip);ctx.restore()
   }
  }
  function paintWear(ctx,samples,bounds,offset=0){
@@ -137,18 +171,18 @@ function create(geometry,footprint){
   for(let i=0;i<samples.length;i++){
    const o=samples[i],index=offset+i;
    if(!visible(o.x,o.y,155,bounds))continue;
-   const width=o.width??(Math.min(o.left,o.right)*1.95);
+   const width=o.wearWidth;
    if(width<18)continue;
    const variation=.5+.5*Math.sin(index*2.398+1.7);
    const cell=(index*7+1)%4;
    ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.atan2(-o.nx,o.ny));
-   ctx.globalAlpha=.62+variation*.22;
+   ctx.globalAlpha=.50+variation*.24;
    stamp(ctx,[cell*TREAD_WIDTH,800,TREAD_WIDTH,TREAD_HEIGHT],0,0,
-    140+variation*101,Math.min(width,62+variation*42),.5,.5,variation<.3);
+    124+variation*124,Math.min(width,70+variation*42),.5,.5,variation<.3);
    ctx.restore()
   }
  }
- return {paintGround,paintVerges,paintWear,vergeCount:verges.length,
+ return {paintGround,paintVerges,paintWear,vergeCount:verges.length,shoreCount:shores.length,
   treatsRoad:route=>winterRoads.has(route.id)}
 }
 

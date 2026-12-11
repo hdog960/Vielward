@@ -178,7 +178,8 @@ function create(model,geometry,options={}){
     const free=radius-Math.abs(offset)-6;
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
     const right=Math.min(free,shoulder*(.79+.48*roadNoise(distance,172,seed,97)));
-    samples.push({x,y,nx:-dy,ny:dx,left,right})
+    const wearWidth=2*free*approach;
+    samples.push({x,y,nx:-dy,ny:dx,left,right,wearWidth})
    }
   }
   return samples
@@ -188,10 +189,19 @@ function create(model,geometry,options={}){
    e.kind!=="switchback"&&e.slope!=="switchback"
  }
  const treads=new Map(roads.filter(unbuiltTread).map(road=>[road.id,makeTread(road)]));
+ function wearStations(samples,seed){
+  const stamps=[];
+  for(let i=1;i<samples.length;i+=3+Math.floor(hash(i,seed,79)*5))stamps.push(samples[i]);
+  return stamps
+ }
+ const winterWear=new Map();
+ if(hollowreach)for(const road of roads.filter(unbuiltTread)){
+  if(hollowreach.treatsRoad(road))winterWear.set(road.id,wearStations(treads.get(road.id),roadSeed(road.id)))
+ }
  const dryBridge=roads.find(e=>e.crossing==="frostbridge_main");
  const drySpan=dryBridge&&bridgeSpans.get(dryBridge.id);
- const frostApproaches=hollowreach&&drySpan&&makeTread(dryBridge).filter(({x,y},i)=>
-  i%5===0&&!geometry.waterFootprintAt(x,y,dryBridge.halfWidth+28));
+ const frostApproaches=hollowreach&&drySpan&&wearStations(makeTread(dryBridge),roadSeed(dryBridge.id)).filter(({x,y})=>
+  !geometry.waterFootprintAt(x,y,dryBridge.halfWidth+28));
  function paintTread(ctx,e,bounds){
   const full=treads.get(e.id),packed=hollowreach?.treatsRoad(e);
   if(!full?.length||!materialTiles||typeof DOMMatrix==="undefined")return false;
@@ -241,7 +251,7 @@ function create(model,geometry,options={}){
    if(!packed)band(.43,"#c0aa8a",.075)
   }
   ctx.restore();
-  if(packed)hollowreach.paintWear(ctx,full.filter((o,i)=>i%5===0),bounds,Math.abs(seed)%17);
+  if(packed)hollowreach.paintWear(ctx,winterWear.get(e.id),bounds,Math.abs(seed)%17);
   return true
  }
  function stoneAscent(ctx,e,bounds,switchback){
@@ -514,7 +524,7 @@ function create(model,geometry,options={}){
    if(snowyApproach){
     // Packed snow and intermittent worn stone lead up to a short abutment.
     // The source route and its edge guards still span the full approach.
-    strokePath(ctx,e.path,"rgba(105,116,136,.16)",e.halfWidth*1.42);
+    strokePath(ctx,e.path,"rgba(105,116,136,.085)",e.halfWidth*1.42);
     ctx.globalAlpha=.57;
     for(const [start,end] of [[Math.max(0,span.start-360),span.start],
       [span.end,Math.min(e.total,span.end+360)]]){
@@ -605,8 +615,8 @@ function create(model,geometry,options={}){
       const coping=routeSection(e,from,to,offset);
       if(coping.length<2)continue;
       if(snowyApproach){
-       strokePath(ctx,coping,"rgba(49,67,89,.39)",14);
-       strokePath(ctx,coping,"rgba(187,199,217,.72)",7);
+       strokePath(ctx,coping,"rgba(49,67,89,.23)",10);
+       strokePath(ctx,coping,"rgba(187,199,217,.48)",4);
       }else{
        strokePath(ctx,coping,"rgba(35,43,47,.53)",17);
        strokePath(ctx,coping,"#7b817f",8);

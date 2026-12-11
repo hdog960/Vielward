@@ -1336,6 +1336,16 @@ function create(model,geometry,options={}){
     shade.addColorStop(.52,"rgba(44,62,82,.26)");
     shade.addColorStop(1,"rgba(58,79,97,0)");
     ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();
+    if(hollowreach){
+     // Color from the real cottage windows reaches the snow in front of
+     // the foundation. Lay it into the terrain before drawing the house.
+     ctx.save();ctx.translate(o.x+o.r*.23,o.y+o.r*.54);ctx.scale(o.r*1.2,o.r*.64);
+     const light=ctx.createRadialGradient(0,0,.05,0,0,1);
+     light.addColorStop(0,"rgba(238,177,107,.23)");
+     light.addColorStop(.43,"rgba(229,172,117,.14)");
+     light.addColorStop(1,"rgba(225,187,138,0)");
+     ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);ctx.restore()
+    }
     drawEnvironment(ctx,3,o.x+o.r*.84*side,o.y+o.r*.32,o.r*1.5,o.r*.71,side<0,.64);
     continue
    }
