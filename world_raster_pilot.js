@@ -313,10 +313,12 @@ function create(model,geometry,options={}){
    const x=entryX+(endX-entryX)*t+n*9,y=entryY+(endY-entryY)*t+row*28+n*11;
    if(geometry.obstacle(x,y,8)||geometry.waterAt(x,y,8)||!footprint.onLand(x,y))continue;
    const width=28+(n+1)*10,height=12+(n+1)*5;
-   ctx.fillStyle="rgba(46,63,79,.28)";ctx.fillRect(x-3,y+2,width+2,height);
-   ctx.globalAlpha=.58;
+   ctx.save();ctx.beginPath();ctx.moveTo(x+4,y+n*2);ctx.lineTo(x+width*.83,y);
+   ctx.lineTo(x+width,y+height*.72);ctx.lineTo(x+width*.73,y+height);
+   ctx.lineTo(x,y+height*.83);ctx.closePath();ctx.clip();
+   ctx.globalAlpha=(.26+.13*t)*(1-Math.abs(row)*.18);
    ctx.drawImage(ground,(col%4)*32,64,32,32,x,y,width,height);
-   ctx.globalAlpha=1
+   ctx.restore()
   }
   ctx.translate(left+span*.57,bottom-24);ctx.scale(span*.58,depth*.14);
   const shade=ctx.createRadialGradient(0,0,.18,0,0,1);

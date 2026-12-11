@@ -74,6 +74,21 @@ const visitWorkshop = () => page.evaluate(() => {
  return {node: "joren", x, y};
 });
 
+const visitCliff = id => page.evaluate(cliffId => {
+ const world = window.surveyStream;
+ const cliff = world.geometry.solids.find(solid => solid.id === cliffId);
+ const pts = cliff.polygon;
+ const midpoint = axis => pts.reduce((sum, point) => sum + point[axis], 0) / pts.length;
+ if (!world.blocked(midpoint(0), midpoint(1))) throw Error(`Passable cliff interior ${cliffId}`);
+ const foot = [(pts[2][0] + pts[3][0]) * .5, (pts[2][1] + pts[3][1]) * .5];
+ const point = [160, 225, 320].map(offset => world.footprint.safePoint(foot[0], foot[1] + offset))
+  .find(({x, y}) => !world.blocked(x, y));
+ if (!point) throw Error(`No passable cliff view for ${cliffId}`);
+ Object.assign(world.player, {...point, moving: false});
+ world.warm(point.x, point.y, 2400, 1500);
+ return {cliff: cliffId, ...point};
+}, id);
+
 // Replay source centerlines through the production mover at a fixed
 // frame interval. The disposable review player has no campaign save.
 async function replayRoads() {
@@ -183,6 +198,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.shoreSceneryReady), true, "Shore artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.waterMaterialsReady), true, "Water artwork must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.cliffSceneryReady), true, "Cliff artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardIllustration.habitatReady), true, "Habitat artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.paintedReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.woodlandSceneryReady), true);
@@ -199,6 +215,8 @@ try {
   for (const node of nodes) await capture(`${region}-${node}`, await jump(node));
  }
  await capture("hollowreach-workshop-frontage", await visitWorkshop());
+ for (const id of ["northwatch_cliff_face", "worldscar_cliff_face", "ravine_cliff_face", "colpine_cliff_face"])
+  await capture(`cliff-${id}`, await visitCliff(id));
  const routeReplays = await replayRoads();
  assert.equal(routeReplays.length, 65);
  const crossings = routeReplays.filter(road => road.crossing);

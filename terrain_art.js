@@ -30,6 +30,22 @@ const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=1";
 const SHORE_SCENERY="./assets/veilward_shore_setpieces.webp?v=1";
 const SHORE_WIDTH=208, SHORE_HEIGHT=85;
+const CLIFF_SCENERY="./assets/veilward_cliff_setpieces.webp?v=1";
+const CLIFF_TILE=192;
+const cliffTypes={northwatch_cliff_face:0,worldscar_cliff_face:1,ravine_cliff_face:2,colpine_cliff_face:3};
+let cliffAtlas=null,cliffLoad=null;
+function loadCliffScenery(){
+ if(!cliffLoad)cliffLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===CLIFF_TILE*2&&image.naturalHeight===CLIFF_TILE*2)cliffAtlas=image;
+   resolve(!!cliffAtlas)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=CLIFF_SCENERY
+ }).catch(()=>false);
+ return cliffLoad
+}
 const WATER_MATERIAL="./assets/veilward_water_materials.webp?v=1";
 const WATER_TILE=128;
 let waterPlates=null,waterLoad=null;
@@ -960,6 +976,31 @@ function create(model,geometry,options={}){
    }
   }
  }
+ function paintCliffFace(ctx,solid){
+  const cell=cliffTypes[solid.id];
+  if(!cliffAtlas||cell===undefined||solid.polygon?.length!==4||typeof ctx.transform!=="function")return false;
+  const pts=solid.polygon;
+  const along=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const sx=cell%2*CLIFF_TILE,sy=Math.floor(cell/2)*CLIFF_TILE;
+  // Map the lip and face of each texture from the original top edge to
+  // the actual foot of the cliff. The final clip is the physical wall.
+  ctx.save();
+  polygon(ctx,pts);ctx.fillStyle=cell===2?"#433740":"#444956";ctx.fill();ctx.clip();
+  ctx.imageSmoothingEnabled=false;
+  const bandSize=12;
+  for(let start=0;start<CLIFF_TILE;start+=bandSize){
+   const top=start/CLIFF_TILE,bottom=(start+bandSize)/CLIFF_TILE;
+   const a=along(pts[0],pts[3],top),b=along(pts[1],pts[2],top),c=along(pts[0],pts[3],bottom);
+   const acrossX=(b[0]-a[0])/CLIFF_TILE,acrossY=(b[1]-a[1])/CLIFF_TILE;
+   const rows=Math.min(bandSize+1,CLIFF_TILE-start);
+   ctx.save();
+   ctx.transform(acrossX,acrossY,c[0]-a[0],c[1]-a[1],a[0],a[1]);
+   ctx.drawImage(cliffAtlas,sx,sy+start,CLIFF_TILE,rows,-3,0,CLIFF_TILE+7,rows/bandSize);
+   ctx.restore()
+  }
+  ctx.restore();
+  return true
+ }
  function drawProps(ctx,bounds){
   const byY=solids.slice().sort((a,b)=>(a.cy??a.a?.[1]??a.polygon?.[0]?.[1]??0)-(b.cy??b.a?.[1]??b.polygon?.[0]?.[1]??0));
   for(const s of byY){
@@ -969,6 +1010,7 @@ function create(model,geometry,options={}){
    if(!inBounds(pts,bounds,600))continue;
    const x=s.cx,y=s.cy,r=s.radius;
    if(raster?.drawStatic(ctx,s)||raster?.paintLandmarkSolid?.(ctx,s))continue;
+   if(s.material==="cliff-face"&&paintCliffFace(ctx,s))continue;
    if(s.material==="cliff-face"&&raster?.drawCliff(ctx,s))continue;
    if(s.material==="cliff-face"&&setpieces?.drawCliff(ctx,s))continue;
    if(s.material==="tree-trunk"||s.material==="pine-trunk"){
@@ -1138,7 +1180,8 @@ function create(model,geometry,options={}){
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
   paintFallsShorelineTransition,fallsShoreBands,diagnostics}
 }
-window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadShoreScenery,loadWaterMaterials,
+window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadShoreScenery,loadWaterMaterials,loadCliffScenery,
+ get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
  get regionalGroundReady(){return !!regionAtlas},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};

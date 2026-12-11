@@ -123,6 +123,7 @@ function gameSession(){
       path.includes("veilward_shore_setpieces.webp")?[416,170]:
       path.includes("veilward_water_materials.webp")?[384,128]:
       path.includes("veilward_workshop_setpieces.webp")?[484,296]:
+      path.includes("veilward_cliff_setpieces.webp")?[384,384]:
       path.includes("veilward_habitat_setpieces.webp")?[608,340]:null;
     assert.ok(dims,"Unexpected artist sprite "+path);
     [this.naturalWidth,this.naturalHeight]=dims;this.onload?.()}
@@ -158,8 +159,8 @@ async function integration(){
  ok(ctx.VeilwardRoutes.materialsReady&&ctx.VeilwardTerrainArt.regionalGroundReady&&
   ctx.VeilwardTerrainArt.shoreSceneryReady&&ctx.VeilwardTerrainArt.waterMaterialsReady&&ctx.VeilwardIllustration.habitatReady,
   "optional original art is ready before first stream");
- ok(ctx.VeilwardRasterPilot.workshopSceneryReady,
-  "real preview prepares the native environment atlases before using the outdoor stream");
+ ok(ctx.VeilwardRasterPilot.workshopSceneryReady&&ctx.VeilwardTerrainArt.cliffSceneryReady,
+  "workshop and cliff artwork decode before the scene is rendered");
  ok(!!qa.preview.stream.climate,"Phase 7 world uses shared climate model");
  eq(el("streamStatus").style.display,"none","scenic preview hides diagnostic overlay unless debugging");
  eq(el("quest").style.display,"none","quest HUD hidden only while in preview");
