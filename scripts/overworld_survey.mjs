@@ -119,21 +119,25 @@ async function replayRoads() {
  });
 }
 
-const routeVisit = (id, replayedDirections = 0) => page.evaluate(({id, replayedDirections}) => {
+const routeVisit = (id, replayedDirections = 0, wet = false) => page.evaluate(({id, replayedDirections, wet}) => {
  const world = window.surveyStream;
  const road = world.geometry.roads.find(edge => edge.crossing === id || edge.id === id);
  if (!road) throw Error(`Unknown material survey route ${id}`);
  world.jumpToNode(road.from);
- const half = road.total * .5;
- const [start, end, prior, length] = road.parts.find(([, , prior, length]) => prior + length >= half);
- const fraction = (half - prior) / length;
+ const span = wet && world.routeArt.crossings.find(item => item.id === road.id)?.wetSpan;
+ if (wet && !span) throw Error(`Missing source-water span for ${id}`);
+ const distance = span ? span.center : road.total * .5;
+ const [start, end, prior, length] = road.parts.find(([, , prior, length]) => prior + length >= distance);
+ const fraction = (distance - prior) / length;
  const x = start[0] + (end[0] - start[0]) * fraction;
  const y = start[1] + (end[1] - start[1]) * fraction;
  if (world.blocked(x, y)) throw Error(`Blocked route camera for ${id}`);
+ if (wet && world.geometry.waterFootprintAt(x, y)?.id !== road.waterway)
+  throw Error(`Deck frame ${id} missed the source water footprint`);
  Object.assign(world.player, {x, y, moving: false});
  world.warm(x, y, 2400, 1500);
- return {route: road.id, deck: road.deck, x, y, replayedDirections};
-}, {id, replayedDirections});
+ return {route: road.id, deck: road.deck, x, y, replayedDirections, overSourceWater: wet};
+}, {id, replayedDirections, wet});
 
 try {
  await symlink(process.cwd(), join(documentRoot, "Vielward"), "dir");
@@ -234,6 +238,8 @@ try {
  assert.equal(crossings.length, 7);
  for (const road of crossings)
   await capture(`crossing-${road.crossing}`, await routeVisit(road.crossing, road.directions));
+ for (const road of crossings)
+  await capture(`span-${road.crossing}`, await routeVisit(road.crossing, road.directions, true));
  for (const id of ["falls_e--falls_overlook", "northwatch_stairs--northwatch_plaza", "worldscar_stairs--worldscar_ring"])
   await capture(`stair-${id}`, await routeVisit(id, 2));
  const counts = await page.evaluate(() => {

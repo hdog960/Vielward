@@ -118,7 +118,7 @@ function create(model,data){
   for(const s of solids)if(inSolid(s,x,y,r))return s;
   return null
  }
- function waterAt(x,y,r=10){
+ function waterFootprintAt(x,y,r=0,includes=()=>true){
   const p=[x,y];
   for(const w of waters){
    let hit=false;
@@ -128,13 +128,14 @@ function create(model,data){
    }else if(w.line.length){
     hit=lineDistance(x,y,w.line)<w.halfWidth+r;
    }
-   if(!hit)continue;
-   // A crossing is solid grounded surface only above its explicitly drawn
-   // physical deck; distance uses the same half-width as rendered planks.
-   const deck=nearRoad(x,y,e=>e.crossing&&e.waterway===w.id,-r);
-   if(!deck)return w;
+   if(hit&&includes(w))return w;
   }
   return null
+ }
+ function waterAt(x,y,r=10){
+  // Raw shore geometry also serves the bridge painter. Collision still
+  // lets the authored deck override its own waterway at this footpoint.
+  return waterFootprintAt(x,y,r,w=>!nearRoad(x,y,e=>e.crossing&&e.waterway===w.id,-r))
  }
  function blocked(x,y,r=data.groundDefaults.footRadiusWorld){
   if(x<r||y<r||x>width-r||y>height-r)return true;
@@ -274,7 +275,7 @@ function create(model,data){
   return{surfaces:surfaces.length,solids:solids.length,cliffs:solids.filter(s=>s.material==="cliff-face").length,
    interactions:interactions.length,roads:roads.length,crossings:roads.filter(r=>r.crossing).length,indexedCells:index.size}
  }
- return{version:VERSION,model,data,solids,surfaces,roads,waterways:waters,blocked,obstacle,waterAt,step,elevationAt,
+ return{version:VERSION,model,data,solids,surfaces,roads,waterways:waters,blocked,obstacle,waterAt,waterFootprintAt,step,elevationAt,
   materialAt,nearRoad,nearbyInteraction,safePoint,drawFloor,drawSolids,drawDebug,stats};
 }
 window.VeilwardGeometry={version:VERSION,validate,create,pointInside:inside,closest};

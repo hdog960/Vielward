@@ -78,6 +78,14 @@ for(const crossing of crossings){
  eq(crossing.start,e.from,"crossing start matches approved bank");
  eq(crossing.end,e.to,"crossing end matches approved bank");
  const [a,b,,len]=e.parts[0],x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
+ const span=crossing.wetSpan;
+ yes(span?.start<=span?.first&&span?.last<=span?.end,"crossing has physical banks around the wet span "+crossing.id);
+ const [wetStart,wetEnd,priorDistance,wetLength]=e.parts.find(([, , prior, length])=>prior+length>=span.center);
+ const fraction=(span.center-priorDistance)/wetLength;
+ const wetX=wetStart[0]+(wetEnd[0]-wetStart[0])*fraction;
+ const wetY=wetStart[1]+(wetEnd[1]-wetStart[1])*fraction;
+ eq(geo.waterFootprintAt(wetX,wetY)?.id,e.waterway,"the wet frame is above the crossing's raw water polygon");
+ yes(!stream.blocked(wetX,wetY),"an over-water bridge view keeps its original walkable deck");
  const nx=-(b[1]-a[1])/len,ny=(b[0]-a[0])/len;
  yes(!stream.blocked(x,y),"central crossing deck is physical ground "+crossing.id);
  yes(!geo.waterAt(x,y,10),"source hazard is removed ONLY over physical crossing deck "+crossing.id);

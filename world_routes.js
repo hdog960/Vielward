@@ -64,8 +64,10 @@ function create(model,geometry,options={}){
  for(const e of roads){degree.set(e.from,degree.get(e.from)+1);degree.set(e.to,degree.get(e.to)+1)}
  const crossings=roads.filter(e=>e.crossing).map(e=>({
   id:e.id,name:e.crossing.replace(/_/g," "),kind:e.kind,deck:e.deck,
-  start:e.from,end:e.to,waterway:e.waterway,halfWidth:e.halfWidth
+  start:e.from,end:e.to,waterway:e.waterway,halfWidth:e.halfWidth,
+  wetSpan:waterSpan(e)
  }));
+ const bridgeSpans=new Map(crossings.filter(c=>c.kind==="bridge"&&c.wetSpan).map(c=>[c.id,c.wetSpan]));
  const categorized={bridges:crossings.filter(c=>c.kind==="bridge").length,
   fords:crossings.filter(c=>c.kind==="ford").length,
   causeways:crossings.filter(c=>c.kind==="causeway").length,
@@ -74,6 +76,35 @@ function create(model,geometry,options={}){
   roads:roads.length,crossings:crossings.length,terminals:[...degree].filter(([,d])=>d===1).map(([id])=>id)
  };
  function nearestRoad(x,y){return geometry.nearRoad(x,y,()=>true,0)}
+ function waterSpan(road){
+  if(typeof geometry.waterFootprintAt!=="function")return null;
+  let first=Infinity,last=-Infinity,firstBank=Infinity,lastBank=-Infinity;
+  for(const [a,b,prior,length] of road.parts){
+   if(!length)continue;
+   const steps=Math.ceil(length/14);
+   for(let i=0;i<=steps;i++){
+    const t=i/steps,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+    const distance=prior+length*t;
+    if(geometry.waterFootprintAt(x,y,0)?.id===road.waterway){
+     first=Math.min(first,distance);last=Math.max(last,distance)
+    }
+    if(geometry.waterFootprintAt(x,y,road.halfWidth+38)?.id===road.waterway){
+     firstBank=Math.min(firstBank,distance);lastBank=Math.max(lastBank,distance)
+    }
+   }
+  }
+  return first<last?{center:(first+last)*.5,first,last,start:firstBank,end:lastBank}:null
+ }
+ function routeSection(road,start,end,offset=0){
+  const points=[];
+  for(const [a,b,prior,length] of road.parts){
+   const left=Math.max(0,start-prior),right=Math.min(length,end-prior);
+   if(right<=left||!length)continue;
+   const dx=(b[0]-a[0])/length,dy=(b[1]-a[1])/length;
+   for(const move of [left,right])points.push([a[0]+dx*move-dy*offset,a[1]+dy*move+dx*offset])
+  }
+  return points
+ }
  function edgeGuard(x,y,r=10){
   // The same rail offsets that are actually painted are unwalkable.
   // Open 7% of either approach before the rail begins to avoid blocked landings.
@@ -465,9 +496,19 @@ function create(model,geometry,options={}){
    first[1]-Math.cos(heading)*crossWidth*.5]:first;
   const surface=materialPattern(ctx,timber?"timber":e.deck==="stone-and-timber"?"limestone":"slate",
    origin,timber?angle+90:0,timber?crossWidth/MATERIAL_PIXELS:1.95,1.75);
-  strokePath(ctx,e.path,"rgba(23,35,47,.65)",e.halfWidth*1.78+19);
-  strokePath(ctx,e.path,style.dark,e.halfWidth*1.73+7);
-  strokePath(ctx,e.path,surface||style.bed,e.halfWidth*(surface?1.66:1.53));
+  const span=surface?bridgeSpans.get(e.id):null;
+  const deckPath=span?routeSection(e,span.start,span.end):e.path;
+  if(span){
+   const ramp=materialPattern(ctx,"slate",first,angle*.27,1.42);
+   ctx.save();
+   strokePath(ctx,e.path,"rgba(36,43,48,.20)",e.halfWidth*1.87);
+   ctx.globalAlpha=.65;
+   strokePath(ctx,e.path,ramp||style.dark,e.halfWidth*1.62);
+   ctx.restore()
+  }
+  strokePath(ctx,deckPath,"rgba(23,35,47,.65)",e.halfWidth*1.78+19);
+  strokePath(ctx,deckPath,style.dark,e.halfWidth*1.73+7);
+  strokePath(ctx,deckPath,surface||style.bed,e.halfWidth*(surface?1.66:1.53));
   const full=e.total;
   for(const [a,b,prior,len] of e.parts){
    if(!len||!closeTo(bounds,a,b,170))continue;
@@ -517,7 +558,8 @@ function create(model,geometry,options={}){
      const left=[x-nx*width*.50,y-ny*width*.50],right=[x+nx*width*.56,y+ny*width*.56];
      segment(ctx,left,right,"rgba(169,183,161,.38)",5)
     }
-    if(style.rail&&t>.07&&t<.93&&Math.floor((prior+k)/style.spacing)%3===0){
+    if(style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
+       Math.floor((prior+k)/style.spacing)%3===0){
      for(const side of [-1,1]){
       const px=x+nx*side*e.halfWidth*.87,py=y+ny*side*e.halfWidth*.87;
       ctx.fillStyle=style.dark;ctx.fillRect(Math.round(px-5),Math.round(py-19),10,24);
@@ -530,16 +572,20 @@ function create(model,geometry,options={}){
   // interval is used by edgeGuard(), leaving landings safe to enter and exit.
   if(style.rail){
    for(const side of [-1,1]){
-    const rail=[];
-    for(const [a,b,prior,len] of e.parts){
-     for(let k=0;k<=len;k+=Math.max(16,len/12)){
-      const t=(prior+k)/full;
-      if(t<.07||t>.93)continue;
-      const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len;
-      rail.push([a[0]+dx*k-dy*e.halfWidth*.87*side,
-       a[1]+dy*k+dx*e.halfWidth*.87*side])
+    const offset=e.halfWidth*.87*side;
+    const start=full*.07,end=full*.93;
+    if(span){
+     // Dry approaches keep their real guard as low masonry. The raised
+     // balustrade and post silhouettes begin at the source water span.
+     for(const [from,to] of [[start,Math.min(end,span.start)],[Math.max(start,span.end),end]]){
+      const coping=routeSection(e,from,to,offset);
+      if(coping.length<2)continue;
+      strokePath(ctx,coping,"rgba(35,43,47,.53)",17);
+      strokePath(ctx,coping,"#7b817f",8);
+      strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
      }
     }
+    const rail=routeSection(e,span?Math.max(start,span.start):start,span?Math.min(end,span.end):end,offset);
     if(rail.length>=2){
      // Layered parapet matches the same collision-center rail in edgeGuard.
      const drop=rail.map(p=>[p[0]+4,p[1]+12]);
@@ -555,6 +601,12 @@ function create(model,geometry,options={}){
    const d0=(a[3]||1),dz=(z[3]||1);
    landing(ctx,e.path[0],[(a[1][0]-a[0][0])/d0,(a[1][1]-a[0][1])/d0],style,e.halfWidth);
    landing(ctx,e.path[e.path.length-1],[(z[1][0]-z[0][0])/dz,(z[1][1]-z[0][1])/dz],style,e.halfWidth)
+  }
+  if(span&&deckPath.length>1){
+   for(const [end,neighbor] of [[deckPath[0],deckPath[1]],[deckPath.at(-1),deckPath.at(-2)]]){
+    const dx=neighbor[0]-end[0],dy=neighbor[1]-end[1],length=Math.hypot(dx,dy)||1;
+    landing(ctx,end,[dx/length,dy/length],style,e.halfWidth)
+   }
   }
  }
  function junctions(ctx,bounds){
