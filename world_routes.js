@@ -109,7 +109,7 @@ function create(model,geometry,options={}){
   pattern.setTransform(new DOMMatrix().translate(...origin).rotate(angle).scale(scale,across));
   return pattern
  }
- function stairAscent(ctx,e,bounds){
+ function stoneAscent(ctx,e,bounds,switchback){
   const first=e.path[0],last=e.path[e.path.length-1];
   const sample=climate?.sample((first[0]+last[0])*.5,(first[1]+last[1])*.5);
   const limestone=sample?.snow>=.59&&sample?.arcane<.4;
@@ -117,21 +117,29 @@ function create(model,geometry,options={}){
   if(!stone)return false;
   const width=e.halfWidth;
   ctx.save();
-  strokePath(ctx,e.path,"rgba(29,39,43,.25)",width*1.48);
-  strokePath(ctx,e.path,"rgba(68,80,68,.55)",width*1.33);
-  strokePath(ctx,e.path,stone,width*1.14);
+  strokePath(ctx,e.path,"rgba(29,39,43,.21)",width*1.48);
+  strokePath(ctx,e.path,"rgba(68,80,68,.43)",width*1.33);
+  strokePath(ctx,e.path,stone,width*(switchback?1.02:1.14));
+  const earth=switchback&&materialPattern(ctx,"earth");
+  if(earth){
+   ctx.globalAlpha=.25;
+   strokePath(ctx,e.path,earth,width*.78);
+   ctx.globalAlpha=1
+  }
   const uphill=e.toHeight>=e.fromHeight?1:-1;
   for(const [a,b,prior,len] of e.parts){
    if(!len||!closeTo(bounds,a,b,130))continue;
    const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len,nx=-dy,ny=dx;
-   const steps=Math.max(1,Math.round(len/(e.id==="falls_e--falls_overlook"?94:76)));
+   const spacing=switchback?126:e.id==="falls_e--falls_overlook"?94:76;
+   const steps=Math.max(1,Math.round(len/spacing));
    const stride=len/steps;
    for(let i=0;i<steps;i++){
     const position=(i+.5)*stride;
     const variation=hash(Math.round(prior+position),e.id.length,83);
     const x=a[0]+position*dx,y=a[1]+position*dy;
     if(x<bounds[0]-100||x>bounds[2]+100||y<bounds[1]-100||y>bounds[3]+100)continue;
-    const half=width*(.43+.12*variation),depth=6+variation*5;
+    const half=width*(switchback?.29+.16*variation:.43+.12*variation),
+     depth=(switchback?4:6)+variation*5;
     const inset=uphill*(4+variation*3);
     const left=[x-nx*half,y-ny*half],right=[x+nx*half,y+ny*half];
     segment(ctx,left,right,"rgba(25,33,39,.69)",depth);
@@ -261,16 +269,16 @@ function create(model,geometry,options={}){
 
  function ribbon(ctx,e,bounds){
   if(raster?.paintedRoad(ctx,e,bounds))return;
-  const stair=e.kind==="stairs"||e.slope==="stairs";
-  if(stair&&stairAscent(ctx,e,bounds))return;
+  const stair=e.kind==="stairs"||e.slope==="stairs",
+   steep=e.kind==="switchback"||e.slope==="switchback";
+  if((stair||steep)&&stoneAscent(ctx,e,bounds,steep&&!stair))return;
   if(woodlandEdge(e)){paintWoodlandTrail(ctx,e,bounds);return}
   if(e.id==="falls_e--falls_overlook"){
    fallsStoneAscent(ctx,e,bounds);return
   }
   const first=e.path[0],last=e.path[e.path.length-1];
   const colors=palette((first[0]+last[0])/2,(first[1]+last[1])/2);
-  const wide=e.kind==="street"||e.kind==="road"||e.kind==="old-road",
-   steep=e.kind==="switchback"||e.slope==="switchback";
+  const wide=e.kind==="street"||e.kind==="road"||e.kind==="old-road";
   const earth=!stair&&!steep&&materialPattern(ctx,"earth",[0,0],0,1.75);
   if(earth){
    ctx.save();

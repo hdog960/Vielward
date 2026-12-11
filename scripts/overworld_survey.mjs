@@ -165,6 +165,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.shoreSceneryReady), true, "Shore artwork must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.waterMaterialsReady), true, "Water artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardIllustration.habitatReady), true, "Habitat artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.paintedReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.woodlandSceneryReady), true);

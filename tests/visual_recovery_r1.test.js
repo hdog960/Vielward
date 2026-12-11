@@ -39,7 +39,7 @@ ok(stream.art.diagnostics().illustrationEnabled,"runtime imagery is wired throug
 eq(stream.illustration.stats().sourceAnchors,13,"all thirteen original landmarks in scene artist");
 ok(stream.illustration.stats().changesPhysics===false,"visual illustrator does not pretend to create physics");
 ok(S["terrain_art.js"].includes("illustration.drawFeatures(ctx,bounds,!!raster?.drawWinterScene)")&&
- S["terrain_art.js"].includes("illustration.drawGround(ctx,bounds)"),"actual chunks paint painterly ground and source-anchored landmarks");
+ /illustration\.drawGround\(ctx,bounds(?:,[^)]+)?\)/.test(S["terrain_art.js"]),"actual chunks paint painterly ground and source-anchored landmarks");
 ok(S["terrain_art.js"].includes("if(illustration?.drawStatic(ctx,s))continue"),
  "original static tree collider uses art from the same coordinates");
 ok(S["terrain_art.js"].includes("for(let i=0;i<2;i++")&&S["terrain_art.js"].includes("for(let j=0;j<2;j++"),

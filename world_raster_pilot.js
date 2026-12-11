@@ -175,6 +175,10 @@ function create(model,geometry,options={}){
  }
  function paintWinterScenery(ctx,o){
   if(o.kind==="market_stall")return stampLandmark(ctx,"stall",o.x,o.y+o.r*.57,o.r*2.24,o.seed%2===0);
+  if(o.kind==="obelisk"){
+   const kind=regionOfAnchor(o.anchor)==="northwatch"?"memorial":"rune";
+   return stampLandmark(ctx,kind,o.x,o.y+o.r*.55,o.r*1.92,o.seed%2===0)
+  }
   if(!PAINTED_GROUND_REGIONS.has(regionOfAnchor(o.anchor)))return false;
   if(o.anchor==="colp_lodge"&&o.kind==="snow_cottage")
    return stamp(ctx,1,o.x,o.y+o.r*.48,o.r*3.35,o.r*3.15);

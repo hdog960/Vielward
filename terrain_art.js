@@ -30,6 +30,29 @@ const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=1";
 const SHORE_SCENERY="./assets/veilward_shore_setpieces.webp?v=1";
 const SHORE_WIDTH=208, SHORE_HEIGHT=85;
+const WATER_MATERIAL="./assets/veilward_water_materials.webp?v=1";
+const WATER_TILE=128;
+let waterPlates=null,waterLoad=null;
+function loadWaterMaterials(){
+ if(!waterLoad)waterLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth!==WATER_TILE*3||image.naturalHeight!==WATER_TILE){resolve(false);return}
+   const tiles={};
+   for(const [i,key] of ["river","falls","lake"].entries()){
+    const canvas=document.createElement("canvas");canvas.width=WATER_TILE;canvas.height=WATER_TILE;
+    const ctx=canvas.getContext("2d");
+    if(!ctx){resolve(false);return}
+    ctx.drawImage(image,i*WATER_TILE,0,WATER_TILE,WATER_TILE,0,0,WATER_TILE,WATER_TILE);
+    tiles[key]=canvas
+   }
+   waterPlates=tiles;resolve(true)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=WATER_MATERIAL
+ }).catch(()=>false);
+ return waterLoad
+}
 let shoreAtlas=null,shoreLoad=null;
 function loadShoreScenery(){
  if(!shoreLoad)shoreLoad=new Promise(resolve=>{
@@ -412,9 +435,9 @@ function create(model,geometry,options={}){
  }
  function paintMossmere(ctx,bounds){
   if(!lake||!inBounds(lake.polygon,bounds))return;
-  const plate=greenwoodFloor?.lake;
+  const plate=waterPlates?.lake||greenwoodFloor?.lake;
   const pattern=plate&&ctx.createPattern?.(plate,"repeat");
-  const scale=pattern?WORLD_CELL/16:1;
+  const scale=pattern?(waterPlates?4:WORLD_CELL/16):1;
   ctx.save();ctx.scale(scale,scale);ctx.beginPath();
   for(const ring of [lake.polygon,lake.island]){
    ring.forEach(([x,y],i)=>i?ctx.lineTo(x/scale,y/scale):ctx.moveTo(x/scale,y/scale));
@@ -423,6 +446,7 @@ function create(model,geometry,options={}){
   ctx.fillStyle=pattern||"#2b586f";ctx.fill("evenodd");
   ctx.clip("evenodd");
   ctx.lineJoin="round";
+  ctx.strokeStyle="rgba(117,149,128,.13)";ctx.lineWidth=121/scale;ctx.stroke();
   ctx.strokeStyle="rgba(132,173,156,.31)";ctx.lineWidth=57/scale;ctx.stroke();
   ctx.strokeStyle="rgba(185,200,167,.46)";ctx.lineWidth=18/scale;ctx.stroke();
   ctx.restore()
@@ -435,9 +459,9 @@ function create(model,geometry,options={}){
   Math.max(...fallsChannel.map(p=>p[1]))+300]:null;
  function paintFallsWaterChannel(ctx,bounds){
   if(!frostbridge||!inBounds(frostbridge.line,bounds,frostbridge.halfWidth))return 0;
-  const plate=greenwoodFloor?.river;
+  const plate=waterPlates?.river||greenwoodFloor?.river;
   const pattern=plate&&ctx.createPattern?.(plate,"repeat");
-  const scale=pattern?WORLD_CELL/16:1;
+  const scale=pattern?(waterPlates?4:WORLD_CELL/16):1;
   ctx.save();ctx.scale(scale,scale);ctx.beginPath();
   frostbridge.line.forEach(([x,y],i)=>i?ctx.lineTo(x/scale,y/scale):ctx.moveTo(x/scale,y/scale));
   ctx.lineCap="round";ctx.lineJoin="round";
@@ -446,7 +470,18 @@ function create(model,geometry,options={}){
   ctx.lineWidth=waterWidth+35/scale;ctx.strokeStyle="rgba(139,175,169,.21)";ctx.stroke();
   ctx.lineWidth=waterWidth+8/scale;ctx.strokeStyle="rgba(180,202,187,.35)";ctx.stroke();
   ctx.lineWidth=waterWidth;ctx.strokeStyle=pattern||"#386882";ctx.stroke();
-  ctx.lineWidth=waterWidth*.79;ctx.strokeStyle="rgba(16,52,74,.16)";ctx.stroke();
+  for(const [width,alpha] of [[.91,.12],[.77,.09],[.61,.07]]){
+   ctx.lineWidth=waterWidth*width;ctx.strokeStyle="rgba(17,39,65,"+alpha+")";ctx.stroke()
+  }
+  const falls=waterPlates&&ctx.createPattern?.(waterPlates.falls,"repeat");
+  if(falls&&fallsChannelBounds&&inBounds(fallsChannel,bounds,frostbridge.halfWidth)){
+   // The downstream eddies follow the wet centerline. Their feathered
+   // margins stay inside the source river and below the bridge decks.
+   path(ctx,fallsChannel.map(([x,y])=>[x/scale,y/scale]));
+   for(const [width,alpha] of [[.91,.22],[.78,.20],[.63,.16]]){
+    ctx.lineWidth=waterWidth*width;ctx.strokeStyle=falls;ctx.globalAlpha=alpha;ctx.stroke()
+   }
+  }
   ctx.restore();return 1
  }
 
@@ -1103,6 +1138,8 @@ function create(model,geometry,options={}){
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
   paintFallsShorelineTransition,fallsShoreBands,diagnostics}
 }
-window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadShoreScenery,get shoreSceneryReady(){return !!shoreAtlas},get regionalGroundReady(){return !!regionAtlas},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
+window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadShoreScenery,loadWaterMaterials,
+ get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
+ get regionalGroundReady(){return !!regionAtlas},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};
 })();
