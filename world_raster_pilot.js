@@ -316,7 +316,11 @@ function create(model,geometry,options={}){
  function paintLandmarkHub(ctx,hub){
   if(!landmarkScenery)return false;
   if(["monument","watchtower","arcane"].includes(hub.kind))return true;
-  if(hub.kind==="cave")return stampLandmark(ctx,"cave",hub.x,hub.y-38,hub.r*.76);
+  if(hub.kind==="cave"){
+   // Its apron sits east of the trail junction. Keep both existing
+   // northwest and southwest approaches readable through the viewport.
+   return stampLandmark(ctx,"cave",hub.x+hub.r*.34,hub.y-24,hub.r*.65)
+  }
   return false
  }
  function paintWetlandReeds(ctx,object){
