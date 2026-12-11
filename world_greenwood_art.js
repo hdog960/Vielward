@@ -2977,6 +2977,27 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   // patches give a woodland underpainting rather than 96px checkerboard,
   // isolated flower confetti or invented new collision blockers.
   const zone=460;
+  const step=32;
+  const maskLeft=Math.floor(bounds[0]/step)*step,
+   maskTop=Math.floor(bounds[1]/step)*step;
+  const columns=Math.ceil((bounds[2]-maskLeft)/step),
+   rows=Math.ceil((bounds[3]-maskTop)/step);
+  // Each world-aligned cell may cover multiple overlapping light pools.
+  // Within this paint pass it only needs one physical clearance check.
+  const dryMask=new Uint8Array(columns*rows), sampleOffsets=[4,step*.5,step-4];
+  function dryGround(xx,yy){
+   const index=(yy-maskTop)/step*columns+(xx-maskLeft)/step;
+   if(dryMask[index])return dryMask[index]===1;
+   for(const dy of sampleOffsets)for(const dx of sampleOffsets){
+    const px=xx+dx,py=yy+dy;
+    if(!forest(px,py)||geometry.waterAt(px,py,4)||
+       geometry.nearRoad(px,py,()=>true,4)||geometry.obstacle(px,py,4)||
+       footprint.blocked?.(px,py,4)){
+     dryMask[index]=2;return false
+    }
+   }
+   dryMask[index]=1;return true
+  }
   for(let gy=Math.floor((bounds[1]-200)/zone);
       gy<=Math.ceil((bounds[3]+200)/zone);gy++)
    for(let gx=Math.floor((bounds[0]-200)/zone);
@@ -2991,28 +3012,16 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
      // cells before painting, so no tint crosses the actual river, roads,
      // bridges or authored solid objects. This mask is purely visual.
      // A fixed world grid avoids seams when the world streams in chunks.
-     const step=32,firstX=Math.floor((cx-r)/step)*step,
-      firstY=Math.floor((cy-r)/step)*step;
+     const firstX=Math.max(maskLeft,Math.floor((cx-r)/step)*step),
+      firstY=Math.max(maskTop,Math.floor((cy-r)/step)*step);
+     const endX=Math.min(bounds[2],cx+r),endY=Math.min(bounds[3],cy+r);
      ctx.save();ctx.beginPath();
      let landCells=0;
-     for(let yy=firstY;yy<cy+r;yy+=step)
-      for(let xx=firstX;xx<cx+r;xx+=step){
+     for(let yy=firstY;yy<endY;yy+=step)
+      for(let xx=firstX;xx<endX;xx+=step){
        const mx=xx+step*.5,my=yy+step*.5;
        if(Math.hypot(mx-cx,my-cy)>r+step)continue;
-       let dry=true;
-       for(const dy of [4,step*.5,step-4]){
-        for(const dx of [4,step*.5,step-4]){
-         const px=xx+dx,py=yy+dy;
-         if(!forest(px,py)||geometry.waterAt(px,py,4)||
-            geometry.nearRoad(px,py,()=>true,4)||
-            geometry.obstacle(px,py,4)||
-            footprint.blocked?.(px,py,4)){
-          dry=false;break
-         }
-        }
-        if(!dry)break
-       }
-       if(dry){
+       if(dryGround(xx,yy)){
         // Canvas path rectangles are optional in the lightweight Node
         // regression context. Draw the identical closed square using the
         // universal path primitives when rect() is absent; the browser

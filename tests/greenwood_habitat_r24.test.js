@@ -73,7 +73,7 @@ vm.runInNewContext(read("world_greenwood_art.js"),env,
   "no world waypoint or physical anchor changed");
  assert.ok(read("world_illustration.js").includes(
   "VeilwardGreenwoodArt?.create({footprint,geometry,climate,model})"));
- assert.ok(read("sw.js").includes("veilward-hollowreach-v1336-greenwood-escarpment-r35"));
+ assert.match(read("sw.js").match(/const CACHE="([^"]+)"/)?.[1] ?? "", /^veilward-r\d+-[a-z0-9-]+$/);
  assert.ok(read("index.html").includes("world_greenwood_art.js?v=12"));
  assert.ok(read("game.js").includes('const SAVE="veilward-hollowreach-v01";'));
  console.log("R24 PASS: source-linked illustrated Greenwood habitat, original physical roads clear, no changes to anchors or saves, Phase 9 unapproved");

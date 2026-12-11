@@ -34,6 +34,10 @@ const canvas=()=>({width:0,height:0,getContext:context});
 class ImageStub{
  constructor(){this.onload=null;this.naturalWidth=0;this.naturalHeight=0}
  set src(uri){
+  if(uri.includes("hollowreach_environment_r15.webp")){
+   this.onerror?.(); // Exercise the clipped R8 fallback when optional R15 art is unavailable.
+   return;
+  }
   const dims=uri.includes("pilot_sprites")?[288,96]:
    uri.includes("bridge_stairs_lamp")?[216,72]:
    uri.includes("ground_painted")?[128,128]:
@@ -42,7 +46,9 @@ class ImageStub{
   [this.naturalWidth,this.naturalHeight]=dims;this.onload?.()
  }
 }
-const vmEnv={console,Image:ImageStub};vmEnv.window=vmEnv;
+const vmEnv={console:{...console,warn(message,error){
+ if(message!=="R15 art unavailable; retaining established terrain")console.warn(message,error);
+}},Image:ImageStub};vmEnv.window=vmEnv;
 for(const f of ["world_geometry.js","world_climate.js","world_footprint.js",
  "world_routes.js","world_setpieces.js","world_raster_pilot.js",
  "world_illustration.js","terrain_art.js","world_stream.js"]){

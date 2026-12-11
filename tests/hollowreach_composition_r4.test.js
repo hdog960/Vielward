@@ -24,7 +24,7 @@ const canvas=()=>({width:0,height:0,getContext:context});
 class ImageMock{
  constructor(){this.naturalWidth=0;this.naturalHeight=0}
  set src(p){const dims=p.includes("pilot_sprites")?[288,96]:
-  p.includes("bridge_stairs_lamp")?[216,72]:p.includes("ground_painted")?[128,128]:p.includes("neighborhood_r6")?[288,144]:null;
+  p.includes("bridge_stairs_lamp")?[216,72]:p.includes("ground_painted")?[128,128]:p.includes("neighborhood_r6")?[288,144]:p.includes("hollowreach_environment_r15.webp")?[576,144]:null;
   assert(dims,"unregistered art "+p);[this.naturalWidth,this.naturalHeight]=dims;
   this.onload?.()}
 }
