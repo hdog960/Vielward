@@ -156,7 +156,7 @@ function create(model,geometry,options={}){
    for(let ix=Math.floor(b[0]/cell)-1;ix<=Math.ceil(b[2]/cell);ix++){
     const x=ix*cell+hash(ix,iy,1)*cell;
     const y=iy*cell+hash(ix,iy,2)*cell;
-    if(!footprint.onLand(x,y)||geometry.waterAt(x,y,0)||raster?.covers(x,y))continue;
+    if(!footprint.onLand(x,y)||geometry.waterAt(x,y,0)||raster?.coversGround?.(x,y))continue;
     // Greenwood's R20 source-linked artist replaces disconnected micrograss
     // and flowers. Preserve the original treatment in other biomes.
     if(greenwood&&["greenwood","greenwood_falls"].includes(

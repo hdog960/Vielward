@@ -587,6 +587,29 @@ function makeFallsBankStudies(){
  return sheet
 }
 
+const WOODLAND_SCENERY="./assets/veilward_greenwood_setpieces.webp?v=1";
+const WOODLAND_CELLS={oak:[0,0,184,192],pine:[184,0,118,192],
+ shale:[302,0,184,82],roots:[486,0,175,82]};
+let woodlandScenery=null,woodlandSceneryLoad=null;
+function loadWoodlandScenery(){
+ if(!woodlandSceneryLoad)woodlandSceneryLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===661&&image.naturalHeight===192)woodlandScenery=image;
+   resolve(!!woodlandScenery)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=WOODLAND_SCENERY
+ });
+ return woodlandSceneryLoad
+}
+function drawWoodlandScenery(ctx,kind,x,y,width,height,flip=false){
+ if(!woodlandScenery)return false;
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.translate(Math.round(x),Math.round(y));ctx.scale(flip?-1:1,1);
+ ctx.drawImage(woodlandScenery,...WOODLAND_CELLS[kind],-width*.5,-height,width,height);
+ ctx.restore();return true
+}
 const PAINTED_SIZE=128,PAINTED_FILES=[
  "./assets/greenwood_oak_r18.avif?v=1",
  "./assets/greenwood_pine_r18.avif?v=1",
@@ -595,6 +618,23 @@ const PAINTED_SIZE=128,PAINTED_FILES=[
 ];
 // Four separate, SHA-checked 128-pixel painted source images are assembled
 // into a compact cached atlas only after all four actually decode.
+// Upper foliage uses the original raster color with a feathered lower cut.
+// Compose the two crop heights once so moving the camera never rebuilds them.
+const softCanopies=new Map();
+function canopySource(height){
+ if(softCanopies.has(height))return softCanopies.get(height);
+ const canvas=document.createElement("canvas");
+ canvas.width=2*PAINTED_SIZE;canvas.height=height;
+ const ctx=canvas.getContext("2d");
+ if(!ctx?.createLinearGradient)return painted;
+ ctx.drawImage(painted,0,0,canvas.width,height,0,0,canvas.width,height);
+ const fade=ctx.createLinearGradient(0,height-23,0,height);
+ fade.addColorStop(0,"#fff");fade.addColorStop(.58,"rgba(255,255,255,.42)");
+ fade.addColorStop(1,"rgba(255,255,255,0)");
+ ctx.globalCompositeOperation="destination-in";
+ ctx.fillStyle=fade;ctx.fillRect(0,0,canvas.width,height);
+ softCanopies.set(height,canvas);return canvas
+}
 function loadPainted(){
  if(painted)return Promise.resolve(true);
  if(paintedPromise)return paintedPromise;
@@ -723,7 +763,7 @@ function create({footprint,geometry,model}={}){
   const v=((seed|0)%VARIANTS+VARIANTS)%VARIANTS;
   // Retain some original procedural varieties to prevent clone repetition;
   // the new paintings replace most tree, shrub and real boulder source roots.
-  if(painted&&(type==="rock"||v!==1)){
+  if(painted&&(type==="rock"||type==="oak"||type==="pine"||v!==1)){
    const index=type==="oak"?0:type==="pine"?1:type==="rock"?3:2;
    const width=Math.round(w),height=Math.round(h),flip=v%2===0;
    ctx.save();ctx.imageSmoothingEnabled=true;
@@ -763,6 +803,10 @@ function create({footprint,geometry,model}={}){
    const elder=o.authoredGrove?(o.kind==="oak"?1.20:1.08):1;
    const w=r*(o.kind==="oak"?5.4:4.6)*elder,
     h=r*(o.kind==="oak"?7.0:7.6)*elder;
+   if(woodlandScenery){
+    const [, , sourceWidth,sourceHeight]=WOODLAND_CELLS[o.kind];
+    if(drawWoodlandScenery(ctx,o.kind,o.x,o.y,w,Math.min(h,w*sourceHeight/sourceWidth),n%2===0))return true
+   }
    if(o.authoredFallsGrove&&footprint.regionAt(o.x,o.y)?.id==="greenwood_falls"){
     const crowns=loadFallsCrowns();
     if(crowns){
@@ -922,9 +966,10 @@ function create({footprint,geometry,model}={}){
     if(!clearFootprint)continue;
     ctx.save();ctx.globalAlpha=.29+hash(seed,j,181)*.13;
     ctx.imageSmoothingEnabled=true;
-    ctx.drawImage(painted,PAINTED_SIZE*2,0,PAINTED_SIZE,PAINTED_SIZE,
-     Math.round(x-w*.5),Math.round(y-h*.8),
-     Math.round(w),Math.round(h));
+    if(!drawWoodlandScenery(ctx,j%2?"shale":"roots",x,y+h*.2,w,h,j%3===0))
+     ctx.drawImage(painted,PAINTED_SIZE*2,0,PAINTED_SIZE,PAINTED_SIZE,
+      Math.round(x-w*.5),Math.round(y-h*.8),
+      Math.round(w),Math.round(h));
     ctx.restore();count++
    }
   }
@@ -1099,7 +1144,7 @@ function create({footprint,geometry,model}={}){
     ctx.imageSmoothingEnabled=true;
     ctx.translate(Math.round(x),0);
     ctx.scale(direction>0?-1:1,1);
-    ctx.drawImage(painted,0,0,PAINTED_SIZE,78,
+    ctx.drawImage(canopySource(78),0,0,PAINTED_SIZE,78,
      Math.round(-w*.5),Math.round(y-h),Math.round(w),Math.round(h));
     ctx.restore();applied++
    }
@@ -1155,7 +1200,7 @@ function create({footprint,geometry,model}={}){
     ctx.save();
     ctx.globalAlpha=isNorth?(i===0?.94:.89):.94;
     ctx.imageSmoothingEnabled=true;
-    ctx.drawImage(painted,index*PAINTED_SIZE,0,PAINTED_SIZE,78,
+    ctx.drawImage(canopySource(78),index*PAINTED_SIZE,0,PAINTED_SIZE,78,
      Math.round(x-w*.5),Math.round(y-h),Math.round(w),Math.round(h));
     ctx.restore();drawn++
    }
@@ -1202,9 +1247,6 @@ function create({footprint,geometry,model}={}){
    if(player.y-93>bottom||player.y-8<top)continue;
    let variant=Math.floor((root.variant||0)*849);
    if(root.authoredGrove&&variant%VARIANTS===1)variant++;
-   // A procedural fallback tree must not acquire an incompatible
-   // R18-painted overlay simply because its collider is nearby.
-   if(variant%VARIANTS===1)continue;
    if(footprint.blocked&&!footprint.blocked(root.x,root.y,4))
     continue;
    const index=root.kind==="oak"?0:1;
@@ -1333,7 +1375,7 @@ function create({footprint,geometry,model}={}){
     }
     if(!lobeClear)continue;
     const index=kinds[lobe]==="pine"?1:0;
-    ctx.drawImage(painted,index*PAINTED_SIZE,0,PAINTED_SIZE,78,
+    ctx.drawImage(canopySource(78),index*PAINTED_SIZE,0,PAINTED_SIZE,78,
      Math.round(lx-lobeWidth*.5),Math.round(ly-lobeHeight*.5),
      Math.round(lobeWidth),Math.round(lobeHeight));
     paintedLobes++;
@@ -1673,7 +1715,7 @@ function create({footprint,geometry,model}={}){
     ctx.save();ctx.globalAlpha=tier===0?.80:.68;
     ctx.imageSmoothingEnabled=true;
     const src=oak?0:PAINTED_SIZE;
-    ctx.drawImage(painted,src,0,PAINTED_SIZE,90,
+    ctx.drawImage(canopySource(90),src,0,PAINTED_SIZE,90,
      Math.round(x-w*.5),Math.round(y-h),Math.round(w),
      Math.round(h));
     ctx.restore();count++
@@ -3238,7 +3280,8 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   paintedAssetKinds:4,paintedAssetError:paintedError}}
  return{load,stamp,paintFeature,paintForestFloor,paintRootedForestEdge,paintRoadVerges,paintRootedUnderstory,paintLandmarkHabitat,paintCanopyLinks,paintHearthEdgeBoughs,paintHearthUpperForest,paintForegroundCanopy,paintFallsRiverBanks,paintFallsOverlook,paintFallsRootedGorge,paintFallsCanopyBoughs,paintFallsComposedGround,paintFallsEscarpmentFloor,paintFallsRiverNativeLedges,fallsRockCandidates,fallsBankSources:()=>sourceFallsBanks().map(o=>({...o})),stats}
 }
-window.VeilwardGreenwoodArt={version:V,load,loadPainted,create,
+window.VeilwardGreenwoodArt={version:V,load,loadPainted,loadWoodlandScenery,
+ get woodlandSceneryReady(){return !!woodlandScenery},create,drawWoodlandScenery,
  get paintedReady(){return !!painted},
  get paintedSource(){return painted},
  get paintedError(){return paintedError}};

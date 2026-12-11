@@ -73,7 +73,7 @@ function create(model,data){
  const interactions=data.interactions.map(i=>({...i,x:i.at[0]*unit,y:i.at[1]*unit,radius:i.radius*unit}));
  const waters=model.waterways.map(w=>({...w,
   polygon:w.closedPolygon?.map(pt)||[],island:w.islandPolygon?.map(pt)||[],
-  line:w.centerline?.map(pt)||[]
+  line:w.centerline?.map(pt)||[],halfWidth:w.id==="smugglers_chasm"?160:180
  }));
  // Index short roads by world chunk; the legacy 1,536-cell grid is not allocated.
  // Only cells overlapping actual authored roads receive an entry.
@@ -126,7 +126,7 @@ function create(model,data){
     const shore=trace(x,y,w.polygon);
     hit=(inside(p,w.polygon)||shore<=r)&&!inside(p,w.island);
    }else if(w.line.length){
-    hit=lineDistance(x,y,w.line)<(w.id==="smugglers_chasm"?160:180)+r;
+    hit=lineDistance(x,y,w.line)<w.halfWidth+r;
    }
    if(!hit)continue;
    // A crossing is solid grounded surface only above its explicitly drawn
@@ -274,7 +274,7 @@ function create(model,data){
   return{surfaces:surfaces.length,solids:solids.length,cliffs:solids.filter(s=>s.material==="cliff-face").length,
    interactions:interactions.length,roads:roads.length,crossings:roads.filter(r=>r.crossing).length,indexedCells:index.size}
  }
- return{version:VERSION,model,data,solids,surfaces,roads,blocked,obstacle,waterAt,step,elevationAt,
+ return{version:VERSION,model,data,solids,surfaces,roads,waterways:waters,blocked,obstacle,waterAt,step,elevationAt,
   materialAt,nearRoad,nearbyInteraction,safePoint,drawFloor,drawSolids,drawDebug,stats};
 }
 window.VeilwardGeometry={version:VERSION,validate,create,pointInside:inside,closest};

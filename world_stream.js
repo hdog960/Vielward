@@ -71,7 +71,7 @@ function create(model,options={}){
  const routeArt=geometry&&window.VeilwardRoutes?
    window.VeilwardRoutes.create(model,geometry,{climate,raster}):null;
  const setpieces=geometry&&footprint&&climate&&window.VeilwardSetpieces?
-   window.VeilwardSetpieces.create(model,geometry,{footprint,climate}):null;
+   window.VeilwardSetpieces.create(model,geometry,{footprint,climate,raster}):null;
  const illustration=geometry&&footprint&&climate&&window.VeilwardIllustration?
    window.VeilwardIllustration.create(model,geometry,{footprint,climate,setpieces,raster}):null;
  const art=options.terrainArt||(geometry&&window.VeilwardTerrainArt?

@@ -333,7 +333,7 @@ function create(model,geometry,options={}){
    // R23: the detailed source-painted Greenwood hearth house replaces
    // just the original accepted physical forest_cottage footprint.
    // The previous texture-drawn house is the safe loading fallback.
-   if(!(o.kind==="forest_cottage"&&
+   if(!options.raster?.paintWinterScenery(c,o)&&!(o.kind==="forest_cottage"&&
       window.VeilwardGreenwoodHearth?.stamp?.(c,o)))drawers[o.kind](c,o);
    drawn++
   }

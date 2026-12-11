@@ -95,7 +95,7 @@ function makeAtlas(factory){
  * Periodic multi-octave color ramps meet exactly across tile/chunk seams. */
 const GREENWOOD_BASE={
  forest:[81,119,96],moss:[112,139,111],grass:[131,157,116],
- river:[55,104,130],
+ river:[55,104,130],lake:[43,88,111],
  // The nearby thaw/wetland/rock/soil materials must share the SAME native
  // continuous palette. Otherwise bright legacy squares reappear on land.
  thaw:[117,143,119],wetland:[91,122,108],stone:[99,111,104],
@@ -124,7 +124,7 @@ function makeGreenwoodFloorPlates(factory){
     middle=noise(x,y,16,salt+17),
     grain=noise(x,y,4,salt+29),
     // Periodic natural flow instead of rows of square water glyphs.
-    current=kind==="river"?
+    current=(kind==="river"||kind==="lake")?
      (Math.sin((x*6+y*2)*Math.PI*2/SIZE)*1.9+
       Math.cos((x*2-y*5)*Math.PI*2/SIZE)*1.2):0,
     variation=(large-.5)*(kind==="river"?16:22)+
@@ -152,11 +152,6 @@ function create(model,geometry,options={}){
  const raster=options.raster||null;
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
- const water=model.waterways.map(w=>({...w,
-  line:(w.centerline||[]).map(([x,y])=>[x*unit,y*unit]),
-  polygon:(w.closedPolygon||[]).map(([x,y])=>[x*unit,y*unit]),
-  island:(w.islandPolygon||[]).map(([x,y])=>[x*unit,y*unit])
- }));
  const regions=model.regions;
  const biomeMaterial={
   "alpine-village":"snow","alpine-stone":"frost","alpine-evergreen":"snow",
@@ -172,32 +167,10 @@ function create(model,geometry,options={}){
   if(delta<39&&noise<(39-delta)/75)return biomeMaterial[b.r.biome]||"snow";
   return biomeMaterial[a.r.biome]||"snow"
  }
- function distPoint(x,y,a,b){
-  const dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;
-  const t=den?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/den)):0;
-  return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)
- }
- function inPolygon(x,y,poly){
-  let yes=false;
-  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
-   const a=poly[i],b=poly[j];
-   if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])yes=!yes
-  }
-  return yes
- }
  function waterAt(x,y){
   // Exact physical shore: no walkable strip on painted river/water.
   const hazard=geometry.waterAt(x,y,0);
   if(hazard)return hazard.id==="mossmere_lake"?"lake":hazard.id==="smugglers_chasm"?"cliff":"river";
-  return null
- }
- function legacyWaterAt(x,y){
-  for(const w of water){
-   if(w.polygon.length&&inPolygon(x,y,w.polygon)&&!inPolygon(x,y,w.island))return "lake";
-   if(w.line.length){
-    for(let i=1;i<w.line.length;i++)if(distPoint(x,y,w.line[i-1],w.line[i])<(w.id==="smugglers_chasm"?185:205))return w.id==="smugglers_chasm"?"cliff":"river"
-   }
-  }
   return null
  }
  function materialAt(x,y){
@@ -248,7 +221,7 @@ function create(model,geometry,options={}){
    material:materialAt(worldX,worldY),variant:tileVariant(Math.floor(worldX/WORLD_CELL),Math.floor(worldY/WORLD_CELL))}
  }
  function climateDetails(ctx,c,material){
-  if(!climate||raster?.covers(c.x+WORLD_CELL*.5,c.y+WORLD_CELL*.5)||["river","lake","cliff","arcane","stone","road","timber"].includes(material))return;
+  if(!climate||raster?.coversGround?.(c.x+WORLD_CELL*.5,c.y+WORLD_CELL*.5)||["river","lake","cliff","arcane","stone","road","timber"].includes(material))return;
   // The R20 Greenwood forest-floor source replaces the old 96px checker
   // speckles; keep weather details in every OTHER region as before.
   if(["greenwood","greenwood_falls"].includes(
@@ -277,65 +250,39 @@ function create(model,geometry,options={}){
   }
  }
 
- // R35d: the physical Frostbridge River is 180 world units either side
- // of its authoritative centerline. Sampling at a 96-unit square CELL
- // center produced hard blue stair-step edges at Greenwood Falls.
- // Paint the actual continuous channel as one clipped native-material
- // surface; do not change its collision, source point order or crossings.
- const fallsChannel=water.find(w=>w.id==="frostbridge_river")?.line.slice(6)||[];
+ // A round stroke represents the same union of segment radii as waterAt.
+ // Repeat the native terrain plate in world coordinates under the decks.
+ const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
+ const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
+ function paintMossmere(ctx,bounds){
+  if(!lake||!inBounds(lake.polygon,bounds))return;
+  const plate=greenwoodFloor?.lake;
+  const pattern=plate&&ctx.createPattern?.(plate,"repeat");
+  const scale=pattern?WORLD_CELL/16:1;
+  ctx.save();ctx.scale(scale,scale);ctx.beginPath();
+  for(const ring of [lake.polygon,lake.island]){
+   ring.forEach(([x,y],i)=>i?ctx.lineTo(x/scale,y/scale):ctx.moveTo(x/scale,y/scale));
+   if(ring.length)ctx.closePath()
+  }
+  ctx.fillStyle=pattern||"#2b586f";ctx.fill("evenodd");ctx.restore()
+ }
+ const fallsChannel=frostbridge?.line.slice(6)||[];
  const fallsChannelBounds=fallsChannel.length>1?[
-  // Include the complete 286-unit dry-bank feather at channel endpoints.
-  // A 205-unit water-only cull clipped the outer 81 units on edge tiles.
   Math.min(...fallsChannel.map(p=>p[0]))-300,
   Math.min(...fallsChannel.map(p=>p[1]))-300,
   Math.max(...fallsChannel.map(p=>p[0]))+300,
   Math.max(...fallsChannel.map(p=>p[1]))+300]:null;
  function paintFallsWaterChannel(ctx,bounds){
-  if(!fallsChannelBounds||bounds[2]<fallsChannelBounds[0]||
-   bounds[0]>fallsChannelBounds[2]||
-   bounds[3]<fallsChannelBounds[1]||
-   bounds[1]>fallsChannelBounds[3])return 0;
-  const sides=[[],[]],half=180;
-  for(let i=0;i<fallsChannel.length;i++){
-   const p=fallsChannel[i],before=fallsChannel[Math.max(0,i-1)],
-    after=fallsChannel[Math.min(fallsChannel.length-1,i+1)],
-    dx=after[0]-before[0],dy=after[1]-before[1],
-    length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
-   sides[0].push([p[0]+nx*half,p[1]+ny*half]);
-   sides[1].push([p[0]-nx*half,p[1]-ny*half])
-  }
-  ctx.save();ctx.beginPath();
-  const left=sides[0],right=sides[1],last=fallsChannel.length-1;
-  ctx.moveTo(...left[0]);
-  for(let i=1;i<left.length;i++)ctx.lineTo(...left[i]);
-  const end=fallsChannel[last],prev=fallsChannel[last-1],
-   etx=(end[0]-prev[0])/Math.hypot(end[0]-prev[0],end[1]-prev[1]),
-   ety=(end[1]-prev[1])/Math.hypot(end[0]-prev[0],end[1]-prev[1]);
-  // Rounded endcap approximates the same 180-unit radius hazard.
-  if(ctx.quadraticCurveTo)
-   ctx.quadraticCurveTo(end[0]+etx*half*1.1,
-    end[1]+ety*half*1.1,...right[last]);
-  else ctx.lineTo(...right[last]);
-  for(let i=last-1;i>=0;i--)ctx.lineTo(...right[i]);
-  const first=fallsChannel[0],second=fallsChannel[1],
-   fdx=(second[0]-first[0]),fdy=(second[1]-first[1]),
-   len=Math.hypot(fdx,fdy)||1;
-  if(ctx.quadraticCurveTo)ctx.quadraticCurveTo(
-   first[0]-fdx/len*half*1.1,first[1]-fdy/len*half*1.1,...left[0]);
-  ctx.closePath();ctx.clip();
-  // World grid + original native source palette: no new sprites, no
-  // checkerboard at bank edges and no per-chunk local noise origin.
-  ctx.fillStyle="#427f92";
-  ctx.fillRect(bounds[0],bounds[1],
-   bounds[2]-bounds[0],bounds[3]-bounds[1]);
+  if(!frostbridge||!inBounds(frostbridge.line,bounds,frostbridge.halfWidth))return 0;
   const plate=greenwoodFloor?.river;
-  if(plate)for(const c of boundsCells(bounds)){
-   const srcX=((c.gx%16+16)%16)*16,
-    srcY=((c.gy%16+16)%16)*16;
-   ctx.drawImage(plate,srcX,srcY,16,16,
-    c.x,c.y,WORLD_CELL,WORLD_CELL)
-  }
-  ctx.restore();return 1
+  const pattern=plate&&ctx.createPattern?.(plate,"repeat");
+  const scale=pattern?WORLD_CELL/16:1;
+  ctx.save();ctx.scale(scale,scale);ctx.beginPath();
+  frostbridge.line.forEach(([x,y],i)=>i?ctx.lineTo(x/scale,y/scale):ctx.moveTo(x/scale,y/scale));
+  ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.lineWidth=frostbridge.halfWidth*2/scale;
+  ctx.strokeStyle=pattern||"#386882";
+  ctx.stroke();ctx.restore();return 1
  }
 
 
@@ -345,7 +292,7 @@ function create(model,geometry,options={}){
  // 180-unit physical water radius. This is visual pigment only, with
  // smooth fade INTO the river and OUT onto the original dry bank.
  // No noise shifts the actual physical shore, collision or crossing.
- const fallsShoreHalfWidth=180,fallsShoreWaterInset=66,
+ const fallsShoreHalfWidth=frostbridge?.halfWidth??180,fallsShoreWaterInset=66,
   fallsShoreDryReach=106;
  function fallsShoreBands(bounds){
   if(!fallsChannelBounds||fallsChannel.length<2||
@@ -672,9 +619,8 @@ function create(model,geometry,options={}){
     material=materialAt(cx,cy);
    // Replace square-sampled blue pixels with native river geometry. On
    // the dry fringe of the channel the source woodland material remains.
-   const renderMaterial=material==="river"&&
-    footprint?.regionAt(cx,cy)?.id==="greenwood_falls"?
-     (climate?.groundMaterial(cx,cy)||"moss"):material;
+   const redrawShore=material==="river"&&frostbridge||material==="lake"&&lake;
+   const renderMaterial=redrawShore?(climate?.groundMaterial(cx,cy)||mixMaterial(cx,cy)):material;
    stamp(ctx,renderMaterial,c.gx,c.gy,c.x,c.y);
    climateDetails(ctx,c,renderMaterial)
   }
@@ -682,7 +628,7 @@ function create(model,geometry,options={}){
   // side of streaming chunk boundaries; no per-chunk seed or white mattes.
   for(const c of cells){
    const m=materialAt(c.x+WORLD_CELL*.5,c.y+WORLD_CELL*.5);
-   if(m!=="river"&&m!=="lake")continue;
+   if(!(m==="lake"&&!lake||m==="river"&&!frostbridge))continue;
    // R34b: real physically sampled bankwork replaces square shore rims.
    if(footprint?.regionAt(c.x+WORLD_CELL*.5,c.y+WORLD_CELL*.5)?.id===
       "greenwood_falls")continue;
@@ -935,6 +881,7 @@ function create(model,geometry,options={}){
   drawBase(ctx,bounds);
   // R35d: exact-world continuous native river beneath physical paths.
   paintFallsWaterChannel(ctx,bounds);
+  paintMossmere(ctx,bounds);
   if(footprint)footprint.draws(ctx,bounds);
   drawSurfaces(ctx,bounds);
   if(illustration)illustration.drawGround(ctx,bounds);

@@ -8,14 +8,14 @@ let browser;
 try{
  mkdirSync("artifacts",{recursive:true});
  await sleep(1200);
- browser=await chromium.launch({headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
+ browser=await chromium.launch({headless:true,executablePath:process.env.VEILWARD_CHROMIUM_PATH||undefined,args:["--no-sandbox","--disable-dev-shm-usage"]});
  const page=await browser.newPage({viewport:{width:1136,height:640},deviceScaleFactor:1,hasTouch:true});
  const errs=[];page.on("pageerror",err=>errs.push(String(err)));
  page.setDefaultTimeout(45000);
  // The installed PWA service worker can navigate clients once on activation.
  // Supply the known build selector up front so it cannot destroy the
  // image-inspection execution context mid-check.
- await page.goto("http://127.0.0.1:"+port+"/?vwbuild=1.3.32",{waitUntil:"networkidle"});
+ await page.goto("http://127.0.0.1:"+port+"/?vwbuild=1.3.36",{waitUntil:"networkidle"});
  await sleep(450);
  // Capture the approved illustrated scenes from the original authored assets,
  // for a truthful source-to-playable-world comparison. Never fabricate an
@@ -258,7 +258,7 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll(".reviewRegion canvas").length===12);
  await sleep(1700);
  await capture(page,"ATLAS");
- await page.locator('.reviewRegion[aria-label="Explore Greenwood"]').click();
+ await page.locator('.reviewRegion[aria-label="Explore Greenwood"]').tap();
  await settle(page);
  await capture(page,"GREENWOOD");
  // Source-backed tree art R17: photograph a genuinely walkable glade with
@@ -1123,12 +1123,12 @@ try{
  await sleep(1100);await capture(page,"GREENWOOD_R22_FULL_ROOF");
  await page.click("#pauseBtn");
  await page.click("#reviewAtlasBtn");
- await page.locator('.reviewRegion[aria-label="Explore Coldpine Ridge"]').click();
+ await page.locator('.reviewRegion[aria-label="Explore Coldpine Ridge"]').tap();
  await settle(page);
  await capture(page,"COLDPINE");
  await page.click("#pauseBtn");
  await page.click("#reviewAtlasBtn");
- await page.locator('.reviewRegion[aria-label="Explore Frostbridge River"]').click();
+ await page.locator('.reviewRegion[aria-label="Explore Frostbridge River"]').tap();
  await settle(page);
  await capture(page,"FROSTBRIDGE");
  const state=await page.evaluate(()=>({build:document.querySelector("#buildVersion")?.textContent,
@@ -1182,7 +1182,7 @@ try{
 async function settle(page){
  // The normal game shows a temporary travel toast for 2.7s. Capture the
  // same clean scene a player sees after it goes away, not a HUD banner.
- await page.waitForFunction(()=>document.querySelector("#toast")?.style.display==="none",null,{timeout:10000});
+ await page.waitForFunction(()=>document.querySelector("#toast")?.style.display==="none",null,{timeout:30000});
  await sleep(650);
 }
 async function capture(page,name){

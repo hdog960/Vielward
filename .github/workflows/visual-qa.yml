@@ -3,6 +3,12 @@ on:
   push:
     paths:
       - "scripts/visual_capture.mjs"
+      - "scripts/overworld_survey.mjs"
+      - "game.js"
+      - "sw.js"
+      - "world_geometry.js"
+      - "world_stream.js"
+      - "assets/veilward_*_setpieces.webp"
       - ".github/workflows/visual-qa.yml"
       - "world_raster_pilot.js"
       - "world_architecture_atlas.js"
@@ -21,7 +27,7 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +37,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install chromium
+      - name: Verify offline campaign and capture the full region survey
+        run: node scripts/overworld_survey.mjs
       - name: Render real Veilward environment and architecture review views
         run: node scripts/visual_capture.mjs
       - name: Upload human-review screenshots
@@ -38,5 +46,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: veilward-hollowreach-authored-art-pilot
-          path: artifacts/*.jpg
+          path: artifacts/
           if-no-files-found: warn

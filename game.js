@@ -77,7 +77,7 @@ function openReviewAtlas(){
  const panel=$("worldReview");panel.style.display="block";
  const map=$("reviewMap");
  review.paintOverview(map);
- $("reviewSummary").textContent="HOLLOWREACH ART RECOVERY · 22 new raster assets for terrain and scenery in the pilot area. All 12 original regions connected. Creator approval remains 0%; this is not ready for reinspection.";
+ $("reviewSummary").textContent="Overworld art review · 12 regions · Creator approval pending";
  const grid=$("reviewRegionGrid");grid.innerHTML="";
  const epoch=++reviewState.epoch;
  // Create the 12 cards first; render one authentic world-art thumbnail per
@@ -126,7 +126,7 @@ function showWorldPreviewStatus(show){
  const crossings=$("crossingShowcaseBtn");if(crossings)crossings.style.display=show?"block":"none";
  const reviewButton=$("reviewAtlasBtn");if(reviewButton)reviewButton.style.display=show?"block":"none";
  const option=$("worldPreviewBtn");
- if(option)option.textContent=show?"Return to Hollowreach Adventure":"Hollowreach Illustrated Environment (Still Unapproved)";
+ if(option)option.textContent=show?"Return to Hollowreach Adventure":"Explore the Overworld Preview";
 }
 async function toggleWorldPreview(){
  if(worldPreview.enabled){
@@ -153,9 +153,11 @@ async function toggleWorldPreview(){
   // Do not present placeholder assets as a successful Hollowreach art pass.
   // Real painted atlas must be decoded before streaming chunks are generated.
   await window.VeilwardRasterPilot.load();
+  await window.VeilwardRasterPilot.loadWinterScenery?.();
   // Decode the independent painted Greenwood sprites before world tiles
   // are cached; a failed optional decode preserves the older R17 forest.
   await window.VeilwardGreenwoodArt?.loadPainted?.();
+  await window.VeilwardGreenwoodArt?.loadWoodlandScenery?.();
   // R21: decode the high-resolution transparent hermit's home before
   // streaming terrain is cached; the previous cottage remains fallback.
   await window.VeilwardGreenwoodSanctuary?.load?.();
@@ -170,7 +172,7 @@ async function toggleWorldPreview(){
    worldPreview.enabled=true;worldPreview.lastDt=.016;worldPreview.showcaseIndex=-1;worldPreview.crossingIndex=-1;
   clearJoystick();closeAll();showWorldPreviewStatus(true);
   $("location").textContent="STREAMING PREVIEW · "+stream.regionName();
-  notify("Hollowreach art materials updated · Creator appearance approval still pending");
+  notify("Opened the overworld review");
  }catch(error){
   console.error("Veilward outdoor preview failed safely",error);
   notify("World preview could not load; the existing adventure is unaffected");

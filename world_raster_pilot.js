@@ -12,6 +12,12 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 // Two high-detail cliff masses, low rooted brush and shallow winter drifts.
 // Four original transparent 144px sprites. Never paste the reference painting.
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
+const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
+const SCENERY={stall:[0,0,144,144],ledge:[144,0,176,72],brazier:[320,0,64,116],
+ sign:[384,0,68,124],scrub:[452,0,140,68]};
+const PAINTED_GROUND_REGIONS=new Set(["hollowreach","northwatch","coldpine","frost_river","thawline"]);
+const PAINTED_MATERIALS=new Set(["snow","frost","stone","cliff","road","dirt","thaw","ruin","moss","grass","wetland"]);
+let winterScenery=null,winterSceneryLoad=null;
 
 let picture=null,detail=null,ground=null,neighborhood=null,environment=null,groundPlates=null,pending=null,error=null;
 const PLATE_CELLS=8,PLATE_CELL=32,PLATE_SIZE=PLATE_CELLS*PLATE_CELL;
@@ -120,6 +126,12 @@ function load(){
  },e=>{error=e;pending=null;throw e});
  return pending
 }
+function loadWinterScenery(){
+ if(!winterSceneryLoad)winterSceneryLoad=decode(WINTER_SCENERY,592,144,"winter workshop and trail scenery")
+  .then(image=>{winterScenery=image;return image})
+  .catch(error=>{console.warn("Winter scenery unavailable; using established art",error);return null});
+ return winterSceneryLoad
+}
 function create(model,geometry,options={}){
  if(!picture||!detail||!ground||!neighborhood)throw Error("All Hollowreach painted atlases must load before streaming world");
  const footprint=options.footprint,climate=options.climate;
@@ -133,7 +145,23 @@ function create(model,geometry,options={}){
  const nodes=new Map(model.nodes.map(n=>[n.id,n]));
  function regionOfAnchor(id){return nodes.get(id)?.region}
  const supported=new Set(["snow_cottage","brazier","bridge_post","sign"]);
+ const workshop=o=>o.kind==="forge_stall"&&o.anchor==="joren";
  const coveredSetpiece=o=>!!o&&supported.has(o.kind)&&regionOfAnchor(o.anchor)===region;
+ function stampWinterScenery(ctx,kind,x,y,width){
+  if(!winterScenery)return false;
+  const cell=SCENERY[kind],height=width*cell[3]/cell[2];
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(winterScenery,...cell,Math.round(x-width*.5),Math.round(y-height),
+   Math.round(width),Math.round(height));
+  ctx.restore();return true
+ }
+ function paintWinterScenery(ctx,o){
+  if(!PAINTED_GROUND_REGIONS.has(regionOfAnchor(o.anchor)))return false;
+  if(workshop(o))return stampWinterScenery(ctx,"stall",o.x,o.y+o.r*.57,o.r*2.35);
+  if(o.kind==="brazier")return stampWinterScenery(ctx,"brazier",o.x,o.y+o.r*.3,72);
+  if(o.kind==="sign")return stampWinterScenery(ctx,"sign",o.x+14,o.y+6,84);
+  return false
+ }
  const coveredHub=h=>!!h&&regionOfAnchor(h.anchor)===region;
  function stamp(ctx,index,x,y,width,height,flip=false,alpha=1,variant=0){
   if(!ctx?.drawImage)return false;
@@ -177,10 +205,13 @@ function create(model,geometry,options={}){
   return n%2
  }
  function drawFeature(ctx,o){
-  if(!o||!winter(o.x,o.y))return false;
+  if(!o||!coversGround(o.x,o.y))return false;
   const r=o.radius||40,flip=(o.variant??0)>.5;
   if(o.kind==="pine"||o.kind==="oak"){
    const h=Math.min(385,Math.max(160,r*3.85));
+   if(footprint.regionAt(o.x,o.y)?.id==="thawline"&&
+      window.VeilwardGreenwoodArt?.drawWoodlandScenery?.(ctx,o.kind,o.x,o.y,h*(o.kind==="pine"?.62:.95),h,flip))
+    return true;
    return drawNeighborhood(ctx,winterVariant(o),o.x,o.y,h*.73,h,flip)
   }
   if(["boulder","snowstone","cairn","ruin","crystal"].includes(o.kind)){
@@ -189,7 +220,7 @@ function create(model,geometry,options={}){
   }
   if(o.kind==="scrub"||o.kind==="flowerbed"){
    const w=Math.max(50,Math.min(155,r*2.55));
-   return drawNeighborhood(ctx,4,o.x,o.y,w,w*.68,flip)
+   return stampWinterScenery(ctx,"scrub",o.x,o.y,w)||drawNeighborhood(ctx,4,o.x,o.y,w,w*.68,flip)
   }
   // No placeholder white flower mats or procedural reeds in winter.
   if(["reeds","fallenlog"].includes(o.kind))return true;
@@ -220,6 +251,7 @@ function create(model,geometry,options={}){
   for(const o of objects||[]){
    if(!coveredSetpiece(o))continue;
    if(o.x<bounds[0]-500||o.x>bounds[2]+500||o.y<bounds[1]-500||o.y>bounds[3]+500)continue;
+   if(paintWinterScenery(ctx,o)){count++;continue}
    if(o.kind==="snow_cottage"){
     // Three distinct existing solid footprints receive distinct proportions
     // and a connected painted porch edge, not a detached fence in the square.
@@ -251,20 +283,28 @@ function create(model,geometry,options={}){
   n=(n^(n>>>16))>>>0;
   return row*4+(n%4)
  }
+ function coversGround(x,y){return PAINTED_GROUND_REGIONS.has(footprint.regionAt(x,y)?.id)}
  function paintGroundCell(ctx,material,gx,gy,x,y,size){
-  if(!winter(x+size*.5,y+size*.5)||
-    !["snow","frost","stone","cliff","road","dirt","thaw","ruin"].includes(material))return false;
-  const row=groundRow(material);
+  const cx=x+size*.5,cy=y+size*.5;
+  if(!coversGround(cx,cy)||!PAINTED_MATERIALS.has(material))return false;
+  const softGround=["snow","thaw","moss","grass","wetland"].includes(material);
+  const snow=softGround&&!winter(cx,cy)&&climate.sample?.(cx,cy)?.snow;
+  const blend=typeof snow==="number"?Math.max(0,Math.min(1,(snow-.42)/.40)):null;
+  const row=blend===null?groundRow(material):3;
   ctx.save();ctx.imageSmoothingEnabled=false;
-  ctx.fillStyle=row===0?"#c4d4e1":row===1?"#aeb4bd":row===2?"#a5afc2":"#b0c1bf";
+  ctx.fillStyle=row===0?"#c4d4e1":row===1?"#aeb4bd":row===2?"#a5afc2":blend===null?"#b0c1bf":"#758d76";
   ctx.fillRect(x,y,size,size);
-  ctx.globalAlpha=row===0?.64:row===1?.67:.72;
+  ctx.globalAlpha=blend!==null?.45:row===0?.64:row===1?.67:.72;
   if(groundPlates?.[row]){
    // Global modulo means the exact same source pixels meet across EVERY
    // streamed chunk; no chunk-local randomness or repeating 96px frames.
    const px=((gx%PLATE_CELLS)+PLATE_CELLS)%PLATE_CELLS*PLATE_CELL;
    const py=((gy%PLATE_CELLS)+PLATE_CELLS)%PLATE_CELLS*PLATE_CELL;
-   ctx.drawImage(groundPlates[row],px,py,PLATE_CELL,PLATE_CELL,x,y,size,size)
+   ctx.drawImage(groundPlates[row],px,py,PLATE_CELL,PLATE_CELL,x,y,size,size);
+   if(blend>0){
+    ctx.globalAlpha=blend*.93;
+    ctx.drawImage(groundPlates[0],px,py,PLATE_CELL,PLATE_CELL,x,y,size,size)
+   }
   }else{
    const cell=groundIndex(material,gx,gy);
    ctx.drawImage(ground,(cell%4)*32,row*32,32,32,x,y,size,size)
@@ -273,8 +313,11 @@ function create(model,geometry,options={}){
  }
  let stonePattern=null;
  function paintedRoad(ctx,e,bounds){
+  const from=nodes.get(e.from),to=nodes.get(e.to);
   const m=e.path[Math.floor(e.path.length/2)];
-  if(!m||!winter(m[0],m[1])||e.crossing)return false;
+  const paintedEnds=PAINTED_GROUND_REGIONS.has(from?.region)&&PAINTED_GROUND_REGIONS.has(to?.region);
+  if(!m||(!winter(m[0],m[1])&&!paintedEnds)||e.crossing||
+     e.kind==="stairs"||e.slope==="stairs"||e.kind==="switchback"||e.slope==="switchback")return false;
   // R7: a worn snowbound lane follows the EXACT original route, never a new
   // invented walking corridor. Tiny visual bends stay well within its bounds.
   const center=[];
@@ -413,6 +456,7 @@ function create(model,geometry,options={}){
   const richer=(s.id==="hollowreach_west_snow_terrace"||
    s.id==="hollowreach_north_terrace"||
    s.id==="hollowreach_west_lower_lip");
+  if(s.id==="hollowreach_west_lower_lip"&&stampWinterScenery(ctx,"ledge",cx,foot+14,right-left))return true;
   if(richer&&environment){
    const span=right-left,depth=foot-top,
     width=Math.min(960,Math.max(410,span*1.03)),
@@ -518,16 +562,16 @@ function create(model,geometry,options={}){
   // Repaint ONLY the correctly-frontmost authored roof, not the whole world.
   if(!player||!winter(player.x,player.y))return 0;
   let drawn=0;
-  const houses=(objects||[]).filter(o=>coveredSetpiece(o)&&
-   o.kind==="snow_cottage"&&o.y>player.y).sort((a,b)=>a.y-b.y);
+  const houses=(objects||[]).filter(o=>o.y>player.y&&
+   ((coveredSetpiece(o)&&o.kind==="snow_cottage")||(winterScenery&&workshop(o)))).sort((a,b)=>a.y-b.y);
   for(const o of houses){
-   const type=o.seed%4,w=Math.min(415,330+o.r*.45+(type-1)*19),
-    h=Math.min(380,295+o.r*.38+(type===2?15:0));
+   const type=o.seed%4,w=workshop(o)?o.r*2.35:Math.min(415,330+o.r*.45+(type-1)*19),
+    h=workshop(o)?w:Math.min(380,295+o.r*.38+(type===2?15:0));
    if(Math.abs(o.x-player.x)>w*.55+18||
      player.y<o.y-h-30||player.y>o.y+o.r*.08)continue;
    ctx.save();
    ctx.globalAlpha=(typeof ctx.globalAlpha==="number"?ctx.globalAlpha:1)*.68;
-   drawSetpieces(ctx,[o.x-550,o.y-550,o.x+550,o.y+550],[o]);
+   if(!paintWinterScenery(ctx,o))drawSetpieces(ctx,[o.x-550,o.y-550,o.x+550,o.y+550],[o]);
    ctx.restore();drawn++
   }
   return drawn
@@ -1175,9 +1219,10 @@ function create(model,geometry,options={}){
   fullBackgroundPasted:false,creatorApproved:false}}
  return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
-  handlesHub:coveredHub,covers:winter,stats}
+  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,stats}
 }
-window.VeilwardRasterPilot={version:VERSION,load,create,
+window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,create,
+ get winterSceneryReady(){return !!winterScenery},
  get ready(){return !!picture&&!!detail&&!!ground&&!!neighborhood},
  get materialPlateMode(){return groundPlates?"seam-composed":"single-cell fallback"},
  get error(){return error}};

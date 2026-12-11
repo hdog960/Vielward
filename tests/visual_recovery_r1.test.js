@@ -101,7 +101,7 @@ ok(pack.indexOf("world_illustration.js?v=28")<pack.indexOf("terrain_art.js?v=32"
 ok(/const CACHE="veilward-r\d+-[^"]*hollowreach-v1336-greenwood-escarpment-r35/.test(sw),"old iPhone Home Screen visual tiles invalidated");
 ok(game.includes('const APP_VERSION="1.3.36";')&&game.includes('const SAVE="veilward-hollowreach-v01";'),
  "old quest/local save key unchanged");
-ok(game.includes("HOLLOWREACH ART RECOVERY")&&game.includes("span:1250"),"gallery labels truthful status and zooms to the art");
+ok(game.includes("Creator approval pending")&&game.includes("span:1250"),"gallery labels truthful status and zooms to the art");
 ok(S["visual.js"].includes('load("hero","hero_approved_8way_v12.webp"')&&
  S["visual.js"].includes('load("warden","warden_hal_v13.png"'),"approved hero & Warden textures retained");
 console.log("Veilward visual recovery R1 SOURCE PASS:",checks,"checks; region art rendered",tests.length,

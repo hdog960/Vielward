@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { chromium } from "playwright";
+
+// Use a Pages-style subpath so the test exercises the deployed worker scope.
+const port = Number(process.env.VEILWARD_SURVEY_PORT || 8789);
+const base = `http://127.0.0.1:${port}/Vielward/`;
+const output = resolve(process.env.VEILWARD_SURVEY_OUTPUT || "artifacts/survey");
+const documentRoot = await mkdtemp(join(tmpdir(), "veilward-survey-"));
+const viewport = {width: 1136, height: 640};
+const screenshots = [];
+const pageErrors = [];
+const failedRequests = [];
+const anchors = {
+ hollowreach: ["village", "joren"],
+ northwatch: ["northwatch_plaza", "northwatch_stairs"],
+ coldpine: ["colp_lodge", "colp_ridge"],
+ frost_river: ["bridge_w", "north_bridge_w"],
+ thawline: ["thaw_upper", "thaw_camp"],
+ greenwood: ["greenwood_hearth", "hermit"],
+ greenwood_falls: ["falls_e", "falls_overlook"],
+ mossmere: ["island", "mossmere_w"],
+ heatherwood: ["commons", "market"],
+ old_crown: ["oldroad_tower", "oldroad_w"],
+ smugglers: ["ravine_bridge_w", "cave_mouth"],
+ worldscar: ["worldscar_ring", "worldscar_stairs"]
+};
+let server, browser, page, candidate;
+
+async function capture(id, point) {
+ await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+ await page.screenshot({path: join(output, `${id}.jpg`), type: "jpeg", quality: 88,
+  style: "#toast { visibility:hidden }", timeout: 45000});
+ screenshots.push({id, ...(point || {}), viewport: page.viewportSize()});
+ console.log(`Rendered ${id}`);
+}
+
+async function waitForServer() {
+ for (let attempt = 0; attempt < 60; attempt++) {
+  const response = await fetch(base).catch(() => null);
+  if (response?.ok && (await response.text()).includes("THE WANDERER")) return;
+  if (server.exitCode !== null) break;
+  await new Promise(done => setTimeout(done, 100));
+ }
+ throw Error(`Could not serve Veilward at ${base}`);
+}
+
+const begin = () => page.getByRole("button", {name: "ENTER HOLLOWREACH"}).tap({timeout: 60000});
+const tap = selector => page.locator(selector).tap();
+const readSave = () => page.evaluate(() => JSON.parse(localStorage.getItem("veilward-hollowreach-v01")));
+const compareSave = ({lastSave, ...save}) => save;
+const jump = id => page.evaluate(node => {
+ const point = window.surveyStream.jumpToNode(node);
+ if (window.surveyStream.blocked(point.x, point.y)) throw Error(`Blocked camera anchor ${node}`);
+ return point;
+}, id);
+
+try {
+ await symlink(process.cwd(), join(documentRoot, "Vielward"), "dir");
+ await mkdir(output, {recursive: true});
+ server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", documentRoot], {stdio: "ignore"});
+ await waitForServer();
+ browser = await chromium.launch({executablePath: process.env.VEILWARD_CHROMIUM_PATH || undefined,
+  args: ["--no-sandbox", "--disable-dev-shm-usage"]});
+ const context = await browser.newContext({viewport, deviceScaleFactor: 1, hasTouch: true});
+ page = await context.newPage();
+ page.setDefaultTimeout(60000);
+ page.on("pageerror", error => pageErrors.push(error.message));
+ page.on("requestfailed", request => failedRequests.push(new URL(request.url()).pathname));
+ const launch = await fetch(base).then(response => response.text());
+ const build = launch.match(/<title>[^<]*\bv(\d+\.\d+\.\d+)/)?.[1];
+ assert.ok(build, "Launch page must identify its build");
+ candidate = `${base}?vwbuild=${build}`;
+ await page.goto(candidate, {waitUntil: "load"});
+ await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+ const requiredNotCached = await page.evaluate(async () => {
+  const urls = [...document.scripts].map(script => script.src).filter(Boolean);
+  const assets = await Promise.all(urls.map(async url => (await caches.match(url)) ? null : url));
+  return assets.filter(Boolean);
+ });
+ assert.deepEqual(requiredNotCached, [], "Every versioned script must be available offline");
+
+ await context.setOffline(true);
+ await page.reload({waitUntil: "load"});
+ await begin();
+ await capture("legacy-hollowreach");
+ await page.keyboard.down("KeyW");
+ await page.waitForTimeout(290);
+ await page.keyboard.up("KeyW");
+ await page.keyboard.press("KeyE");
+ await page.getByRole("heading", {name: "Joren the Blacksmith"}).waitFor();
+ await page.getByRole("button", {name: "I'll investigate"}).tap();
+ assert.equal((await readSave()).quest, 1, "Joren starts the supplies quest offline");
+ await page.keyboard.down("KeyD");
+ await page.waitForTimeout(500);
+ await page.keyboard.up("KeyD");
+ await tap("#pauseBtn");
+ await tap("#saveBtn");
+ const save = await readSave();
+ assert.equal(save.zone, "village");
+ assert.ok(save.x > 925, "Keyboard movement must persist after save");
+ await tap("#resumeBtn");
+ await page.reload({waitUntil: "load"});
+ await begin();
+ assert.deepEqual(compareSave(await readSave()), compareSave(save), "Adventure save must survive offline reload");
+
+ // Record the runtime instance through its existing factory before entering
+ // through the UI. Camera visits below start at actual passable source nodes.
+ await page.evaluate(() => {
+  const create = window.VeilwardWorldStream.create;
+  window.VeilwardWorldStream.create = function (...args) {
+   return window.surveyStream = create.apply(this, args);
+  };
+ });
+ await tap("#pauseBtn");
+ await tap("#worldPreviewBtn");
+ await page.locator("#pause").waitFor({state: "hidden"});
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.winterSceneryReady), true);
+ assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.paintedReady), true);
+ assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.woodlandSceneryReady), true);
+ await tap("#pauseBtn");
+ await tap("#reviewAtlasBtn");
+ assert.equal(await page.locator(".reviewRegion").count(), 12);
+ await capture("atlas");
+ await tap('.reviewRegion[aria-label="Explore Greenwood"]');
+ await page.locator("#worldReview").waitFor({state: "hidden"});
+ const arrival = await page.evaluate(() => ({x: window.surveyStream.player.x, y: window.surveyStream.player.y}));
+ assert.deepEqual(arrival, {x: 43620, y: 25800}, "The atlas card must visit the original Greenwood clearing");
+
+ for (const [region, nodes] of Object.entries(anchors)) {
+  for (const node of nodes) await capture(`${region}-${node}`, await jump(node));
+ }
+ const counts = await page.evaluate(() => {
+  const stream = window.surveyStream;
+  const reachable = stream.model.nodes.filter(node => {
+   const unit = stream.model.worldDesign.worldUnitScale;
+   const {x, y} = stream.footprint.safePoint(...node.point.map(coordinate => coordinate * unit));
+   return !stream.blocked(x, y);
+  });
+  return {regions: stream.model.regions.length, nodes: reachable.length,
+   routes: stream.geometry.roads.length, crossings: stream.geometry.roads.filter(edge => edge.crossing).length};
+ });
+ assert.deepEqual(counts, {regions: 12, nodes: 48, routes: 65, crossings: 7});
+ await page.setViewportSize({width: 844, height: 390});
+ await capture("phone-greenwood-falls", await jump("falls_overlook"));
+ await capture("phone-hollowreach", await jump("joren"));
+ assert.deepEqual(compareSave(await readSave()), compareSave(save), "The survey must leave the adventure save intact");
+ assert.deepEqual(pageErrors, []);
+ assert.deepEqual(failedRequests, []);
+ await writeFile(join(output, "survey.json"), JSON.stringify({candidate, chromium: browser.version(), counts, screenshots}, null, 2));
+ console.log("Overworld survey PASS: offline adventure, movement, save/reload, in-game atlas and all 48 passable camera anchors");
+} finally {
+ await browser?.close();
+ server?.kill();
+ await rm(documentRoot, {recursive: true, force: true});
+}

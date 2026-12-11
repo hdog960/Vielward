@@ -36,6 +36,15 @@ async function verifyPrecache() {
  }
  assert.ok([...required].some(path => path.startsWith("./world_greenwood_art.js?")),
   "the launch page must load the versioned Greenwood renderer");
+ const scenerySources = [
+  ["world_raster_pilot.js", "WINTER_SCENERY"],
+  ["world_greenwood_art.js", "WOODLAND_SCENERY"]
+ ];
+ for (const [script, declaration] of scenerySources) {
+  const asset = read(script).match(new RegExp(declaration + '="([^"]+)"'))?.[1];
+  assert.ok(asset, `missing scenery source declaration in ${script}`);
+  required.add(asset);
+ }
  for (const path of required) {
   const url = new URL(path, scope);
   assert.ok(cached.has(url.href), `install must cache the exact launch URL ${path}`);
