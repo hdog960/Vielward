@@ -15,7 +15,9 @@
 | Workshop frontage | [R91 e8c5697](https://github.com/hdog960/Vielward/commit/e8c56971cec19749e8af61d0b717a52b706a343f) |
 | Four cliff faces | [R92 60a0cdc](https://github.com/hdog960/Vielward/commit/60a0cdc9fbb0852a9fb94fdf348e695fba4b630b) |
 | Continuous cliff projection | [R93 61d05b6](https://github.com/hdog960/Vielward/commit/61d05b6f032b0c857bd6aff5b82c9cfb9a6d5a87) |
-| Review runtime | [R94 f04e122](https://github.com/hdog960/Vielward/commit/f04e122ebe055ee689f77a3b549e9f1cd9e278e1) |
+| Rejected review runtime | [R94 f04e122](https://github.com/hdog960/Vielward/commit/f04e122ebe055ee689f77a3b549e9f1cd9e278e1) |
+| Road and ground artwork | [R96 1488d2a](https://github.com/hdog960/Vielward/commit/1488d2a96881dc2d28f20d0dddfeeb9e214b83e8) |
+| Current development runtime | [R98 66f661c](https://github.com/hdog960/Vielward/commit/66f661cf71aaef033506955cadc800e8a606e28e) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -37,9 +39,19 @@ The R94 workflow links below follow the exact review runtime. The regression sui
 
 [Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48871361572) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48871361541) · [Hosted review artifact](https://github.com/hdog960/Vielward/actions/runs/48871361541/artifacts/16568488010)
 
+## R98 development comparison
+
+R96 is the response to the R94 rejection. It changes ordinary trail and road wear along the existing physical routes and replaces the short terrain repeat throughout the overworld. R98 carries the R96 artwork. The capture gallery pairs R94 and R98 from matching camera positions. The recreated ground at Hollowreach and Greenwood Hearth uses individually painted scenes. The comparison uses the original physical routes and normal campaign coordinates.
+
+The local Chromium 160 survey and scene-specific visual suite passed on R98. The survey recorded 45 views and completed all 65 source routes in both directions.
+
+Updating an installed copy exposed two stale-cache paths. R98 revalidates the unversioned launch page during installation and uses the active build’s installed shell and asset cache on offline requests. The upgrade test replaced R94 with R98, inserted an obsolete launch cache entry and restored the existing save offline with both new ground art sources loaded.
+
+[Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48885207639) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48885207684)
+
 ## Play the overworld review
 
-From the game, choose **Enter Hollowreach**, then choose **Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. The primary comparison views are the Hollowreach square, Joren’s workshop approach and frontage, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs and the four painted cliff faces.
+From the game, choose **Enter Hollowreach**, then choose **Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs and the four painted cliff faces.
 
 The Cloud environment serves the private game and gallery for the current session. The source-controlled runtime and hosted workflows provide a way to reproduce them after that environment ends. [Playable review](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Capture gallery](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/)
 
