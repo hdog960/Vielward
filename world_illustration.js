@@ -147,7 +147,11 @@ function create(model,geometry,options={}){
    default:rock(ctx,o);
   }
  }
- function drawGround(ctx,b){
+ function drawGround(ctx,b,painted=false){
+  if(!painted)drawGroundBrush(ctx,b);
+  greenwood?.paintForestFloor(ctx,b);
+ }
+ function drawGroundBrush(ctx,b){
   // Locally-authored surface brush. Avoid the old evenly peppered 32px
   // confetti pattern: no per-tile random material changes and very few white
   // speckles. Fern, meadow and snowbank shapes have a consistent light source.
@@ -208,8 +212,7 @@ function create(model,geometry,options={}){
      }
     }
    }
-  // One coherent rooted forest-floor layer. Roads are painted AFTER this.
-  greenwood?.paintForestFloor(ctx,b);
+
  }
  function cottage(ctx,h,solid){
   if(!solid?.polygon)return;

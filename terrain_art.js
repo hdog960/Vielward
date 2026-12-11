@@ -27,6 +27,34 @@ const PALETTES={
  timber:{base:"#856e62",dark:"#473e47",light:"#c5a783",mid:"#a28b70",spark:"#e5c8a1",motif:"plank"}
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
+const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=1";
+const REGION_TILE=128, REGION_CELL=16, REGION_PERIOD=8;
+const regionMaterials=["forest","meadow","wetland","scree","highland","thaw"];
+const surfaceMaterials={forest:"forest",moss:"forest",grass:"meadow",wetland:"wetland",cliff:"scree",
+ arcane:"highland",ruin:"highland",frost:"thaw",thaw:"thaw",snow:"thaw",stone:"highland",road:"scree",dirt:"scree"};
+let regionAtlas=null,regionAtlasLoad=null;
+function loadRegionalGround(){
+ if(!regionAtlasLoad)regionAtlasLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===REGION_TILE*3&&image.naturalHeight===REGION_TILE*2)regionAtlas=image;
+   resolve(!!regionAtlas)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=REGION_MATERIAL
+ });
+ return regionAtlasLoad
+}
+function drawRegionalCell(ctx,kind,gx,gy,x,y,size){
+ const source=regionMaterials.indexOf(kind);
+ const wrap=cell=>((cell%REGION_PERIOD)+REGION_PERIOD)%REGION_PERIOD*REGION_CELL;
+ ctx.drawImage(regionAtlas,(source%3)*REGION_TILE+wrap(gx),Math.floor(source/3)*REGION_TILE+wrap(gy),
+  REGION_CELL,REGION_CELL,x,y,size,size)
+}
+function smoothstep(a,b,value){
+ const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
+ return t*t*(3-2*t)
+}
 function hash(x,y,k=0){let n=Math.imul((x|0)^0x4a58,374761393)+Math.imul(y|0,668265263)+Math.imul(k|0,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
 function rgbaPixel(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.floor(x),Math.floor(y),Math.max(1,Math.ceil(w)),Math.max(1,Math.ceil(h)))}
 function drawMotif(ctx,ox,oy,material,variant){
@@ -182,7 +210,43 @@ function create(model,geometry,options={}){
   const m=Math.max(0,MATERIALS.indexOf(name)),i=m*VARIANTS+((variant%VARIANTS+VARIANTS)%VARIANTS);
   return [(i%COLUMNS)*TILE,Math.floor(i/COLUMNS)*TILE,TILE,TILE]
  }
+ function paintClimateGround(ctx,c,material){
+  if(!regionAtlas||!climate||!surfaceMaterials[material])return false;
+  const cx=c.x+WORLD_CELL*.5,cy=c.y+WORLD_CELL*.5;
+  const weather=climate.sample(cx,cy);
+  const cold=weather.snow>.42&&raster?.paintGroundCell(ctx,
+   ["snow","frost","stone"].includes(material)?material:"thaw",c.gx,c.gy,c.x,c.y,WORLD_CELL);
+  const warm=cold?1-smoothstep(.42,.77,weather.snow):1;
+  if(!warm)return true;
+  // Blend the geography-driven weights on the shared source grid. At
+  // most three textures contribute to each streamed ground cell.
+  const layers=[
+   ["forest",weather.forest**2*1.6],
+   ["meadow",weather.meadow**2*1.8+.045],
+   ["wetland",(weather.wetland+weather.waterInfluence*.22)**2*1.7],
+   ["scree",(weather.canyon*.76+weather.road*.65+weather.rock*.5)**2*1.9],
+   ["highland",weather.arcane**2*2.2],
+   ["thaw",weather.snow**2*.9]
+  ].sort((a,b)=>b[1]-a[1]).slice(0,3).reverse();
+  const total=layers.reduce((sum,[,weight])=>sum+weight,0);
+  let beneath=1-warm;
+  ctx.save();
+  for(const [kind,weight] of layers){
+   const contribution=weight/total*warm;
+   if(!contribution)continue;
+   beneath+=contribution;
+   ctx.globalAlpha=contribution/beneath;
+   drawRegionalCell(ctx,kind,c.gx,c.gy,c.x,c.y,WORLD_CELL)
+  }
+  ctx.restore();
+  return true
+ }
  function stamp(ctx,material,gx,gy,x,y,size=WORLD_CELL){
+  if(regionAtlas&&surfaceMaterials[material]){
+   if(!raster?.paintGroundCell(ctx,material,gx,gy,x,y,size))
+    drawRegionalCell(ctx,surfaceMaterials[material],gx,gy,x,y,size);
+   return
+  }
   // Keep all external climates and rivers untouched. Greenwood no longer
   // tiles the tiny bright leaf/flower glyphs visible in R24 screenshots.
   const sourceRegion=footprint?.regionAt(x+size*.5,y+size*.5)?.id;
@@ -254,6 +318,17 @@ function create(model,geometry,options={}){
  // Repeat the native terrain plate in world coordinates under the decks.
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
+ const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
+ function paintRavine(ctx,bounds){
+  if(!chasm||!inBounds(chasm.line,bounds,chasm.halfWidth))return;
+  ctx.save();path(ctx,chasm.line);
+  ctx.lineCap="round";ctx.lineJoin="round";
+  for(const [width,color] of [[2,"#52443c"],[1.66,"#3d302f"],[1.14,"#211e26"]]){
+   ctx.lineWidth=chasm.halfWidth*width;
+   ctx.strokeStyle=color;ctx.stroke()
+  }
+  ctx.restore()
+ }
  function paintMossmere(ctx,bounds){
   if(!lake||!inBounds(lake.polygon,bounds))return;
   const plate=greenwoodFloor?.lake;
@@ -264,7 +339,12 @@ function create(model,geometry,options={}){
    ring.forEach(([x,y],i)=>i?ctx.lineTo(x/scale,y/scale):ctx.moveTo(x/scale,y/scale));
    if(ring.length)ctx.closePath()
   }
-  ctx.fillStyle=pattern||"#2b586f";ctx.fill("evenodd");ctx.restore()
+  ctx.fillStyle=pattern||"#2b586f";ctx.fill("evenodd");
+  ctx.clip("evenodd");
+  ctx.lineJoin="round";
+  ctx.strokeStyle="rgba(132,173,156,.31)";ctx.lineWidth=57/scale;ctx.stroke();
+  ctx.strokeStyle="rgba(185,200,167,.46)";ctx.lineWidth=18/scale;ctx.stroke();
+  ctx.restore()
  }
  const fallsChannel=frostbridge?.line.slice(6)||[];
  const fallsChannelBounds=fallsChannel.length>1?[
@@ -280,9 +360,13 @@ function create(model,geometry,options={}){
   ctx.save();ctx.scale(scale,scale);ctx.beginPath();
   frostbridge.line.forEach(([x,y],i)=>i?ctx.lineTo(x/scale,y/scale):ctx.moveTo(x/scale,y/scale));
   ctx.lineCap="round";ctx.lineJoin="round";
-  ctx.lineWidth=frostbridge.halfWidth*2/scale;
-  ctx.strokeStyle=pattern||"#386882";
-  ctx.stroke();ctx.restore();return 1
+  const waterWidth=frostbridge.halfWidth*2/scale;
+  ctx.lineWidth=waterWidth+92/scale;ctx.strokeStyle="rgba(37,76,92,.16)";ctx.stroke();
+  ctx.lineWidth=waterWidth+35/scale;ctx.strokeStyle="rgba(139,175,169,.21)";ctx.stroke();
+  ctx.lineWidth=waterWidth+8/scale;ctx.strokeStyle="rgba(180,202,187,.35)";ctx.stroke();
+  ctx.lineWidth=waterWidth;ctx.strokeStyle=pattern||"#386882";ctx.stroke();
+  ctx.lineWidth=waterWidth*.79;ctx.strokeStyle="rgba(16,52,74,.16)";ctx.stroke();
+  ctx.restore();return 1
  }
 
 
@@ -621,8 +705,10 @@ function create(model,geometry,options={}){
    // the dry fringe of the channel the source woodland material remains.
    const redrawShore=material==="river"&&frostbridge||material==="lake"&&lake;
    const renderMaterial=redrawShore?(climate?.groundMaterial(cx,cy)||mixMaterial(cx,cy)):material;
-   stamp(ctx,renderMaterial,c.gx,c.gy,c.x,c.y);
-   climateDetails(ctx,c,renderMaterial)
+   if(!paintClimateGround(ctx,c,renderMaterial)){
+    stamp(ctx,renderMaterial,c.gx,c.gy,c.x,c.y);
+    climateDetails(ctx,c,renderMaterial)
+   }
   }
   // Rock/ice/river/grass transition edges use the SAME world grid on either
   // side of streaming chunk boundaries; no per-chunk seed or white mattes.
@@ -882,9 +968,10 @@ function create(model,geometry,options={}){
   // R35d: exact-world continuous native river beneath physical paths.
   paintFallsWaterChannel(ctx,bounds);
   paintMossmere(ctx,bounds);
+  paintRavine(ctx,bounds);
   if(footprint)footprint.draws(ctx,bounds);
   drawSurfaces(ctx,bounds);
-  if(illustration)illustration.drawGround(ctx,bounds);
+  if(illustration)illustration.drawGround(ctx,bounds,!!regionAtlas);
   // R40: overlay the native water/dry-bank contact AFTER forest floor,
   // BEFORE source road/deck drawing. No physical geometry is touched.
   paintFallsShorelineTransition(ctx,bounds);
@@ -934,6 +1021,6 @@ function create(model,geometry,options={}){
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
   paintFallsShorelineTransition,fallsShoreBands,diagnostics}
 }
-window.VeilwardTerrainArt={version:VERSION,create,makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
+window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,get regionalGroundReady(){return !!regionAtlas},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};
 })();
