@@ -36,7 +36,7 @@
 
 The original issue counts and IDs remain in the [issue register](../overworld/ISSUE_REGISTER.md). This working list describes defects observed in the review revision and does not close the historical entries.
 
-The remaining phase exit requires a cohesive all-region build without severe visual contradictions, the exact-build review package and explicit creator approval. The automated captures are desktop Chromium with a touch-capable viewport. They do not qualify Home Screen behavior or frame rate on physical iPhone.
+R94 has a verified exact-build browser review package. Its observed visual gaps are listed above. The phase exit requires explicit creator approval of the appearance. The automated captures are desktop Chromium with a touch-capable viewport. They do not qualify Home Screen behavior or frame rate on physical iPhone.
 
 ## Asset provenance
 

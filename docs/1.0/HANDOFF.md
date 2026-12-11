@@ -33,9 +33,9 @@ The R94 survey passed on local Chromium 160.0.8195.19 with Playwright 1.66.0, th
 
 The R94 package also passed the full Node 22.24.0 syntax and regression suite and the scene-specific Chromium visual suite. A separate Chromium update smoke installed R88, saved, switched to R94 and reloaded offline. It restored the original save, loaded the start background from the cache and decoded the cliff and workshop artwork. The four protected character assets and three golden reference assets match their locked Git blob hashes. The world blueprint, terrain geometry and footprint are byte-identical to main.
 
-The R94 workflow links below follow the exact review runtime. The regression suite includes the protected adventure, art and route contracts. The browser workflow uses a desktop Chromium engine with touch and a phone-sized viewport. GitHub-hosted status is tracked in Actions.
+The R94 workflow links below follow the exact review runtime. The regression suite includes the protected adventure, art and route contracts. The browser workflow uses a desktop Chromium engine with touch and a phone-sized viewport. Both GitHub Actions workflows passed on R94. The browser workflow uploaded the exact-build review artifact.
 
-[Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48871361572) · [Browser visual workflow and review artifacts](https://github.com/hdog960/Vielward/actions/runs/48871361541)
+[Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48871361572) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48871361541) · [Hosted review artifact](https://github.com/hdog960/Vielward/actions/runs/48871361541/artifacts/16568488010)
 
 ## Play the overworld review
 
