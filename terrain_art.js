@@ -28,7 +28,7 @@ const PALETTES={
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=2";
-const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=6";
+const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=7";
 const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=4;
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -288,13 +288,13 @@ function create(model,geometry,options={}){
   ["falls_overlook",36,-84,2250,1760],
   ["village",80,24,1510,920],
   ["northwatch_plaza",-315,-290,1990,1670],
-  ["worldscar_ring",76,90,1460,1200],
+  ["worldscar_ring",90,180,2770,2980],
   ["commons",-65,45,2380,1710],
-  ["oldroad_tower",320,-130,2100,1610],
+  ["oldroad_tower",220,-135,2480,1960],
   ["colp_lodge",-155,130,2240,1670],
   ["bridge_w",-105,25,2190,1660],
   ["island",85,55,2190,1920],
-  ["cave_mouth",135,125,1910,1470]
+  ["cave_mouth",155,140,2350,1830]
  ].flatMap(([id,dx,dy,width,height],cell)=>{
   const node=model.nodes.find(n=>n.id===id);
   if(!node)return [];

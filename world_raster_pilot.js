@@ -13,7 +13,7 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 // Four original transparent 144px sprites. Never paste the reference painting.
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
-const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=2";
+const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=3";
 const WORKSHOP_SCENERY="./assets/veilward_workshop_setpieces.webp?v=1";
 let workshopScenery=null,workshopSceneryLoad=null;
 function loadWorkshopScenery(){
@@ -22,11 +22,13 @@ function loadWorkshopScenery(){
   .catch(error=>{console.warn("Workshop scenery unavailable; using established art",error);return null});
  return workshopSceneryLoad
 }
-const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,113,144],
- stall:[480,0,162,136],reeds:[642,0,170,89],memorial:[812,0,138,144],wall:[0,144,240,68]};
+const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],
+ stall:[480,0,162,136],reeds:[642,0,170,89],memorial:[812,0,138,144],wall:[0,144,240,68],
+ worldscar_pillar_n:[0,212,98,196],worldscar_pillar_e:[112,212,138,168],
+ worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158]};
 let landmarkScenery=null,landmarkSceneryLoad=null;
 function loadLandmarkScenery(){
- if(!landmarkSceneryLoad)landmarkSceneryLoad=decode(LANDMARK_SCENERY,950,212,"landmark scenery")
+ if(!landmarkSceneryLoad)landmarkSceneryLoad=decode(LANDMARK_SCENERY,950,412,"landmark scenery")
   .then(image=>{landmarkScenery=image;return image})
   .catch(error=>{console.warn("Landmark scenery unavailable; using established art",error);return null});
  return landmarkSceneryLoad
@@ -376,8 +378,16 @@ function create(model,geometry,options={}){
  }
  function paintLandmarkSolid(ctx,solid){
   if(!landmarkScenery)return false;
-  if(solid.id.startsWith("worldscar_pillar_"))
-   return stampLandmark(ctx,"rune",solid.cx,solid.cy+solid.radius*.52,solid.radius*1.72,solid.id.endsWith("_e"));
+  if(solid.id.startsWith("worldscar_pillar_")){
+   const {cx,cy,radius}=solid;
+   if(typeof ctx.createRadialGradient==="function"){
+    ctx.save();ctx.translate(cx+radius*.19,cy+radius*.27);ctx.scale(radius*1.15,radius*.47);
+    const shade=ctx.createRadialGradient(0,0,.23,0,0,1);
+    shade.addColorStop(0,"rgba(34,27,39,.52)");shade.addColorStop(1,"rgba(34,27,39,0)");
+    ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore()
+   }
+   return stampLandmark(ctx,solid.id,cx,cy+radius*.46,radius*1.82)
+  }
   const kind=solid.id==="northwatch_plinth"?"memorial":
    solid.id==="old_crown_tower"?"watchtower":null;
   if(!kind)return false;

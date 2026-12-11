@@ -117,7 +117,7 @@ function gameSession(){
       path.includes("hollowreach_neighborhood_r6.png")?[288,144]:
       path.includes("hollowreach_environment_r15.webp")?[576,144]:
       path.includes("veilward_winter_setpieces.webp")?[592,144]:
-      path.includes("veilward_landmark_setpieces.webp")?[950,212]:
+      path.includes("veilward_landmark_setpieces.webp")?[950,412]:
       path.includes("veilward_route_materials.webp")?[256,256]:
       path.includes("veilward_terrain_materials.webp")?[1536,768]:
       path.includes("veilward_ground_compositions.webp")?[2112,2176]:

@@ -96,9 +96,10 @@ const visitCliff = id => page.evaluate(cliffId => {
 const visitStoneFrontage = (id, node) => page.evaluate(({id, node}) => {
  const world = window.surveyStream;
  const plinth = world.geometry.solids.find(solid => solid.id === id);
- const xs = plinth.polygon.map(point => point[0]), ys = plinth.polygon.map(point => point[1]);
- const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
- const bottom = Math.max(...ys), centerY = (Math.min(...ys) + bottom) / 2;
+ const xs = plinth.polygon?.map(point => point[0]), ys = plinth.polygon?.map(point => point[1]);
+ const centerX = xs ? (Math.min(...xs) + Math.max(...xs)) / 2 : plinth.cx;
+ const bottom = ys ? Math.max(...ys) : plinth.cy + plinth.radius;
+ const centerY = ys ? (Math.min(...ys) + bottom) / 2 : plinth.cy;
  world.jumpToNode(node);
  const point = world.footprint.safePoint(centerX, bottom + 92);
  if (!world.blocked(centerX, centerY) || world.blocked(point.x, point.y))
@@ -258,6 +259,7 @@ try {
  await capture("hollowreach-workshop-frontage", await visitWorkshop());
  await capture("northwatch-memorial-frontage", await visitStoneFrontage("northwatch_plinth", "northwatch_plaza"));
  await capture("old_crown-watchtower-frontage", await visitStoneFrontage("old_crown_tower", "oldroad_tower"));
+ await capture("worldscar-standing-stone", await visitStoneFrontage("worldscar_pillar_w", "worldscar_ring"));
  for (const id of ["northwatch_cliff_face", "worldscar_cliff_face", "ravine_cliff_face", "colpine_cliff_face"])
   await capture(`cliff-${id}`, await visitCliff(id));
  const routeReplays = await replayRoads();
