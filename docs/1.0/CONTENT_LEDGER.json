@@ -1,0 +1,44 @@
+{
+  "schema": "veilward.release-content.v1",
+  "candidateLine": "1.3.36 Phase 9 recovery",
+  "updated": "2026-12-11",
+  "authorities": {
+    "outdoors": "../overworld/world_blueprint.json",
+    "geometry": "../overworld/terrain_geometry.json",
+    "issues": "../overworld/issue_register.json",
+    "legacyGameplay": "../../game.js"
+  },
+  "outdoors": {
+    "regions": {"target": 12, "previewImplemented": 12, "previewCameraSurveyed": 12},
+    "anchors": {"target": 48, "previewImplemented": 48, "previewReachableAtSourceAnchor": 48},
+    "routes": {"target": 65, "previewImplemented": 65, "sourceAudited": 65},
+    "crossings": {"target": 7, "previewImplemented": 7, "sourceAudited": 7},
+    "integratedInNormalCampaign": false
+  },
+  "legacyAdventure": {
+    "scenesReachable": ["village", "wilds", "cave"],
+    "settlements": {"target": 3, "implemented": 1},
+    "interiors": {"target": 8, "functionalTownInteriors": 0, "unusedInteriorSceneKeys": ["forge"]},
+    "dungeons": {"target": 4, "implemented": 1, "ids": ["cave"]},
+    "mainQuests": {"target": 10, "introductoryQuestlines": 2, "ids": ["missing-supplies", "worldscar-attunement"]},
+    "sideQuests": {"target": 12, "qualified": 0},
+    "discoveries": {"target": 24, "qualified": 0},
+    "interactiveCharacters": {
+      "target": 24,
+      "implemented": 6,
+      "ids": ["joren", "mira", "eldric", "guard", "hound", "hermit"]
+    },
+    "enemyFamilies": {"target": 12, "implemented": 3, "ids": ["wolf", "bandit", "wraith"], "spawns": 7},
+    "elites": {"target": 4, "qualified": 0},
+    "bosses": {"target": 3, "qualified": 0},
+    "skills": ["blade", "sorcery", "survival"],
+    "perks": {"target": 18, "implemented": 0},
+    "recipes": {"target": 18, "implemented": 0},
+    "weapons": {"target": 12, "implemented": 2},
+    "armor": {"target": 10, "implemented": 1},
+    "accessories": {"target": 8, "implemented": 0},
+    "consumablesAndResources": {"target": 12, "implemented": 2},
+    "endingImplemented": false
+  },
+  "creatorApproval": {"overworld": "pending", "physicalIPhone": "pending"}
+}

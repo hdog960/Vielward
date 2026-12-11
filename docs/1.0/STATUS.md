@@ -1,0 +1,48 @@
+# Veilward road to 1.0
+
+The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, starting from [main e9fb2f0](https://github.com/hdog960/Vielward/commit/e9fb2f03c6f34c4202e555e7ed0346f84113dd20). The live Pages source is the root of `main`. Pages publication is limited to the original main build.
+
+**Technical progress verified locally** · 5% of the weighted 1.0 roadmap. Phase 0 is qualified locally. Phase 1 has evidence and working art changes, with its exit still pending.
+
+| Road to 1.0 phase | Weight | Evidence status |
+|---|---:|---|
+| 0. Recovery and technical baseline | 5% | Locally qualified. GitHub runner verification is queued. |
+| 1. Overworld art recovery | 18% | Twelve-region survey and winter/woodland renderer recovery underway. Visual checkpoint remains open. |
+| 2. Unified world, controls and perspective | 12% | Locked by creator art checkpoint |
+| 3. Settlements, traversal and interiors | 12% | Locked by creator art checkpoint |
+| 4. Combat, bestiary and ecology | 13% | Locked by creator art checkpoint |
+| 5. Progression, equipment and economy | 10% | Locked by creator art checkpoint |
+| 6. Campaign, quests and exploration | 15% | Locked by creator art checkpoint |
+| 7. Presentation and accessibility | 5% | Locked by creator art checkpoint |
+| 8. Persistence, performance and release candidate | 5% | Locked by creator art checkpoint |
+| 9. Final debugging and qualification | 5% | Locked by creator art checkpoint |
+
+The creator’s last recorded overworld art acceptance is 0%. The original Phase 9 remains active and Phase 10 remains locked. The creator separately approved the topology and existing Wanderer and Warden work. Physical iPhone remains pending.
+
+## Runtime ownership
+
+```mermaid
+flowchart LR
+  HTML[index.html] --> Game[game.js]
+  Game --> Adventure[Legacy adventure]
+  Adventure --> Nav[navigation.js]
+  Adventure --> Combat[combat.js]
+  Adventure --> Quest[quest.js]
+  Adventure --> Art[visual.js and scene art]
+  Adventure --> Save[Local save]
+  Game --> Preview[World review menu]
+  Preview --> Stream[world_stream.js]
+  Stream --> Blueprint[World blueprint and footprints]
+  Stream --> Geometry[world_geometry.js]
+  Geometry --> Routes[world_routes.js]
+  Stream --> Terrain[terrain_art.js]
+  Terrain --> Layers[Raster assets and illustration]
+  Stream --> Atlas[world_review.js]
+  Worker[sw.js] --> HTML
+```
+
+The normal adventure starts in the scene-based version of Hollowreach. Its collision, enemies, quest state and local save run through `game.js`, `navigation.js`, `combat.js` and `quest.js`. `forge` has artwork and navigation data, but the current startup logic redirects saved forge positions to the village and the shipped object list has no forge entrance. The optional streamed overworld uses the established world blueprint, terrain geometry and footprint. Its UI exposes terrain travel, the atlas and landmark inspection. It uses a disposable preview player and leaves the saved adventure state intact.
+
+The old README opens at R46. The [legacy roadmap](../../OVERWORLD_REBUILD_ROADMAP.md) records R82 and the original 22-phase obligations. The creator's attached development directive authorizes a continuous development branch workflow through later phases once the visual checkpoint is approved. The older direction to push to main yields to the directive to keep main and Pages stable during development. The design, save key and creator gate remain governed by the [design lock](../overworld/WORLD_DESIGN_LOCK.md), [migration contract](../overworld/COORDINATES_AND_MIGRATION.md) and [protected assets](../overworld/protected_assets.json).
+
+[Acceptance and issues](ACCEPTANCE.md) · [Content ledger](CONTENT_LEDGER.json) · [Handoff](HANDOFF.md)

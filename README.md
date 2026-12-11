@@ -1,3 +1,7 @@
+## Road to 1.0 development checkpoint
+
+The development branch tracks the regression recovery, overworld art review, evidence and creator checkpoint in the [current status](docs/1.0/STATUS.md) and [handoff](docs/1.0/HANDOFF.md).
+
 ## Phase 9 R46 — source-cleared Greenwood Falls overlook ground transition (2026-11-11)
 
 Replaced the last thin geometric arc behind the real Falls stairs with four asymmetrical, transparent woodland/stone pigment pockets at the two original R45 overlook banks. The pockets fade to zero, remain below the original R18 rock and fern crops, and require nine-point clearance against the real Greenwood Falls biome, water, roads and obstacles; no false platform, path or collision was introduced. Source commit `1ba08568bde783489d05c5742fbc379bb36bba01`; focused source/traversability regression `tests/greenwood_overlook_ground_r46.test.js` commit `c3eb00d1f6e970dffd5a193188b7988cf7bdc66d`. JS syntax parsed; R45 final-head regression and Pages were verified green before this change. R46 final-head CI/Pages and actual screenshot appearance must be checked; physical iPhone QA remains outstanding. **Phase 9 ACTIVE, creator acceptance 0%, Phase 10 LOCKED.** Next: inspect R45/R46 browser QA images at playable zoom; correct any disconnected wash or art repetition, then build a cohesive larger forest/river composition rather than isolated decorations.
