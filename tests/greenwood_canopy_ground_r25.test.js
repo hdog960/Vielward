@@ -36,12 +36,12 @@ for(const [name,plate] of Object.entries(plates)){
    name+" source repeats without a violent plate boundary");
  }
 }
-const drawn=[];
-function groundContext(){
+const drawn=[],composed=[];
+function groundContext(calls=drawn){
  return{save(){},restore(){},fillRect(){},clearRect(){},
  beginPath(){},moveTo(){},lineTo(){},closePath(){},arc(){},
  fill(){},stroke(){},translate(){},scale(){},rotate(){},
- drawImage(...args){drawn.push(args)},createRadialGradient(){return{addColorStop(){}}},
+ drawImage(...args){calls.push(args)},createRadialGradient(){return{addColorStop(){}}},
  createLinearGradient(){return{addColorStop(){}}}}
 }
 class I{
@@ -49,7 +49,7 @@ class I{
  set src(s){assert.ok(s.includes("greenwood_"));this.onload?.()}
 }
 const env={console,Math,Image:I,document:{createElement:()=>({
- width:0,height:0,getContext:groundContext})}};
+ width:0,height:0,getContext:()=>groundContext(composed)})}};
 env.window=env;
 vm.runInNewContext(read("world_greenwood_art.js"),env,{filename:"world_greenwood_art.js"});
 (async()=>{
@@ -68,6 +68,7 @@ vm.runInNewContext(read("world_greenwood_art.js"),env,{filename:"world_greenwood
  assert.equal(art.paintCanopyLinks(groundContext(),bounds,roots),1,
   "one foliage connection only between existing rooted trees");
  assert.equal(drawn.length,3,"source-rooted connection paints three proportionate foliage lobes");
+ assert.ok(composed.some(args=>args[3]===256&&args[4]===78),"source crown crop composes independently of the live draws");
  assert.equal(drawn[0].length,9);
  assert.ok(drawn.every(args=>args[4]<128),"only cropped crown painting; never a second trunk");
  assert.equal(drawn[0][1],0,"oak-connected lobe comes from the original oak artwork");
