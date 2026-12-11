@@ -48,6 +48,12 @@ const deckTypes={
  "raised stepped stones":{bed:"#9fa49d",dark:"#4e6665",trim:"#d1d0bd",rail:null,joint:"#62756f",spacing:54,kind:"ford"},
  stone:{bed:"#a1a9a0",dark:"#58625d",trim:"#c2cec4",rail:null,joint:"#748178",spacing:54,kind:"causeway"}
 };
+const crownAscent={grit:"rgba(103,81,53,.25)",face:"rgba(71,57,41,.62)",rim:"rgba(190,165,115,.43)",
+ slabs:["#91846b","#89775c","#a29274","#9a8c71"]};
+const scarAscent={grit:"rgba(100,90,117,.27)",face:"rgba(57,48,69,.64)",rim:"rgba(184,169,190,.40)",
+ slabs:["#858194","#706a81","#918899","#7a738b"]};
+const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownAscent],["oldroad_tower--oldroad_e",crownAscent],
+ ["worldscar_stairs--worldscar_ring",scarAscent],["worldscar_ring--worldscar_return",scarAscent]]);
 function hash(x,y,k=0){let n=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(k|0,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
 function line(ctx,points){ctx.beginPath();for(let i=0;i<points.length;i++)i?ctx.lineTo(points[i][0],points[i][1]):ctx.moveTo(points[i][0],points[i][1])}
 function segment(ctx,a,b,color,width){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
@@ -302,6 +308,39 @@ function create(model,geometry,options={}){
   ctx.restore();
   return true
  }
+ function paintErodedAscent(ctx,e,bounds,stone){
+  const routeSeed=roadSeed(e.id),uphill=e.toHeight>=e.fromHeight?1:-1;
+  const radius=e.halfWidth;
+  ctx.save();
+  // Open joints and low landings show the painted hillside through the walk.
+  strokePath(ctx,e.path,stone.grit,radius*.77);
+  for(const [a,b,prior,length] of e.parts){
+   if(length<1||!closeTo(bounds,a,b,170))continue;
+   const riseX=(b[0]-a[0])/length,riseY=(b[1]-a[1])/length;
+   const count=Math.max(1,Math.round(length/64)),pitch=length/count;
+   for(let i=0;i<count;i++){
+    const position=(i+.5)*pitch,distance=prior+position;
+    const wear=hash(Math.floor(distance/19),routeSeed,73);
+    const drift=roadNoise(distance,303,routeSeed,81)-.5;
+    const left=radius*(.41+.20*wear+drift*.28),right=radius*(.41+.16*wear-drift*.31);
+    const x=a[0]+riseX*position-riseY*radius*drift*.42;
+    const y=a[1]+riseY*position+riseX*radius*drift*.42;
+    if(!closeTo(bounds,[x,y],[x,y],radius+78))continue;
+    const flight=roadNoise(distance,390,routeSeed,17);
+    const landing=flight<.35||position<pitch||position>length-pitch;
+    const depth=pitch*(landing?.39:.29+.11*wear),skew=(wear-.5)*depth*.7;
+    const point=(across,along)=>[x-riseY*across+riseX*along*uphill,y+riseX*across+riseY*along*uphill];
+    const top=[point(-left*.91,-depth+skew),point(right,-depth-skew),point(right*.90,depth*.37),
+     point(right*.52,depth+skew),point(-left*.83,depth),point(-left,depth*.02)];
+    if(!landing)segment(ctx,top[0],top[1],stone.face,6+wear*6);
+    ctx.globalAlpha=landing?.47:.85;
+    line(ctx,top);ctx.closePath();ctx.fillStyle=stone.slabs[Math.floor(wear*stone.slabs.length)];ctx.fill();
+    segment(ctx,top[3],top[4],stone.rim,3+wear*2);
+    ctx.globalAlpha=1;
+   }
+  }
+  ctx.restore()
+ }
  // Phase 9 R29: painted woodland travel tread, following the REAL road
  // centerlines with a few-unit natural wear (never a new shortcut).
  // Earlier bright straight ribbons consumed the Hearth camera; this
@@ -424,6 +463,8 @@ function create(model,geometry,options={}){
   if(raster?.paintedRoad(ctx,e,bounds))return;
   const stair=e.kind==="stairs"||e.slope==="stairs",
    steep=e.kind==="switchback"||e.slope==="switchback";
+  const localStone=erodedAscents.get(e.id);
+  if(localStone){paintErodedAscent(ctx,e,bounds,localStone);return}
   if((stair||steep)&&stoneAscent(ctx,e,bounds,steep&&!stair))return;
   if(woodlandEdge(e)){paintWoodlandTrail(ctx,e,bounds);return}
   if(e.id==="falls_e--falls_overlook"){
