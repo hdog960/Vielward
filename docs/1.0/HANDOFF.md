@@ -17,7 +17,11 @@
 | Continuous cliff projection | [R93 61d05b6](https://github.com/hdog960/Vielward/commit/61d05b6f032b0c857bd6aff5b82c9cfb9a6d5a87) |
 | Rejected review runtime | [R94 f04e122](https://github.com/hdog960/Vielward/commit/f04e122ebe055ee689f77a3b549e9f1cd9e278e1) |
 | Road and ground artwork | [R96 1488d2a](https://github.com/hdog960/Vielward/commit/1488d2a96881dc2d28f20d0dddfeeb9e214b83e8) |
-| Current development runtime | [R98 66f661c](https://github.com/hdog960/Vielward/commit/66f661cf71aaef033506955cadc800e8a606e28e) |
+| Offline shell update | [R98 66f661c](https://github.com/hdog960/Vielward/commit/66f661cf71aaef033506955cadc800e8a606e28e) |
+| Falls, forecourt and bridge work | [R99](https://github.com/hdog960/Vielward/commit/9a13ec8), [R100](https://github.com/hdog960/Vielward/commit/136de59), [R101](https://github.com/hdog960/Vielward/commit/4290daa), [R102](https://github.com/hdog960/Vielward/commit/87ac0d8) |
+| Ecology, terraces and settlements | [R103](https://github.com/hdog960/Vielward/commit/1a4c16e), [R104](https://github.com/hdog960/Vielward/commit/6f2464d), [R105](https://github.com/hdog960/Vielward/commit/2f2e30e) |
+| Landing and island compositions | [R106 6f4f1c6](https://github.com/hdog960/Vielward/commit/6f4f1c6d2d68d6e562a3d17b1be502a79466d56d) |
+| Current development runtime | [R107 3a00353](https://github.com/hdog960/Vielward/commit/3a0035383f01d6a95ebbe0a552a950eff631a31e) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -39,19 +43,21 @@ The R94 workflow links below follow the exact review runtime. The regression sui
 
 [Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48871361572) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48871361541) · [Hosted review artifact](https://github.com/hdog960/Vielward/actions/runs/48871361541/artifacts/16568488010)
 
-## R98 development comparison
+## R107 development comparison
 
-R96 is the response to the R94 rejection. It changes ordinary trail and road wear along the existing physical routes and replaces the short terrain repeat throughout the overworld. R98 carries the R96 artwork. The capture gallery pairs R94 and R98 from matching camera positions. The recreated ground at Hollowreach and Greenwood Hearth uses individually painted scenes. The comparison uses the original physical routes and normal campaign coordinates.
+The capture gallery compares R94 before the creator feedback, R98’s initial response and R107 from the same source anchors and camera. R107 carries twelve individually painted ground panels, new vegetation where existing roots call for it, and wet-span decks with separate dry approaches. High-contrast terrace stamps and the earlier angular overlays at Greenwood Falls have been removed where the new art layers take over. Camera visits at Northwatch and Old Crown show the original monument foundation and the open ground directly in front of it.
 
-The local Chromium 160 survey and scene-specific visual suite passed on R98. The survey recorded 45 views and completed all 65 source routes in both directions.
+The R98 installed update addressed an obsolete launch page cache and tied offline resource lookup to the active service worker. The current update smoke uses the original R98 installation, upgrades to R107, injects an older launch entry and reloads the existing save offline. The current exact-run verification is recorded below.
 
-Updating an installed copy exposed two stale-cache paths. R98 revalidates the unversioned launch page during installation and uses the active build’s installed shell and asset cache on offline requests. The upgrade test replaced R94 with R98, inserted an obsolete launch cache entry and restored the existing save offline with both new ground art sources loaded.
+R107 passed local Node 22.24.0 syntax and regression, the scene-specific Chromium visual suite, the offline PWA update smoke, and the Chromium 160.0.8195.19 overworld survey. The survey recorded 54 captures, replayed 65 roads in both directions, and found 48 passable source anchors. The seven over-water crossing frames place the character on the deck above the original water footprint. The seven protected art blobs match their manifest and the source world blueprint, terrain geometry and footprint match main. The gallery includes a landscape recording of the last stretch from the Thawline approach into Greenwood in the actual runtime.
 
-[Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48885207639) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48885207684)
+Extended WebKit testing on R106 exposed a tap that opened the atlas and then selected the card under the same touch. R107 opens the atlas after the tap completes. Its browser survey asserts that the panel is still visible after the touch and that the next tap reaches the chosen region. Desktop WebKit 27.2 ran the 54-view survey and independently exercised the map button at 844 × 390. The WebKit run recorded two background service worker update requests interrupted by the intentional offline reload. The active worker served the cached app throughout. The gallery includes two WebKit frames and the survey data. Physical iPhone Home Screen and performance checks are pending.
+
+Both GitHub Actions workflows passed on the exact R107 runtime. The browser workflow uploaded the 54-view survey and scene-specific captures. [Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48890897994) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48890898057) · [Hosted review artifact](https://github.com/hdog960/Vielward/actions/runs/48890898057/artifacts/16578625593)
 
 ## Play the overworld review
 
-From the game, choose **Enter Hollowreach**, then choose **Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs and the four painted cliff faces.
+From the game, choose **Enter Hollowreach**, then choose **Explore the Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs, four painted cliff faces and a recorded landscape walk into Greenwood.
 
 The Cloud environment serves the private game and gallery for the current session. The source-controlled runtime and hosted workflows provide a way to reproduce them after that environment ends. [Playable review](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Capture gallery](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/)
 

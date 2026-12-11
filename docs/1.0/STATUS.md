@@ -7,7 +7,7 @@ The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, st
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
 | 0. Recovery and technical baseline | 5% | Baseline repair qualified locally and in GitHub Actions. |
-| 1. Overworld art recovery | 18% | The creator rejected R94’s appearance on 2026-12-11, citing repeated textures and overly straight roads. The Phase 1 art pass resumed. |
+| 1. Overworld art recovery | 18% | The creator rejected R94’s appearance on 2026-12-11, citing repeated textures and overly straight roads. R107 carries the new scene compositions, rooted ecology and physical bridge treatments into the review. Local and hosted checks passed. Creator approval of R107 is pending. |
 | 2. Unified world, controls and perspective | 12% | Locked by creator art checkpoint |
 | 3. Settlements, traversal and interiors | 12% | Locked by creator art checkpoint |
 | 4. Combat, bestiary and ecology | 13% | Locked by creator art checkpoint |
