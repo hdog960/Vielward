@@ -590,6 +590,7 @@ function makeFallsBankStudies(){
 const WOODLAND_SCENERY="./assets/veilward_greenwood_setpieces.webp?v=1";
 const WOODLAND_CELLS={oak:[0,0,184,192],pine:[184,0,118,192],
  shale:[302,0,184,82],roots:[486,0,175,82]};
+const WOODLAND_FEET={oak:[.50,187/192],pine:[56/118,188/192]};
 let woodlandScenery=null,woodlandSceneryLoad=null;
 function loadWoodlandScenery(){
  if(!woodlandSceneryLoad)woodlandSceneryLoad=new Promise(resolve=>{
@@ -605,9 +606,10 @@ function loadWoodlandScenery(){
 }
 function drawWoodlandScenery(ctx,kind,x,y,width,height,flip=false){
  if(!woodlandScenery)return false;
+ const [footX,footY]=WOODLAND_FEET[kind]||[.5,1];
  ctx.save();ctx.imageSmoothingEnabled=false;
  ctx.translate(Math.round(x),Math.round(y));ctx.scale(flip?-1:1,1);
- ctx.drawImage(woodlandScenery,...WOODLAND_CELLS[kind],-width*.5,-height,width,height);
+ ctx.drawImage(woodlandScenery,...WOODLAND_CELLS[kind],-width*footX,-height*footY,width,height);
  ctx.restore();return true
 }
 const PAINTED_SIZE=128,PAINTED_FILES=[

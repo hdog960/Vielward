@@ -59,7 +59,7 @@ function create(model,geometry,options={}){
  if(!geometry||geometry.roads.length!==65||geometry.roads.filter(e=>e.crossing).length!==7)
   throw Error("Phase 8 requires the existing full physical 65-road / 7-crossing map");
  const roads=geometry.roads,climate=options.climate||null,raster=options.raster||null;
- const hollowreach=options.hollowreach;
+ const hollowreach=options.hollowreach,woodland=options.woodland;
  const nodes=Object.fromEntries(model.nodes.map(n=>[n.id,n]));
  const degree=new Map(model.nodes.map(n=>[n.id,0]));
  for(const e of roads){degree.set(e.from,degree.get(e.from)+1);degree.set(e.to,degree.get(e.to)+1)}
@@ -155,6 +155,7 @@ function create(model,geometry,options={}){
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
   const packed=hollowreach?.treatsRoad(road);
+  const forest=woodland?.treatsTrail(road);
   const courtEntry=options.composedCourt&&paintedCourts.get(road.from);
   const courtExit=options.composedCourt&&paintedCourts.get(road.to);
   for(const [a,b,prior,len] of road.parts){
@@ -166,9 +167,9 @@ function create(model,geometry,options={}){
     const along=(i/steps)*len,distance=prior+along;
     const atJoin=Math.min(1,along/138,(len-along)/138);
     const lane=hollowreach?.laneProfile(road,distance);
-    const drift=(lane?.drift??((roadNoise(distance,packed?570:330,seed,47)*2-1)*.88))+
+    const drift=(lane?.drift??((roadNoise(distance,packed||forest?570:330,seed,47)*2-1)*.88))+
      (roadNoise(distance,packed?185:113,seed,71)*2-1)*.21;
-    const limit=lane ? .88 : packed ? .74 : .66;
+    const limit=lane ? .88 : forest ? .82 : packed ? .74 : .66;
     const offset=radius*limit*Math.max(-1,Math.min(1,drift))*atJoin;
     const x=a[0]+dx*along-dy*offset,y=a[1]+dy*along+dx*offset;
     // The narrow streets run into one walkable plaza surface. Let their
@@ -176,7 +177,7 @@ function create(model,geometry,options={}){
     const entry=courtEntry?clamp((distance-courtEntry[0])/courtEntry[1],0,1):1;
     const exit=courtExit?clamp((road.total-distance-courtExit[0])/courtExit[1],0,1):1;
     const approach=Math.min(entry,exit);
-    const shoulder=radius*(.28+.33*roadNoise(distance,packed?389:251,seed,63))*approach*approach*(3-2*approach);
+    const shoulder=radius*(.28+.33*roadNoise(distance,packed||forest?389:251,seed,63))*approach*approach*(3-2*approach);
     const free=radius-Math.abs(offset)-6;
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
     const right=Math.min(free,shoulder*(.79+.48*roadNoise(distance,172,seed,97)));
@@ -205,7 +206,7 @@ function create(model,geometry,options={}){
  const frostApproaches=hollowreach&&drySpan&&wearStations(makeTread(dryBridge),roadSeed(dryBridge.id)).filter(({x,y})=>
   !geometry.waterFootprintAt(x,y,dryBridge.halfWidth+28));
  function paintTread(ctx,e,bounds){
-  const full=treads.get(e.id),packed=hollowreach?.treatsRoad(e);
+  const full=treads.get(e.id),packed=hollowreach?.treatsRoad(e),forest=woodland?.treatsTrail(e);
   if(!full?.length||!materialTiles||typeof DOMMatrix==="undefined")return false;
   // Keep adjacent samples outside the chunk so the polygon is clipped by
   // the same canvas edge on either side of a streaming seam.
@@ -246,11 +247,11 @@ function create(model,geometry,options={}){
     }
     line(ctx,outline);ctx.closePath();ctx.fillStyle=style;ctx.globalAlpha=alpha;ctx.fill()
    }
-   band(1,shoulder,packed?.09:.125);
-   band(.81,shoulder,packed?.12:.19);
-   band(.69,earth,packed?.16:.31);
-   band(.67,frost,packed?.28:.68);
-   if(!packed)band(.43,"#c0aa8a",.075)
+   band(1,shoulder,packed?.09:forest?.10:.125);
+   band(.81,shoulder,packed||forest?.12:.19);
+   band(.69,earth,packed?.16:forest?.24:.31);
+   band(.67,frost,packed||forest?.28:.68);
+   if(!packed)band(.43,"#c0aa8a",forest?.04:.075)
   }
   ctx.restore();
   if(packed)hollowreach.paintWear(ctx,winterWear.get(e.id),bounds,Math.abs(seed)%17);
@@ -260,6 +261,7 @@ function create(model,geometry,options={}){
   const first=e.path[0],last=e.path[e.path.length-1];
   const sample=climate?.sample((first[0]+last[0])*.5,(first[1]+last[1])*.5);
   const limestone=sample?.snow>=.59&&sample?.arcane<.4;
+  const falls=woodland&&e.id==="falls_e--falls_overlook";
   const stone=materialPattern(ctx,limestone?"limestone":"slate");
   if(!stone)return false;
   const width=e.halfWidth;
@@ -267,6 +269,7 @@ function create(model,geometry,options={}){
   strokePath(ctx,e.path,"rgba(29,39,43,.21)",width*1.48);
   strokePath(ctx,e.path,"rgba(68,80,68,.43)",width*1.33);
   strokePath(ctx,e.path,stone,width*(switchback?1.02:1.14));
+  if(falls)strokePath(ctx,e.path,"rgba(125,129,85,.26)",width*1.08);
   const earth=switchback&&materialPattern(ctx,"earth");
   if(earth){
    ctx.globalAlpha=.25;
@@ -292,7 +295,7 @@ function create(model,geometry,options={}){
     segment(ctx,left,right,"rgba(25,33,39,.69)",depth);
     segment(ctx,[left[0]+dx*inset,left[1]+dy*inset],
      [right[0]+dx*inset,right[1]+dy*inset],
-     limestone?"rgba(232,237,232,.34)":"rgba(174,186,161,.32)",3);
+     limestone?"rgba(232,237,232,.34)":falls?"rgba(210,187,137,.36)":"rgba(174,186,161,.32)",3);
    }
   }
   ctx.restore();
@@ -520,6 +523,7 @@ function create(model,geometry,options={}){
   const span=surface?bridgeSpans.get(e.id):null;
   const deckPath=span?routeSection(e,span.start,span.end):e.path;
   const snowyApproach=span&&e===dryBridge&&frostApproaches;
+  const woodedApproach=span&&woodland?.treatsBridge(e);
   if(span){
    const ramp=materialPattern(ctx,"slate",first,angle*.27,1.42);
    ctx.save();
@@ -527,6 +531,10 @@ function create(model,geometry,options={}){
     strokePath(ctx,e.path,"rgba(105,116,136,.085)",e.halfWidth*1.42);
     hollowreach.paintAbutment(ctx,e,span.start,-1,bounds);
     hollowreach.paintAbutment(ctx,e,span.end,1,bounds);
+   }else if(woodedApproach){
+    strokePath(ctx,e.path,"rgba(92,77,54,.14)",e.halfWidth*1.19);
+    woodland.bridgeApron(ctx,e,span.start,-1,bounds);
+    woodland.bridgeApron(ctx,e,span.end,1,bounds);
    }else{
     strokePath(ctx,e.path,"rgba(36,43,48,.20)",e.halfWidth*1.87);
     ctx.globalAlpha=.65;
@@ -536,9 +544,12 @@ function create(model,geometry,options={}){
    if(snowyApproach)hollowreach.paintWear(ctx,frostApproaches,bounds,7)
   }
   const cap=span?"butt":"round";
-  strokePath(ctx,deckPath,"rgba(23,35,47,.65)",e.halfWidth*1.78+19,cap);
-  strokePath(ctx,deckPath,style.dark,e.halfWidth*1.73+7,cap);
-  strokePath(ctx,deckPath,surface||style.bed,e.halfWidth*(surface?1.66:1.53),cap);
+  if(woodedApproach)woodland.bridgeDeck(ctx,e,span,bounds);
+  else{
+   strokePath(ctx,deckPath,"rgba(23,35,47,.65)",e.halfWidth*1.78+19,cap);
+   strokePath(ctx,deckPath,style.dark,e.halfWidth*1.73+7,cap);
+   strokePath(ctx,deckPath,surface||style.bed,e.halfWidth*(surface?1.66:1.53),cap);
+  }
   const full=e.total;
   for(const [a,b,prior,len] of e.parts){
    if(!len||!closeTo(bounds,a,b,170))continue;
@@ -588,7 +599,7 @@ function create(model,geometry,options={}){
      const left=[x-nx*width*.50,y-ny*width*.50],right=[x+nx*width*.56,y+ny*width*.56];
      segment(ctx,left,right,"rgba(169,183,161,.38)",5)
     }
-    if(style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
+    if(!woodedApproach&&style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
        Math.floor((prior+k)/style.spacing)%3===0){
      for(const side of [-1,1]){
       const px=x+nx*side*e.halfWidth*.87,py=y+ny*side*e.halfWidth*.87;
@@ -611,6 +622,11 @@ function create(model,geometry,options={}){
       if(snowyApproach){hollowreach.paintCoping(ctx,e,from,to,offset,bounds);continue}
       const coping=routeSection(e,from,to,offset);
       if(coping.length<2)continue;
+      if(woodedApproach){
+       strokePath(ctx,coping,"rgba(59,64,39,.30)",11);
+       strokePath(ctx,coping,"rgba(118,130,78,.36)",5);
+       continue
+      }
       strokePath(ctx,coping,"rgba(35,43,47,.53)",17);
       strokePath(ctx,coping,"#7b817f",8);
       strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
@@ -621,19 +637,19 @@ function create(model,geometry,options={}){
      // Layered parapet matches the same collision-center rail in edgeGuard.
      const drop=rail.map(p=>[p[0]+4,p[1]+12]);
      strokePath(ctx,drop,"rgba(30,38,46,.56)",18);
-     strokePath(ctx,rail,style.dark,15);
-     strokePath(ctx,rail,style.rail,7);
-     strokePath(ctx,rail,style.trim,2.5)
+     strokePath(ctx,rail,woodedApproach?"#514d3f":style.dark,15);
+     strokePath(ctx,rail,woodedApproach?"#868169":style.rail,7);
+     strokePath(ctx,rail,woodedApproach?"#a5a083":style.trim,2.5)
     }
    }
   }
   const a=e.parts[0],z=e.parts[e.parts.length-1];
-  if(a&&z&&!snowyApproach){
+  if(a&&z&&!snowyApproach&&!woodedApproach){
    const d0=(a[3]||1),dz=(z[3]||1);
    landing(ctx,e.path[0],[(a[1][0]-a[0][0])/d0,(a[1][1]-a[0][1])/d0],style,e.halfWidth);
    landing(ctx,e.path[e.path.length-1],[(z[1][0]-z[0][0])/dz,(z[1][1]-z[0][1])/dz],style,e.halfWidth)
   }
-  if(span&&deckPath.length>1){
+  if(span&&deckPath.length>1&&!woodedApproach){
    for(const [end,neighbor] of [[deckPath[0],deckPath[1]],[deckPath.at(-1),deckPath.at(-2)]]){
     const dx=neighbor[0]-end[0],dy=neighbor[1]-end[1],length=Math.hypot(dx,dy)||1;
     landing(ctx,end,[dx/length,dy/length],style,e.halfWidth)

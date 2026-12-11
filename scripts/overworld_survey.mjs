@@ -227,6 +227,9 @@ try {
  assert.equal(winter.hollowreachLandscape, true, "The Hollowreach journey must load offline and use the source bridge");
  assert.ok(winter.hollowreachVergeCount >= 8, "The east lane and banks must have distinct dry-ground verges");
  assert.ok(winter.hollowreachShoreCount >= 3, "The weathered shelves must meet the original river banks");
+ assert.equal(winter.woodlandJourney, true, "The woodland journey must decode offline and resolve the source Falls bridge");
+ assert.ok(winter.woodlandVerges >= 10, "The woodland verges must sit on scenery ground outside the walking lines");
+ assert.ok(winter.woodlandShelves >= 2, "The Falls shelves must tie into their dry banks");
  assert.equal(await page.evaluate(() => window.surveyStream.illustration.stats().composedLookout), true, "The painted lookout must replace the legacy patch layers");
  assert.equal(await page.evaluate(() => window.surveyStream.art.diagnostics().sourceFallsRapids), true, "The artwork must decode offline and sit inside the source water channel");
  assert.equal(await page.evaluate(() => window.surveyStream.raster.stats().composedCourt), true, "The painted forecourt must replace the rows of repeated flagstones");
@@ -268,6 +271,13 @@ try {
   ["winter-east-lane", "village--bridge_w", .45],
   ["winter-east-ridge", "village--bridge_w", .77],
   ["winter-frostbridge-approach", "frostbridge_main", .26]
+ ]) await capture(name, await routeVisit(id, 2, false, position));
+ for (const [name,id,position] of [
+  ["woodland-thawline-exit", "thaw_upper--greenwood_gate", .20],
+  ["woodland-gate-approach", "thaw_upper--greenwood_gate", .82],
+  ["woodland-hearth-trail", "greenwood_gate--greenwood_hearth", .59],
+  ["woodland-south-grove", "greenwood_south--greenwood_hearth", .51],
+  ["woodland-overlook-trail", "falls_overlook--greenwood_south", .22]
  ]) await capture(name, await routeVisit(id, 2, false, position));
  for (const id of ["falls_e--falls_overlook", "northwatch_stairs--northwatch_plaza", "worldscar_stairs--worldscar_ring"])
   await capture(`stair-${id}`, await routeVisit(id, 2));

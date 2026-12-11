@@ -63,7 +63,7 @@ function loadCliffScenery(){
  return cliffLoad
 }
 const WATER_MATERIAL="./assets/veilward_water_materials.webp?v=1";
-const FALLS_RAPIDS="./assets/veilward_falls_rapids.webp?v=1";
+const FALLS_RAPIDS="./assets/veilward_falls_rapids.webp?v=2";
 const RAPIDS_WIDTH=216,RAPIDS_HEIGHT=320;
 let rapids=null,rapidsLoad=null;
 function loadFallsRapids(){
@@ -273,6 +273,7 @@ function create(model,geometry,options={}){
  const illustration=options.illustration||null;
  const raster=options.raster||null;
  const hollowreach=options.hollowreach||null;
+ const woodland=options.woodland||null;
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
  const groundCompositions=[
@@ -542,12 +543,12 @@ function create(model,geometry,options={}){
   const {a,b}=segment,spanLength=Math.hypot(b[0]-a[0],b[1]-a[1]);
   if(!spanLength)return null;
   const dx=(b[0]-a[0])/spanLength,dy=(b[1]-a[1])/spanLength;
-  const width=frostbridge.halfWidth*1.88,height=498;
-  for(const shift of [405,-405,520]){
+  const width=frostbridge.halfWidth*1.84,height=496;
+  for(const shift of [304,360,405,-390,520]){
    const along=spanLength*segment.t+shift;
    if(along-height*.5<0||along+height*.5>spanLength)continue;
    const px=a[0]+dx*along,py=a[1]+dy*along;
-   if(geometry.nearRoad(px,py,e=>e.crossing===bridge.crossing,186))continue;
+   if(geometry.nearRoad(px,py,e=>e.crossing===bridge.crossing,96))continue;
    // A rotated rectangle inside this straight source-water section keeps
    // the translucent foam even at the corners within the wet corridor.
    return {x:px,y:py,width,height,angle:Math.atan2(dy,dx)-Math.PI*.5}
@@ -956,6 +957,7 @@ function create(model,geometry,options={}){
   if(!sceneGround)return;
   for(const {cell,left,top,width,height} of groundCompositions){
    if(hollowreach&&(cell===0||cell===3||cell===9))continue;
+   if(woodland&&(cell===1||cell===2))continue;
    if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
    // One painted arrangement per place. Its irregular alpha margin
    // blends into local ground and both chunks sample the same coordinates.
@@ -979,7 +981,8 @@ function create(model,geometry,options={}){
   for(const s of surfaces){
    // The dedicated paintings replace the old hard polygon stamp on these
    // terraces. Elevation, collision and the stair art still use the source.
-   if(sceneGround&&PAINTED_TERRACES.has(s.id)||hollowreach&&s.id==="hollowreach_square")continue;
+   if(sceneGround&&PAINTED_TERRACES.has(s.id)||hollowreach&&s.id==="hollowreach_square"||
+      woodland&&s.id==="falls_overlook_terrace")continue;
    if(!inBounds(s.polygon,bounds))continue;
    ctx.save();polygon(ctx,s.polygon);ctx.clip();
    const cells=boundsCells([
@@ -1255,6 +1258,7 @@ function create(model,geometry,options={}){
   drawSurfaces(ctx,bounds);
   drawSceneGround(ctx,bounds);
   hollowreach?.paintGround(ctx,bounds);
+  woodland?.paintGround(ctx,bounds);
   // R35d: exact-world continuous native river beneath physical paths.
   paintFallsWaterChannel(ctx,bounds);
   paintFallsRapids(ctx,bounds);
@@ -1266,6 +1270,7 @@ function create(model,geometry,options={}){
   paintFallsShorelineTransition(ctx,bounds);
   paintShoreArtwork(ctx,bounds);
   hollowreach?.paintVerges(ctx,bounds);
+  woodland?.paintVerges(ctx,bounds);
   if(raster)raster.drawVillageGround(ctx,bounds,setpieces?.objects||[]);
   if(routeArt)routeArt.draw(ctx,bounds);else drawRoads(ctx,bounds);
   // Actual boots have walked the original snowy roads; never stamp false paths.
@@ -1309,6 +1314,7 @@ function create(model,geometry,options={}){
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
   hollowreachShoreCount:hollowreach?.shoreCount||0,
+  woodlandJourney:!!woodland,woodlandVerges:woodland?.vergeCount||0,woodlandShelves:woodland?.shelfCount||0,
   fallsShoreCollisionUntouchedR40:true,landmass:footprint?.stats()??null,climateEnabled:!!climate,routeNetworkEnabled:!!routeArt,illustrationEnabled:!!illustration,setpiecesEnabled:!!setpieces,rasterPilot:!!raster,usesAuthoritativeSolids:true}}
  return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintForeground,
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
