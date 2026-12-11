@@ -93,6 +93,21 @@ const visitCliff = id => page.evaluate(cliffId => {
  return {cliff: cliffId, ...point};
 }, id);
 
+const visitMemorial = () => page.evaluate(() => {
+ const world = window.surveyStream;
+ const plinth = world.geometry.solids.find(solid => solid.id === "northwatch_plinth");
+ const xs = plinth.polygon.map(point => point[0]), ys = plinth.polygon.map(point => point[1]);
+ const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+ const bottom = Math.max(...ys), centerY = (Math.min(...ys) + bottom) / 2;
+ world.jumpToNode("northwatch_plaza");
+ const point = world.footprint.safePoint(centerX, bottom + 220);
+ if (!world.blocked(centerX, centerY) || world.blocked(point.x, point.y))
+  throw Error("The memorial frontage must preserve the original plinth and passable approach");
+ Object.assign(world.player, {...point, moving: false});
+ world.warm(point.x, point.y, 2400, 1500);
+ return {node: "northwatch_plaza", ...point};
+});
+
 // Replay source centerlines through the production mover at a fixed
 // frame interval. The disposable review player has no campaign save.
 async function replayRoads() {
@@ -231,6 +246,7 @@ try {
   for (const node of nodes) await capture(`${region}-${node}`, await jump(node));
  }
  await capture("hollowreach-workshop-frontage", await visitWorkshop());
+ await capture("northwatch-memorial-frontage", await visitMemorial());
  for (const id of ["northwatch_cliff_face", "worldscar_cliff_face", "ravine_cliff_face", "colpine_cliff_face"])
   await capture(`cliff-${id}`, await visitCliff(id));
  const routeReplays = await replayRoads();

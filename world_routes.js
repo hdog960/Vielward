@@ -150,10 +150,11 @@ function create(model,geometry,options={}){
   const a=hash(index,seed,salt),b=hash(index+1,seed,salt);
   return a+(b-a)*t*t*(3-2*t)
  }
+ const paintedCourts=new Map([["village",[155,215]],["northwatch_plaza",[195,265]],["worldscar_ring",[120,230]]]);
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
-  const courtEntry=options.composedCourt&&road.from==="village";
-  const courtExit=options.composedCourt&&road.to==="village";
+  const courtEntry=options.composedCourt&&paintedCourts.get(road.from);
+  const courtExit=options.composedCourt&&paintedCourts.get(road.to);
   for(const [a,b,prior,len] of road.parts){
    if(!len)continue;
    const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len;
@@ -168,8 +169,9 @@ function create(model,geometry,options={}){
     const x=a[0]+dx*along-dy*offset,y=a[1]+dy*along+dx*offset;
     // The narrow streets run into one walkable plaza surface. Let their
     // worn treads dissolve into the broad paving as they reach its center.
-    const courtDistance=courtEntry?distance:courtExit?road.total-distance:Infinity;
-    const approach=clamp((courtDistance-155)/215,0,1);
+    const entry=courtEntry?clamp((distance-courtEntry[0])/courtEntry[1],0,1):1;
+    const exit=courtExit?clamp((road.total-distance-courtExit[0])/courtExit[1],0,1):1;
+    const approach=Math.min(entry,exit);
     const shoulder=radius*(.28+.33*roadNoise(distance,251,seed,63))*approach*approach*(3-2*approach);
     const free=radius-Math.abs(offset)-6;
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
@@ -211,7 +213,7 @@ function create(model,geometry,options={}){
    const t=i/samplesAlong,x=first[0]+(last[0]-first[0])*t,y=first[1]+(last[1]-first[1])*t;
    const snow=clamp(((climate?.sample(x,y)?.snow??0)-.30)/.47,0,1);
    const winter=snow*snow*(3-2*snow);
-   frost.addColorStop(t,"rgba(161,184,206,"+(winter*.58)+")");
+   frost.addColorStop(t,"rgba(161,184,206,"+(winter*.41)+")");
    const rim=[98+17*winter,83+34*winter,64+68*winter].map(Math.round);
    shoulder.addColorStop(t,"rgba("+rim.join(",")+","+(1-winter*.48)+")")
   }
@@ -226,10 +228,10 @@ function create(model,geometry,options={}){
     }
     line(ctx,outline);ctx.closePath();ctx.fillStyle=style;ctx.globalAlpha=alpha;ctx.fill()
    }
-   band(1,shoulder,.16);
-   band(.81,shoulder,.23);
-   band(.69,earth,.49);
-   band(.67,frost,.82);
+   band(1,shoulder,.125);
+   band(.81,shoulder,.19);
+   band(.69,earth,.36);
+   band(.67,frost,.68);
    band(.43,"#c0aa8a",.075)
   }
   ctx.restore();

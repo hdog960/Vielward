@@ -28,14 +28,14 @@ const PALETTES={
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=2";
-const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=3";
-const SCENE_WIDTH=704,SCENE_HEIGHT=544;
+const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=4";
+const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=2;
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
  if(!sceneGroundLoad)sceneGroundLoad=new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth===SCENE_WIDTH*4&&image.naturalHeight===SCENE_HEIGHT)sceneGround=image;
+   if(image.naturalWidth===SCENE_WIDTH*SCENE_COLUMNS&&image.naturalHeight===SCENE_HEIGHT*SCENE_ROWS)sceneGround=image;
    resolve(!!sceneGround)
   };
   image.onerror=()=>resolve(false);
@@ -277,7 +277,9 @@ function create(model,geometry,options={}){
   ["village",600,70,4920,3500],
   ["greenwood_hearth",55,70,3330,2870],
   ["falls_overlook",36,-84,2250,1760],
-  ["village",80,24,1510,920]
+  ["village",80,24,1510,920],
+  ["northwatch_plaza",-315,-290,1990,1670],
+  ["worldscar_ring",76,90,1460,1200]
  ].flatMap(([id,dx,dy,width,height],cell)=>{
   const node=model.nodes.find(n=>n.id===id);
   if(!node)return [];
@@ -949,7 +951,8 @@ function create(model,geometry,options={}){
    // One painted arrangement per place. Its irregular alpha margin
    // blends into local ground and both chunks sample the same coordinates.
    ctx.save();ctx.globalAlpha=.88;
-   ctx.drawImage(sceneGround,cell*SCENE_WIDTH,0,SCENE_WIDTH,SCENE_HEIGHT,left,top,width,height);
+   const sourceX=(cell%SCENE_COLUMNS)*SCENE_WIDTH,sourceY=Math.floor(cell/SCENE_COLUMNS)*SCENE_HEIGHT;
+   ctx.drawImage(sceneGround,sourceX,sourceY,SCENE_WIDTH,SCENE_HEIGHT,left,top,width,height);
    ctx.restore()
   }
  }

@@ -190,6 +190,7 @@ function create(model,geometry,options={}){
    else if(region==="smugglers")kind="juniper";
    else if(lightSnow(o.x,o.y)>.41)
     kind=o.kind==="pine"?"windpine":"thawBirch";
+   if(kind==="uplandLarch")return stampHabitat(ctx,kind,o.x,o.y,clamp(radius*4.65,148,335),flip);
    const width=kind==="spruce"?radius*2.65:radius*(kind==="juniper"?3.9:3.45);
    return stampHabitat(ctx,kind,o.x,o.y,clamp(width,95,310),flip)
   }
