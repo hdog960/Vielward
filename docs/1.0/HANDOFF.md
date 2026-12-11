@@ -21,7 +21,9 @@
 | Falls, forecourt and bridge work | [R99](https://github.com/hdog960/Vielward/commit/9a13ec8), [R100](https://github.com/hdog960/Vielward/commit/136de59), [R101](https://github.com/hdog960/Vielward/commit/4290daa), [R102](https://github.com/hdog960/Vielward/commit/87ac0d8) |
 | Ecology, terraces and settlements | [R103](https://github.com/hdog960/Vielward/commit/1a4c16e), [R104](https://github.com/hdog960/Vielward/commit/6f2464d), [R105](https://github.com/hdog960/Vielward/commit/2f2e30e) |
 | Landing and island compositions | [R106 6f4f1c6](https://github.com/hdog960/Vielward/commit/6f4f1c6d2d68d6e562a3d17b1be502a79466d56d) |
-| Current development runtime | [R107 3a00353](https://github.com/hdog960/Vielward/commit/3a0035383f01d6a95ebbe0a552a950eff631a31e) |
+| Rejected full overworld review | [R107 3a00353](https://github.com/hdog960/Vielward/commit/3a0035383f01d6a95ebbe0a552a950eff631a31e) |
+| Hollowreach journey and both river banks | [R108](https://github.com/hdog960/Vielward/commit/0a3f07d5caaf4b515b8c14f109d54240f4d34c7c) · [R109](https://github.com/hdog960/Vielward/commit/b2ee492b4d07ce16f93fdd15396b4f911d1b8e4c) |
+| Current development runtime | [R110 d260324](https://github.com/hdog960/Vielward/commit/d26032445176edb7cc2ae50fef65912c4344b072) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -55,6 +57,14 @@ Extended WebKit testing on R106 exposed a tap that opened the atlas and then sel
 
 Both GitHub Actions workflows passed on the exact R107 runtime. The browser workflow uploaded the 54-view survey and scene-specific captures. [Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48890897994) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48890898057) · [Hosted review artifact](https://github.com/hdog960/Vielward/actions/runs/48890898057/artifacts/16578625593)
 
+## R110 Hollowreach art pilot
+
+The creator rejected the prior overall art review and called out repeated surfaces and floating trees. R108 replaced the winter cutouts with five cleaned, separately drawn spruce silhouettes. Each visible trunk is aligned to its source ground point. The static art uses the source depth order and the foreground pass masks the character against the same sprite. The square, road and banks use five distinct painted ground panels, with source-checked snow shelves and sparse use of worn paving inside the actual road corridor. R109 softened the chalk-like tread edges found in the first moving capture and painted the east and west banks individually. R110 replaces the clipped dark approach rectangles and exposed parallel strokes with eroded cobbles, snow-covered edging and original lanterns at their physical locations.
+
+R110 passed the full Node 22 regression, the 58-view local Chromium survey, the Chromium scene-specific visual suite, an offline upgrade from R107 and a landscape desktop WebKit smoke. The mover replayed all 65 routes in both directions and the survey checked all 48 source anchors and seven decks over their actual water. A separate ground-contact inspection checked an opaque trunk base at the projected root of the west shelterbelt spruce and a passable viewpoint beside it. The approved map files and all seven locked art blobs match their source revisions.
+
+The private gallery includes an uninterrupted 844 × 390 capture of the 9,280-world-unit walk from Hollowreach square to the east bank at normal speed, using the production mover and camera. Some stretches of the east lane remain sparse or visually straight. The rest of the overworld remains in visual recovery. [R110 regression workflow](https://github.com/hdog960/Vielward/actions/runs/48896663738) · [R110 browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48896663644)
+
 ## Play the overworld review
 
 From the game, choose **Enter Hollowreach**, then choose **Explore the Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs, four painted cliff faces and a recorded landscape walk into Greenwood.
@@ -63,4 +73,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected the R94 appearance on 2026-12-11, citing repetitive surfaces and conspicuously straight roads. Original Phase 9 remains active. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval for the identified build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R110 is a working Hollowreach and Frostbridge pilot. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.

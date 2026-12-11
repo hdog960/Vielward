@@ -7,7 +7,7 @@ The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, st
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
 | 0. Recovery and technical baseline | 5% | Baseline repair qualified locally and in GitHub Actions. |
-| 1. Overworld art recovery | 18% | The creator rejected R94’s appearance on 2026-12-11, citing repeated textures and overly straight roads. R107 carries the new scene compositions, rooted ecology and physical bridge treatments into the review. Local and hosted checks passed. Creator approval of R107 is pending. |
+| 1. Overworld art recovery | 18% | The creator rejected R94 and R107 on 2026-12-11. Repeated surfaces, straight-looking roads and floating trees remain the priorities. R110 is a working art pilot from Hollowreach square across Frostbridge. The overall art checkpoint remains open. |
 | 2. Unified world, controls and perspective | 12% | Locked by creator art checkpoint |
 | 3. Settlements, traversal and interiors | 12% | Locked by creator art checkpoint |
 | 4. Combat, bestiary and ecology | 13% | Locked by creator art checkpoint |
@@ -36,6 +36,7 @@ flowchart LR
   Stream --> Geometry[world_geometry.js]
   Geometry --> Routes[world_routes.js]
   Stream --> Terrain[terrain_art.js]
+  Terrain --> Winter[Hollowreach route artwork]
   Terrain --> Layers[Raster assets and illustration]
   Stream --> Atlas[world_review.js]
   Worker[sw.js] --> HTML
