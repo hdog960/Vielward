@@ -14,6 +14,9 @@ const habitatCells={
  windpine:[0,340,196,192],thawBirch:[196,340,196,192],meadowOak:[392,340,196,192],
  uplandLarch:[0,532,196,192],heather:[196,532,196,192],micaScrub:[392,598,196,126]
 };
+// Contacts in the original atlas cells, measured at the visible base of each trunk.
+const treeContacts={alder:[.49,.94],birch:[.50,.94],spruce:[.40,.96],juniper:[.40,.88],
+ windpine:[.46,.94],thawBirch:[.45,.94],meadowOak:[.51,.94],uplandLarch:[.46,.94]};
 let habitatAtlas=null,habitatLoad=null;
 function loadHabitat(){
  if(!habitatLoad)habitatLoad=new Promise(resolve=>{
@@ -30,9 +33,10 @@ function loadHabitat(){
 function stampHabitat(ctx,kind,x,y,width,flip=false){
  if(!habitatAtlas)return false;
  const source=habitatCells[kind],height=width*source[3]/source[2];
+ const [rootX,rootY]=treeContacts[kind]||[.5,1];
  ctx.save();ctx.imageSmoothingEnabled=false;
  ctx.translate(Math.round(x),Math.round(y));ctx.scale(flip?-1:1,1);
- ctx.drawImage(habitatAtlas,...source,-width*.5,-height,width,height);
+ ctx.drawImage(habitatAtlas,...source,-width*rootX,-height*rootY,width,height);
  ctx.restore();
  return true
 }
@@ -184,6 +188,10 @@ function create(model,geometry,options={}){
   if(["greenwood","greenwood_falls","hollowreach"].includes(region))return false;
   const radius=o.radius||40,flip=(o.variant??0)>.5;
   if(o.kind==="oak"||o.kind==="pine"){
+   const winterArt=window.VeilwardHollowreachArt;
+   if(winterArt?.ready&&o.kind==="pine"&&(region==="coldpine"||region==="frost_river")){
+    winterArt.paintTreeContact(ctx,o);winterArt.paintWinterTree(ctx,o);return true
+   }
    let kind=o.kind==="pine"?"spruce":"meadowOak";
    if(region==="worldscar")kind="uplandLarch";
    else if(region==="mossmere")kind="alder";

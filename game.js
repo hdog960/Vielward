@@ -159,6 +159,7 @@ async function toggleWorldPreview(){
   // Real painted atlas must be decoded before streaming chunks are generated.
   await window.VeilwardRasterPilot.load();
   await Promise.all([window.VeilwardRasterPilot.loadWinterScenery?.(),
+   window.VeilwardHollowreachArt?.load(),
    window.VeilwardRasterPilot.loadLandmarkScenery?.(),window.VeilwardRoutes.loadMaterials?.(),
    window.VeilwardRasterPilot.loadWorkshopScenery?.(),
    window.VeilwardTerrainArt.loadRegionalGround?.(),window.VeilwardTerrainArt.loadSceneGround?.(),

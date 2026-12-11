@@ -160,7 +160,7 @@ function loadWinterScenery(){
 }
 function create(model,geometry,options={}){
  if(!picture||!detail||!ground||!neighborhood)throw Error("All Hollowreach painted atlases must load before streaming world");
- const footprint=options.footprint,climate=options.climate;
+ const footprint=options.footprint,climate=options.climate,hollowreach=options.hollowreach;
  // Creator's gold-reference aesthetic is mandatory. The R13 cottage art
  // FAILED actual gameplay screenshot comparison; default to the better
  // existing painted PNG. Only isolated explicit test previews may opt in.
@@ -249,6 +249,9 @@ function create(model,geometry,options={}){
   if(!o||!coversGround(o.x,o.y))return false;
   const r=o.radius||40,flip=(o.variant??0)>.5;
   if(o.kind==="pine"||o.kind==="oak"){
+   if(hollowreach&&winter(o.x,o.y)){
+    window.VeilwardHollowreachArt.paintWinterTree(ctx,o);return true
+   }
    const h=Math.min(385,Math.max(160,r*3.85));
    if(footprint.regionAt(o.x,o.y)?.id==="thawline"&&
       window.VeilwardGreenwoodArt?.drawWoodlandScenery?.(ctx,o.kind,o.x,o.y,h*(o.kind==="pine"?.62:.95),h,flip))
@@ -656,6 +659,26 @@ function create(model,geometry,options={}){
  }
  function drawForeground(ctx,player){
   if(!winter(player.x,player.y))return false;
+  if(hollowreach){
+   const art=window.VeilwardHollowreachArt;
+   const bounds=[player.x-260,player.y-88,player.x+260,player.y+530];
+   const trees=[...footprint.cells(bounds,0),...footprint.groves(bounds,0),
+    ...geometry.solids.filter(s=>s.material==="pine-trunk"||s.material==="tree-trunk")
+     .map(s=>({...s,x:s.cx,y:s.cy,kind:"pine",variant:Math.abs(Math.floor(s.cx/73))%2}))];
+   const seen=new Set();
+   for(const tree of trees.sort((a,b)=>a.y-b.y)){
+    if(!["pine","oak"].includes(tree.kind)||seen.has(tree.id)||tree.y<=player.y||
+       Math.abs(tree.x-player.x)>225||!winter(tree.x,tree.y))continue;
+    seen.add(tree.id);
+    const {width,height}=art.treeDimensions(tree);
+    if(Math.abs(tree.x-player.x)>width*.63+48||tree.y-height>player.y+12)continue;
+    // The cached tree remains in the normal terrain order. Mask only the
+    // character pixels where a rooted tree in front crosses their silhouette.
+    ctx.save();ctx.beginPath();ctx.rect(player.x-48,player.y-112,96,125);ctx.clip();
+    ctx.globalAlpha=.86;art.paintWinterTree(ctx,tree);ctx.restore();
+   }
+   return true
+  }
   const bounds=[player.x-310,player.y-270,player.x+310,player.y+300];
   for(const o of [...footprint.cells(bounds),...footprint.groves(bounds)]){
    if(!["pine","oak"].includes(o.kind)||o.y<=player.y||
@@ -742,10 +765,12 @@ function create(model,geometry,options={}){
   const visible=(x,y,pad=440)=>x>=bounds[0]-pad&&x<=bounds[2]+pad&&
     y>=bounds[1]-pad&&y<=bounds[3]+pad;
   const seen=new Set();
-  const features=[...footprint.cells(bounds,460),...footprint.groves(bounds,460)];
+  const padding=hollowreach?550:460;
+  const features=[...footprint.cells(bounds,padding),...footprint.groves(bounds,padding)];
   for(const o of features){
-   if(!winter(o.x,o.y)||!visible(o.x,o.y))continue;
+   if(!winter(o.x,o.y)||!visible(o.x,o.y,padding))continue;
    if(seen.has(o.id))continue;seen.add(o.id);
+   if(hollowreach&&(o.kind==="pine"||o.kind==="oak"))window.VeilwardHollowreachArt.paintTreeContact(ctx,o);
    tasks.push({y:o.y,id:"a"+o.id,paint:()=>drawFeature(ctx,o)})
   }
   for(const h of footprint.source.hubs){
@@ -774,6 +799,8 @@ function create(model,geometry,options={}){
    const y=points?Math.max(...points.map(p=>p[1])):
      s.shape==="segment"?Math.max(s.a[1],s.b[1]):s.cy;
    if(!visible(x,y,650))continue;
+   if(hollowreach&&(s.material==="pine-trunk"||s.material==="tree-trunk"))
+    window.VeilwardHollowreachArt.paintTreeContact(ctx,{...s,x:s.cx,y:s.cy});
    tasks.push({y,id:"s"+s.id,paint:()=>s.material==="cliff-face"?
      drawCliff(ctx,s):s.material==="retaining-wall"?
      drawRetainingWall(ctx,s):drawStatic(ctx,s)})
@@ -1244,12 +1271,14 @@ function create(model,geometry,options={}){
   const reach=2650;
   if(x+reach<bounds[0]||x-reach>bounds[2]||
     y+reach<bounds[1]||y-reach>bounds[3])return false;
-  drawVillageTerrainSpine(ctx,bounds);
-  drawVillageLandContours(ctx,bounds);
-  drawSourceSnowFans(ctx,bounds);
-  drawSourceWinterDrifts(ctx,bounds);
+  if(!hollowreach){
+   drawVillageTerrainSpine(ctx,bounds);
+   drawVillageLandContours(ctx,bounds);
+   drawSourceSnowFans(ctx,bounds);
+   drawSourceWinterDrifts(ctx,bounds);
+   drawShelterbeltGround(ctx,bounds);
+  }
   drawRetainingWallGround(ctx,bounds);
-  drawShelterbeltGround(ctx,bounds);
   if(x+1280<bounds[0]||x-1280>bounds[2]||
     y+1280<bounds[1]||y-1280>bounds[3])return true;
   function oval(px,py,rx,ry,color){

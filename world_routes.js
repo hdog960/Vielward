@@ -59,6 +59,7 @@ function create(model,geometry,options={}){
  if(!geometry||geometry.roads.length!==65||geometry.roads.filter(e=>e.crossing).length!==7)
   throw Error("Phase 8 requires the existing full physical 65-road / 7-crossing map");
  const roads=geometry.roads,climate=options.climate||null,raster=options.raster||null;
+ const hollowreach=options.hollowreach;
  const nodes=Object.fromEntries(model.nodes.map(n=>[n.id,n]));
  const degree=new Map(model.nodes.map(n=>[n.id,0]));
  for(const e of roads){degree.set(e.from,degree.get(e.from)+1);degree.set(e.to,degree.get(e.to)+1)}
@@ -153,6 +154,7 @@ function create(model,geometry,options={}){
  const paintedCourts=new Map([["village",[155,215]],["northwatch_plaza",[195,265]],["worldscar_ring",[120,230]]]);
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
+  const packed=hollowreach?.treatsRoad(road);
   const courtEntry=options.composedCourt&&paintedCourts.get(road.from);
   const courtExit=options.composedCourt&&paintedCourts.get(road.to);
   for(const [a,b,prior,len] of road.parts){
@@ -163,16 +165,16 @@ function create(model,geometry,options={}){
     if(samples.length&&i===0)continue;
     const along=(i/steps)*len,distance=prior+along;
     const atJoin=Math.min(1,along/138,(len-along)/138);
-    const drift=(roadNoise(distance,330,seed,47)*2-1)*.88+
-     (roadNoise(distance,113,seed,71)*2-1)*.21;
-    const offset=radius*.66*Math.max(-1,Math.min(1,drift))*atJoin;
+    const drift=(roadNoise(distance,packed?570:330,seed,47)*2-1)*.88+
+     (roadNoise(distance,packed?185:113,seed,71)*2-1)*.21;
+    const offset=radius*(packed?.74:.66)*Math.max(-1,Math.min(1,drift))*atJoin;
     const x=a[0]+dx*along-dy*offset,y=a[1]+dy*along+dx*offset;
     // The narrow streets run into one walkable plaza surface. Let their
     // worn treads dissolve into the broad paving as they reach its center.
     const entry=courtEntry?clamp((distance-courtEntry[0])/courtEntry[1],0,1):1;
     const exit=courtExit?clamp((road.total-distance-courtExit[0])/courtExit[1],0,1):1;
     const approach=Math.min(entry,exit);
-    const shoulder=radius*(.28+.33*roadNoise(distance,251,seed,63))*approach*approach*(3-2*approach);
+    const shoulder=radius*(.28+.33*roadNoise(distance,packed?389:251,seed,63))*approach*approach*(3-2*approach);
     const free=radius-Math.abs(offset)-6;
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
     const right=Math.min(free,shoulder*(.79+.48*roadNoise(distance,172,seed,97)));
@@ -186,8 +188,12 @@ function create(model,geometry,options={}){
    e.kind!=="switchback"&&e.slope!=="switchback"
  }
  const treads=new Map(roads.filter(unbuiltTread).map(road=>[road.id,makeTread(road)]));
+ const dryBridge=roads.find(e=>e.crossing==="frostbridge_main");
+ const drySpan=dryBridge&&bridgeSpans.get(dryBridge.id);
+ const frostApproaches=hollowreach&&drySpan&&makeTread(dryBridge).filter(({x,y},i)=>
+  i%5===0&&!geometry.waterFootprintAt(x,y,dryBridge.halfWidth+28));
  function paintTread(ctx,e,bounds){
-  const full=treads.get(e.id);
+  const full=treads.get(e.id),packed=hollowreach?.treatsRoad(e);
   if(!full?.length||!materialTiles||typeof DOMMatrix==="undefined")return false;
   // Keep adjacent samples outside the chunk so the polygon is clipped by
   // the same canvas edge on either side of a streaming seam.
@@ -228,13 +234,14 @@ function create(model,geometry,options={}){
     }
     line(ctx,outline);ctx.closePath();ctx.fillStyle=style;ctx.globalAlpha=alpha;ctx.fill()
    }
-   band(1,shoulder,.125);
-   band(.81,shoulder,.19);
-   band(.69,earth,.31);
-   band(.67,frost,.68);
-   band(.43,"#c0aa8a",.075)
+   band(1,shoulder,packed?.09:.125);
+   band(.81,shoulder,packed?.12:.19);
+   band(.69,earth,packed?.16:.31);
+   band(.67,frost,packed?.28:.68);
+   if(!packed)band(.43,"#c0aa8a",.075)
   }
   ctx.restore();
+  if(packed)hollowreach.paintWear(ctx,full.filter((o,i)=>i%5===0),bounds,Math.abs(seed)%17);
   return true
  }
  function stoneAscent(ctx,e,bounds,switchback){
@@ -500,13 +507,27 @@ function create(model,geometry,options={}){
    origin,timber?angle+90:0,timber?crossWidth/MATERIAL_PIXELS:1.95,1.75);
   const span=surface?bridgeSpans.get(e.id):null;
   const deckPath=span?routeSection(e,span.start,span.end):e.path;
+  const snowyApproach=span&&e===dryBridge&&frostApproaches;
   if(span){
    const ramp=materialPattern(ctx,"slate",first,angle*.27,1.42);
    ctx.save();
-   strokePath(ctx,e.path,"rgba(36,43,48,.20)",e.halfWidth*1.87);
-   ctx.globalAlpha=.65;
-   strokePath(ctx,e.path,ramp||style.dark,e.halfWidth*1.62);
-   ctx.restore()
+   if(snowyApproach){
+    // Packed snow and intermittent worn stone lead up to a short abutment.
+    // The source route and its edge guards still span the full approach.
+    strokePath(ctx,e.path,"rgba(105,116,136,.16)",e.halfWidth*1.42);
+    ctx.globalAlpha=.57;
+    for(const [start,end] of [[Math.max(0,span.start-360),span.start],
+      [span.end,Math.min(e.total,span.end+360)]]){
+     const apron=routeSection(e,start,end);
+     if(apron.length>=2)strokePath(ctx,apron,ramp||style.dark,e.halfWidth*1.57)
+    }
+   }else{
+    strokePath(ctx,e.path,"rgba(36,43,48,.20)",e.halfWidth*1.87);
+    ctx.globalAlpha=.65;
+    strokePath(ctx,e.path,ramp||style.dark,e.halfWidth*1.62);
+   }
+   ctx.restore();
+   if(snowyApproach)hollowreach.paintWear(ctx,frostApproaches,bounds,7)
   }
   const cap=span?"butt":"round";
   strokePath(ctx,deckPath,"rgba(23,35,47,.65)",e.halfWidth*1.78+19,cap);
@@ -583,9 +604,14 @@ function create(model,geometry,options={}){
      for(const [from,to] of [[start,Math.min(end,span.start)],[Math.max(start,span.end),end]]){
       const coping=routeSection(e,from,to,offset);
       if(coping.length<2)continue;
-      strokePath(ctx,coping,"rgba(35,43,47,.53)",17);
-      strokePath(ctx,coping,"#7b817f",8);
-      strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
+      if(snowyApproach){
+       strokePath(ctx,coping,"rgba(49,67,89,.39)",14);
+       strokePath(ctx,coping,"rgba(187,199,217,.72)",7);
+      }else{
+       strokePath(ctx,coping,"rgba(35,43,47,.53)",17);
+       strokePath(ctx,coping,"#7b817f",8);
+       strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
+      }
      }
     }
     const rail=routeSection(e,span?Math.max(start,span.start):start,span?Math.min(end,span.end):end,offset);
@@ -600,7 +626,7 @@ function create(model,geometry,options={}){
    }
   }
   const a=e.parts[0],z=e.parts[e.parts.length-1];
-  if(a&&z){
+  if(a&&z&&!snowyApproach){
    const d0=(a[3]||1),dz=(z[3]||1);
    landing(ctx,e.path[0],[(a[1][0]-a[0][0])/d0,(a[1][1]-a[0][1])/d0],style,e.halfWidth);
    landing(ctx,e.path[e.path.length-1],[(z[1][0]-z[0][0])/dz,(z[1][1]-z[0][1])/dz],style,e.halfWidth)

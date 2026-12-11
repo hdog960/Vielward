@@ -94,6 +94,7 @@ async function verifyPrecache() {
   ["world_routes.js", "ROUTE_MATERIAL"],
   ["terrain_art.js", "REGION_MATERIAL"],
   ["terrain_art.js", "SCENE_GROUND"],
+  ["world_hollowreach_art.js", "ATLAS"],
   ["terrain_art.js", "SHORE_SCENERY"],
   ["terrain_art.js", "WATER_MATERIAL"],
   ["terrain_art.js", "FALLS_RAPIDS"],

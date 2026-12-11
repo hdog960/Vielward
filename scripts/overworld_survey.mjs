@@ -134,14 +134,14 @@ async function replayRoads() {
  });
 }
 
-const routeVisit = (id, replayedDirections = 0, wet = false) => page.evaluate(({id, replayedDirections, wet}) => {
+const routeVisit = (id, replayedDirections = 0, wet = false, fraction = .5) => page.evaluate(({id, replayedDirections, wet, position}) => {
  const world = window.surveyStream;
  const road = world.geometry.roads.find(edge => edge.crossing === id || edge.id === id);
  if (!road) throw Error(`Unknown material survey route ${id}`);
  world.jumpToNode(road.from);
  const span = wet && world.routeArt.crossings.find(item => item.id === road.id)?.wetSpan;
  if (wet && !span) throw Error(`Missing source-water span for ${id}`);
- const distance = span ? span.center : road.total * .5;
+ const distance = span ? span.center : road.total * position;
  const [start, end, prior, length] = road.parts.find(([, , prior, length]) => prior + length >= distance);
  const fraction = (distance - prior) / length;
  const x = start[0] + (end[0] - start[0]) * fraction;
@@ -152,7 +152,7 @@ const routeVisit = (id, replayedDirections = 0, wet = false) => page.evaluate(({
  Object.assign(world.player, {x, y, moving: false});
  world.warm(x, y, 2400, 1500);
  return {route: road.id, deck: road.deck, x, y, replayedDirections, overSourceWater: wet};
-}, {id, replayedDirections, wet});
+}, {id, replayedDirections, wet, position: fraction});
 
 try {
  await symlink(process.cwd(), join(documentRoot, "Vielward"), "dir");
@@ -223,6 +223,9 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
+ const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
+ assert.equal(winter.hollowreachLandscape, true, "The Hollowreach journey must load offline and use the source bridge");
+ assert.ok(winter.hollowreachVergeCount >= 8, "The east lane and banks must have distinct dry-ground verges");
  assert.equal(await page.evaluate(() => window.surveyStream.illustration.stats().composedLookout), true, "The painted lookout must replace the legacy patch layers");
  assert.equal(await page.evaluate(() => window.surveyStream.art.diagnostics().sourceFallsRapids), true, "The artwork must decode offline and sit inside the source water channel");
  assert.equal(await page.evaluate(() => window.surveyStream.raster.stats().composedCourt), true, "The painted forecourt must replace the rows of repeated flagstones");
@@ -259,6 +262,12 @@ try {
   await capture(`crossing-${road.crossing}`, await routeVisit(road.crossing, road.directions));
  for (const road of crossings)
   await capture(`span-${road.crossing}`, await routeVisit(road.crossing, road.directions, true));
+ for (const [name, id, position] of [
+  ["winter-square-outlet", "village--bridge_w", .09],
+  ["winter-east-lane", "village--bridge_w", .45],
+  ["winter-east-ridge", "village--bridge_w", .77],
+  ["winter-frostbridge-approach", "frostbridge_main", .26]
+ ]) await capture(name, await routeVisit(id, 2, false, position));
  for (const id of ["falls_e--falls_overlook", "northwatch_stairs--northwatch_plaza", "worldscar_stairs--worldscar_ring"])
   await capture(`stair-${id}`, await routeVisit(id, 2));
  const counts = await page.evaluate(() => {

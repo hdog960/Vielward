@@ -18,6 +18,8 @@ on:
       - "world_greenwood_art.js"
       - "world_illustration.js"
       - "terrain_art.js"
+      - "world_hollowreach_art.js"
+      - "assets/veilward_hollowreach_landscape.webp"
       - "world_routes.js"
       - "world_footprint.js"
       - "world_review.js"

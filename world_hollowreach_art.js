@@ -1,0 +1,156 @@
+/* One winter landscape from the village forecourt to the Frostbridge banks.
+ * The ground, treads and low shelves stay in world space. Trees use the same
+ * trunk contact in the cached scenery and in front of the player.
+ */
+(function(){
+"use strict";
+
+const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=1";
+const PANEL_WIDTH=704,PANEL_HEIGHT=544;
+const TREE_WIDTH=156,TREE_HEIGHT=256;
+const VERGE_WIDTH=220,VERGE_HEIGHT=104;
+const TREAD_WIDTH=240,TREAD_HEIGHT=76;
+const WINTER_TREES=5;
+const winterRoads=new Set(["village--joren","village--bridge_w","bridge_w--bridge_e"]);
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+let atlas=null,loading=null;
+
+function load(){
+ if(!loading)loading=new Promise(resolve=>{
+  const image=new Image();
+  image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===2112&&image.naturalHeight===1088)atlas=image;
+   resolve(!!atlas)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=ATLAS
+ }).catch(()=>false);
+ return loading
+}
+
+function stamp(ctx,cell,x,y,width,height,pivotX=.5,pivotY=1,flip=false){
+ ctx.save();
+ ctx.translate(x,y);
+ if(flip)ctx.scale(-1,1);
+ ctx.drawImage(atlas,...cell,-width*pivotX,-height*pivotY,width,height);
+ ctx.restore()
+}
+
+function treeDimensions(o){
+ const variant=Math.abs(Math.floor(o.x/29)+Math.floor(o.y/43))%WINTER_TREES;
+ const height=clamp(o.radius*(variant===1?4.65:4.0),175,530);
+ return {variant,height,width:height*TREE_WIDTH/TREE_HEIGHT,flip:(o.variant??0)>.5}
+}
+
+function paintWinterTree(ctx,o){
+ const {variant,height,width,flip}=treeDimensions(o);
+ stamp(ctx,[variant*TREE_WIDTH,544,TREE_WIDTH,TREE_HEIGHT],o.x,o.y,width,height,
+  .5,248/TREE_HEIGHT,flip)
+}
+
+function paintTreeContact(ctx,o){
+ if(typeof ctx.createRadialGradient!=="function")return;
+ // A broad shadow falls away from the shaded trunk, with a second, tight
+ // contact at the actual root rather than the middle of the canopy.
+ const radius=o.radius;
+ for(const [x,y,w,h,opacity] of [
+  [o.x+radius*.46,o.y+radius*.12,radius*1.4,radius*.47,.25],
+  [o.x,o.y-1,radius*.57,radius*.23,.38]
+ ]){
+  ctx.save();ctx.translate(x,y);ctx.scale(w,h);
+  const shade=ctx.createRadialGradient(0,0,.10,0,0,1);
+  shade.addColorStop(0,"rgba(34,47,76,"+opacity+")");
+  shade.addColorStop(1,"rgba(54,71,105,0)");
+  ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ }
+}
+
+function onRoad(road,distance){
+ const [a,b,prior,length]=road.parts.find(([, , prior,length])=>distance<=prior+length);
+ const t=(distance-prior)/length,nx=(a[1]-b[1])/length,ny=(b[0]-a[0])/length;
+ return {x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,nx,ny}
+}
+
+function visible(x,y,pad,bounds){
+ return x+pad>=bounds[0]&&x-pad<=bounds[2]&&y+pad>=bounds[1]&&y-pad<=bounds[3]
+}
+
+function create(geometry,footprint){
+ if(!atlas||!geometry||!footprint)return null;
+ const road=geometry.roads.find(e=>e.id==="village--bridge_w");
+ const bridge=geometry.roads.find(e=>e.crossing==="frostbridge_main");
+ if(!road||!bridge)return null;
+ let bankDistance=0;
+ for(let at=0;at<bridge.total;at+=24){
+  const {x,y}=onRoad(bridge,at);
+  if(geometry.waterFootprintAt(x,y,bridge.halfWidth+38)?.id===bridge.waterway){bankDistance=at;break}
+ }
+ if(!bankDistance)return null;
+ const village=onRoad(road,0),lane=onRoad(road,road.total*.48),landing=onRoad(bridge,bankDistance*.48);
+ const scenes=[
+  [village.x+34,village.y+35,3330,2670],
+  [lane.x,lane.y-12,4030,3180],
+  [landing.x+85,landing.y+6,3580,2840]
+ ];
+ const verges=[];
+ function addVerge(route,distance,side,gap,cell,width){
+  const p=onRoad(route,distance),x=p.x+p.nx*side*gap,y=p.y+p.ny*side*gap;
+  const along=[-p.ny*.37*width,p.nx*.37*width];
+  if(![-1,0,1].every(sign=>{
+   const px=x+along[0]*sign,py=y+along[1]*sign;
+   return footprint.onLand(px,py)&&!geometry.waterFootprintAt(px,py,22)&&
+    !geometry.obstacle(px,py,24)&&!geometry.nearRoad(px,py,undefined,26)&&!footprint.blocked(px,py,18)
+  }))return;
+  verges.push({x,y,cell,width,flip:side<0});
+ }
+ // The larger shapes frame alternating sides of the actual east lane. Each
+ // shelf has several ground contacts verified clear of the physical path.
+ for(const [distance,side,gap,cell,width] of [
+  [480,-1,290,0,488],[672,-1,335,3,250],[1060,1,288,1,402],
+  [1345,1,370,3,345],[1840,-1,270,2,530],[2120,-1,374,1,385],
+  [2605,1,274,0,510],[2855,1,340,3,380],[3330,-1,281,1,550],
+  [3610,-1,348,0,368],[4160,1,298,2,560],[4480,1,372,3,375],
+  [4870,-1,270,0,500],[5140,-1,335,1,370],[5420,1,257,3,359]
+ ])if(distance<road.total)addVerge(road,distance,side,gap,cell,width);
+ for(const [fraction,side,gap,cell,width] of [
+  [.18,1,326,1,440],[.29,-1,295,0,450],[.48,1,260,3,340],
+  [.60,1,357,0,470],[.73,-1,250,2,440],[.91,-1,238,2,435],[.92,1,282,1,480]
+ ])addVerge(bridge,bankDistance*fraction,side,gap,cell,width);
+
+ function paintGround(ctx,bounds){
+  for(let i=0;i<scenes.length;i++){
+   const [x,y,width,height]=scenes[i];
+   if(!visible(x,y,Math.max(width,height)*.5,bounds))continue;
+   stamp(ctx,[i*PANEL_WIDTH,0,PANEL_WIDTH,PANEL_HEIGHT],x,y,width,height,.5,.5)
+  }
+ }
+ function paintVerges(ctx,bounds){
+  for(const {x,y,cell,width,flip} of verges){
+   if(!visible(x,y,width,bounds))continue;
+   stamp(ctx,[780+cell*VERGE_WIDTH,544,VERGE_WIDTH,VERGE_HEIGHT],x,y,width,
+    width*VERGE_HEIGHT/VERGE_WIDTH,.5,.68,flip)
+  }
+ }
+ function paintWear(ctx,samples,bounds,offset=0){
+  if(typeof ctx.rotate!=="function")return;
+  for(let i=0;i<samples.length;i++){
+   const o=samples[i],index=offset+i;
+   if(!visible(o.x,o.y,155,bounds))continue;
+   const width=o.width??(Math.min(o.left,o.right)*1.95);
+   if(width<18)continue;
+   const variation=.5+.5*Math.sin(index*2.398+1.7);
+   const cell=(index*7+1)%4;
+   ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.atan2(-o.nx,o.ny));
+   ctx.globalAlpha=.62+variation*.22;
+   stamp(ctx,[cell*TREAD_WIDTH,800,TREAD_WIDTH,TREAD_HEIGHT],0,0,
+    140+variation*101,Math.min(width,62+variation*42),.5,.5,variation<.3);
+   ctx.restore()
+  }
+ }
+ return {paintGround,paintVerges,paintWear,vergeCount:verges.length,
+  treatsRoad:route=>winterRoads.has(route.id)}
+}
+
+window.VeilwardHollowreachArt={load,create,treeDimensions,paintWinterTree,paintTreeContact,get ready(){return !!atlas}};
+})();

@@ -272,6 +272,7 @@ function create(model,geometry,options={}){
  const routeArt=options.routeArt||null;
  const illustration=options.illustration||null;
  const raster=options.raster||null;
+ const hollowreach=options.hollowreach||null;
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
  const groundCompositions=[
@@ -954,6 +955,7 @@ function create(model,geometry,options={}){
  function drawSceneGround(ctx,bounds){
   if(!sceneGround)return;
   for(const {cell,left,top,width,height} of groundCompositions){
+   if(hollowreach&&(cell===0||cell===3||cell===9))continue;
    if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
    // One painted arrangement per place. Its irregular alpha margin
    // blends into local ground and both chunks sample the same coordinates.
@@ -977,7 +979,7 @@ function create(model,geometry,options={}){
   for(const s of surfaces){
    // The dedicated paintings replace the old hard polygon stamp on these
    // terraces. Elevation, collision and the stair art still use the source.
-   if(sceneGround&&PAINTED_TERRACES.has(s.id))continue;
+   if(sceneGround&&PAINTED_TERRACES.has(s.id)||hollowreach&&s.id==="hollowreach_square")continue;
    if(!inBounds(s.polygon,bounds))continue;
    ctx.save();polygon(ctx,s.polygon);ctx.clip();
    const cells=boundsCells([
@@ -1252,6 +1254,7 @@ function create(model,geometry,options={}){
   if(footprint)footprint.draws(ctx,bounds);
   drawSurfaces(ctx,bounds);
   drawSceneGround(ctx,bounds);
+  hollowreach?.paintGround(ctx,bounds);
   // R35d: exact-world continuous native river beneath physical paths.
   paintFallsWaterChannel(ctx,bounds);
   paintFallsRapids(ctx,bounds);
@@ -1262,6 +1265,7 @@ function create(model,geometry,options={}){
   // BEFORE source road/deck drawing. No physical geometry is touched.
   paintFallsShorelineTransition(ctx,bounds);
   paintShoreArtwork(ctx,bounds);
+  hollowreach?.paintVerges(ctx,bounds);
   if(raster)raster.drawVillageGround(ctx,bounds,setpieces?.objects||[]);
   if(routeArt)routeArt.draw(ctx,bounds);else drawRoads(ctx,bounds);
   // Actual boots have walked the original snowy roads; never stamp false paths.
@@ -1303,6 +1307,7 @@ function create(model,geometry,options={}){
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
+  hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
   fallsShoreCollisionUntouchedR40:true,landmass:footprint?.stats()??null,climateEnabled:!!climate,routeNetworkEnabled:!!routeArt,illustrationEnabled:!!illustration,setpiecesEnabled:!!setpieces,rasterPilot:!!raster,usesAuthoritativeSolids:true}}
  return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintForeground,
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
