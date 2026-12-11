@@ -163,7 +163,7 @@ async function toggleWorldPreview(){
    window.VeilwardRasterPilot.loadWorkshopScenery?.(),
    window.VeilwardTerrainArt.loadRegionalGround?.(),window.VeilwardTerrainArt.loadSceneGround?.(),
    window.VeilwardTerrainArt.loadShoreScenery?.(),
-   window.VeilwardTerrainArt.loadCliffScenery?.(),
+   window.VeilwardTerrainArt.loadCliffScenery?.(),window.VeilwardTerrainArt.loadFallsRapids?.(),
    window.VeilwardTerrainArt.loadWaterMaterials?.(),window.VeilwardIllustration.loadHabitat?.()]);
   // Decode the independent painted Greenwood sprites before world tiles
   // are cached; a failed optional decode preserves the older R17 forest.

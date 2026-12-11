@@ -129,9 +129,9 @@ function create(model,geometry,options={}){
   if(c.snow>.26)return palettes.melt;
   return palettes.woodland
  }
- function strokePath(ctx,path,color,width){
+ function strokePath(ctx,path,color,width,cap="round"){
   line(ctx,path);ctx.strokeStyle=color;ctx.lineWidth=width;
-  ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke()
+  ctx.lineCap=cap;ctx.lineJoin="round";ctx.stroke()
  }
  function materialPattern(ctx,kind,origin=[0,0],angle=0,scale=2,across=scale){
   if(!materialTiles||typeof DOMMatrix==="undefined")return null;
@@ -506,9 +506,10 @@ function create(model,geometry,options={}){
    strokePath(ctx,e.path,ramp||style.dark,e.halfWidth*1.62);
    ctx.restore()
   }
-  strokePath(ctx,deckPath,"rgba(23,35,47,.65)",e.halfWidth*1.78+19);
-  strokePath(ctx,deckPath,style.dark,e.halfWidth*1.73+7);
-  strokePath(ctx,deckPath,surface||style.bed,e.halfWidth*(surface?1.66:1.53));
+  const cap=span?"butt":"round";
+  strokePath(ctx,deckPath,"rgba(23,35,47,.65)",e.halfWidth*1.78+19,cap);
+  strokePath(ctx,deckPath,style.dark,e.halfWidth*1.73+7,cap);
+  strokePath(ctx,deckPath,surface||style.bed,e.halfWidth*(surface?1.66:1.53),cap);
   const full=e.total;
   for(const [a,b,prior,len] of e.parts){
    if(!len||!closeTo(bounds,a,b,170))continue;

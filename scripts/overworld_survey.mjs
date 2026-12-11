@@ -209,6 +209,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  assert.equal(await page.evaluate(() => window.surveyStream.illustration.stats().composedLookout), true, "The painted lookout must replace the legacy patch layers");
+ assert.equal(await page.evaluate(() => window.surveyStream.art.diagnostics().sourceFallsRapids), true, "The artwork must decode offline and sit inside the source water channel");
  assert.equal(await page.evaluate(() => window.surveyStream.raster.stats().composedCourt), true, "The painted forecourt must replace the rows of repeated flagstones");
  assert.equal(await page.evaluate(() => window.surveyStream.routeArt.naturalTreads), true, "Variable road surfaces must render");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.shoreSceneryReady), true, "Shore artwork must decode offline");

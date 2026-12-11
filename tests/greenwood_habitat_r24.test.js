@@ -71,8 +71,8 @@ vm.runInNewContext(read("world_greenwood_art.js"),env,
  assert.equal(stamps,0);
  assert.equal(JSON.stringify(model.nodes),originalNodes,
   "no world waypoint or physical anchor changed");
- assert.ok(read("world_illustration.js").includes(
-  "VeilwardGreenwoodArt?.create({footprint,geometry,climate,model})"));
+ assert.match(read("world_illustration.js"),
+  /VeilwardGreenwoodArt\?\.create\(\{\s*footprint,geometry,climate,model(?:,|\s*\})/);
  assert.match(read("sw.js").match(/const CACHE="([^"]+)"/)?.[1] ?? "", /^veilward-r\d+-[a-z0-9-]+$/);
  assert.ok(read("index.html").includes("world_greenwood_art.js?v=12"));
  assert.ok(read("game.js").includes('const SAVE="veilward-hollowreach-v01";'));

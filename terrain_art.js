@@ -62,6 +62,21 @@ function loadCliffScenery(){
  return cliffLoad
 }
 const WATER_MATERIAL="./assets/veilward_water_materials.webp?v=1";
+const FALLS_RAPIDS="./assets/veilward_falls_rapids.webp?v=1";
+const RAPIDS_WIDTH=216,RAPIDS_HEIGHT=320;
+let rapids=null,rapidsLoad=null;
+function loadFallsRapids(){
+ if(!rapidsLoad)rapidsLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===RAPIDS_WIDTH&&image.naturalHeight===RAPIDS_HEIGHT)rapids=image;
+   resolve(!!rapids)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=FALLS_RAPIDS
+ }).catch(()=>false);
+ return rapidsLoad
+}
 const WATER_TILE=128;
 let waterPlates=null,waterLoad=null;
 function loadWaterMaterials(){
@@ -500,6 +515,44 @@ function create(model,geometry,options={}){
   Math.min(...fallsChannel.map(p=>p[1]))-300,
   Math.max(...fallsChannel.map(p=>p[0]))+300,
   Math.max(...fallsChannel.map(p=>p[1]))+300]:null;
+ function placeFallsRapids(){
+  const bridge=roads.find(e=>e.crossing==="falls_bridge");
+  if(!bridge||!rapids||!frostbridge)return null;
+  const span=routeArt?.crossings.find(c=>c.id===bridge.id)?.wetSpan;
+  if(!span)return null;
+  const crossing=bridge.parts.find(([, , prior,length])=>prior+length>=span.center);
+  if(!crossing)return null;
+  const [from,to,prior,length]=crossing,t=(span.center-prior)/length;
+  const x=from[0]+(to[0]-from[0])*t,y=from[1]+(to[1]-from[1])*t;
+  const sections=frostbridge.line.slice(1).map((b,i)=>{
+   const a=frostbridge.line[i];
+   return {a,b,...window.VeilwardGeometry.closest(x,y,a,b)}
+  });
+  const segment=sections.reduce((best,section)=>section.d<best.d?section:best);
+  const {a,b}=segment,spanLength=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(!spanLength)return null;
+  const dx=(b[0]-a[0])/spanLength,dy=(b[1]-a[1])/spanLength;
+  const width=frostbridge.halfWidth*1.88,height=498;
+  for(const shift of [405,-405,520]){
+   const along=spanLength*segment.t+shift;
+   if(along-height*.5<0||along+height*.5>spanLength)continue;
+   const px=a[0]+dx*along,py=a[1]+dy*along;
+   if(geometry.nearRoad(px,py,e=>e.crossing===bridge.crossing,186))continue;
+   // A rotated rectangle inside this straight source-water section keeps
+   // the translucent foam even at the corners within the wet corridor.
+   return {x:px,y:py,width,height,angle:Math.atan2(dy,dx)-Math.PI*.5}
+  }
+  return null
+ }
+ const fallsRapids=placeFallsRapids();
+ function paintFallsRapids(ctx,bounds){
+  if(!fallsRapids||typeof ctx.rotate!=="function")return;
+  const {x,y,width,height,angle}=fallsRapids;
+  if(x+height<bounds[0]||x-height>bounds[2]||y+height<bounds[1]||y-height>bounds[3])return;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=.83;
+  ctx.drawImage(rapids,-width*.5,-height*.5,width,height);
+  ctx.restore()
+ }
  function paintFallsWaterChannel(ctx,bounds){
   if(!frostbridge||!inBounds(frostbridge.line,bounds,frostbridge.halfWidth))return 0;
   const plate=waterPlates?.river||greenwoodFloor?.river;
@@ -1188,6 +1241,7 @@ function create(model,geometry,options={}){
   drawSceneGround(ctx,bounds);
   // R35d: exact-world continuous native river beneath physical paths.
   paintFallsWaterChannel(ctx,bounds);
+  paintFallsRapids(ctx,bounds);
   paintMossmere(ctx,bounds);
   paintRavine(ctx,bounds);
   if(illustration)illustration.drawGround(ctx,bounds,!!regionAtlas);
@@ -1235,13 +1289,13 @@ function create(model,geometry,options={}){
  function diagnostics(){return{version:VERSION,atlasWidth:atlas.width,atlasHeight:atlas.height,
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
   biomeCount:Object.keys(biomeMaterial).length,
-  continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,
+  continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
   fallsShoreCollisionUntouchedR40:true,landmass:footprint?.stats()??null,climateEnabled:!!climate,routeNetworkEnabled:!!routeArt,illustrationEnabled:!!illustration,setpiecesEnabled:!!setpieces,rasterPilot:!!raster,usesAuthoritativeSolids:true}}
  return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintForeground,
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
   paintFallsShorelineTransition,fallsShoreBands,diagnostics}
 }
-window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGround,loadShoreScenery,loadWaterMaterials,loadCliffScenery,
+window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGround,loadShoreScenery,loadWaterMaterials,loadCliffScenery,loadFallsRapids,
  get sceneGroundReady(){return !!sceneGround},
  get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},

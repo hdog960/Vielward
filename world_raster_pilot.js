@@ -1257,7 +1257,7 @@ function create(model,geometry,options={}){
    ctx.fillStyle=color;ctx.fill();ctx.restore()
   }
   // Cool recessed snow in a continuous gathering apron, feathered at edges.
-  if(typeof ctx.createRadialGradient==="function"){
+  if(!composedCourt&&typeof ctx.createRadialGradient==="function"){
    ctx.save();ctx.translate(x,y);ctx.scale(1,.67);
    const g=ctx.createRadialGradient(0,0,35,0,0,475);
    g.addColorStop(0,"rgba(82,106,128,.22)");
