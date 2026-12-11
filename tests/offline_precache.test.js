@@ -21,6 +21,7 @@ function installWorker(add) {
   },
   URL,
   location: {origin: scope.origin},
+  Request,
   Response,
   fetch: async () => { throw Error("Offline"); },
   caches: {
@@ -28,9 +29,12 @@ function installWorker(add) {
     assert.match(name, /^veilward-r\d+-[a-z0-9-]+$/);
     installedName = name;
     return {
-     async add(path) {
-      await add(path);
-      cached.add(new URL(path, scope).href);
+     async add(request) {
+      assert.equal(request.cache, "reload", "installation must bypass the shared HTTP cache");
+      const url = new URL(request.url);
+      assert.ok(url.pathname.startsWith(scope.pathname));
+      await add("./" + url.pathname.slice(scope.pathname.length) + url.search);
+      cached.add(url.href);
      }
     };
    },
