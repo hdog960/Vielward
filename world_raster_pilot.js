@@ -253,7 +253,7 @@ function create(model,geometry,options={}){
   const r=o.radius||40,flip=(o.variant??0)>.5;
   if(o.kind==="pine"||o.kind==="oak"){
    if(hollowreach&&winter(o.x,o.y)){
-    window.VeilwardHollowreachArt.paintWinterTree(ctx,o);return true
+    window.VeilwardHollowreachArt.paintWinterTree(ctx,o,hollowreach.canopyScale(o));return true
    }
    const h=Math.min(385,Math.max(160,r*3.85));
    if(footprint.regionAt(o.x,o.y)?.id==="thawline"&&
@@ -664,21 +664,22 @@ function create(model,geometry,options={}){
   if(!winter(player.x,player.y))return false;
   if(hollowreach){
    const art=window.VeilwardHollowreachArt;
-   const bounds=[player.x-260,player.y-88,player.x+260,player.y+530];
+   const bounds=[player.x-355,player.y-88,player.x+355,player.y+560];
    const trees=[...footprint.cells(bounds,0),...footprint.groves(bounds,0),
     ...geometry.solids.filter(s=>s.material==="pine-trunk"||s.material==="tree-trunk")
      .map(s=>({...s,x:s.cx,y:s.cy,kind:"pine",variant:Math.abs(Math.floor(s.cx/73))%2}))];
    const seen=new Set();
    for(const tree of trees.sort((a,b)=>a.y-b.y)){
     if(!["pine","oak"].includes(tree.kind)||seen.has(tree.id)||tree.y<=player.y||
-       Math.abs(tree.x-player.x)>225||!winter(tree.x,tree.y))continue;
+       Math.abs(tree.x-player.x)>350||!winter(tree.x,tree.y))continue;
     seen.add(tree.id);
-    const {width,height}=art.treeDimensions(tree);
+    const growth=hollowreach.canopyScale(tree);
+    const {width,height}=art.treeDimensions(tree,growth);
     if(Math.abs(tree.x-player.x)>width*.63+48||tree.y-height>player.y+12)continue;
     // The cached tree remains in the normal terrain order. Mask only the
     // character pixels where a rooted tree in front crosses their silhouette.
     ctx.save();ctx.beginPath();ctx.rect(player.x-48,player.y-112,96,125);ctx.clip();
-    ctx.globalAlpha=.86;art.paintWinterTree(ctx,tree);ctx.restore();
+    ctx.globalAlpha=.86;art.paintWinterTree(ctx,tree,growth);ctx.restore();
    }
    return true
   }
@@ -768,12 +769,13 @@ function create(model,geometry,options={}){
   const visible=(x,y,pad=440)=>x>=bounds[0]-pad&&x<=bounds[2]+pad&&
     y>=bounds[1]-pad&&y<=bounds[3]+pad;
   const seen=new Set();
-  const padding=hollowreach?550:460;
+  const padding=hollowreach?580:460;
   const features=[...footprint.cells(bounds,padding),...footprint.groves(bounds,padding)];
   for(const o of features){
    if(!winter(o.x,o.y)||!visible(o.x,o.y,padding))continue;
    if(seen.has(o.id))continue;seen.add(o.id);
-   if(hollowreach&&(o.kind==="pine"||o.kind==="oak"))window.VeilwardHollowreachArt.paintTreeContact(ctx,o);
+   if(hollowreach&&(o.kind==="pine"||o.kind==="oak"))
+    window.VeilwardHollowreachArt.paintTreeContact(ctx,o,hollowreach.canopyScale(o));
    tasks.push({y:o.y,id:"a"+o.id,paint:()=>drawFeature(ctx,o)})
   }
   for(const h of footprint.source.hubs){

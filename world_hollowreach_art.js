@@ -5,7 +5,7 @@
 (function(){
 "use strict";
 
-const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=3";
+const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=4";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const TREE_WIDTH=156,TREE_HEIGHT=256;
 const VERGE_WIDTH=220,VERGE_HEIGHT=104;
@@ -14,6 +14,12 @@ const FROST_LIGHT=[980,800,104,214],DECK_POST=[1090,800,104,214];
 const COPING=[1210,800,226,76],COBBLES=[1440,800,248,82];
 const WINTER_TREES=5;
 const winterRoads=new Set(["village--joren","village--bridge_w","bridge_w--bridge_e"]);
+// Deliberate visual bends between the square, wind-scoured middle and
+// shelter on the east ridge. The dimensions describe wear inside one road.
+const eastLane=[
+ [0,0,.9],[.11,-.48,.65],[.24,.64,.94],[.37,.32,.49],
+ [.48,-.62,.89],[.61,-.14,.57],[.73,.64,1.06],[.87,-.58,.72],[1,0,.94]
+];
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 let atlas=null,loading=null;
 
@@ -22,7 +28,7 @@ function load(){
   const image=new Image();
   image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth===2112&&image.naturalHeight===1632)atlas=image;
+   if(image.naturalWidth===2112&&image.naturalHeight===2176)atlas=image;
    resolve(!!atlas)
   };
   image.onerror=()=>resolve(false);
@@ -39,14 +45,14 @@ function stamp(ctx,cell,x,y,width,height,pivotX=.5,pivotY=1,flip=false){
  ctx.restore()
 }
 
-function treeDimensions(o){
+function treeDimensions(o,scale=1){
  const variant=Math.abs(Math.floor(o.x/29)+Math.floor(o.y/43))%WINTER_TREES;
- const height=clamp(o.radius*(variant===1?4.65:4.0),175,530);
+ const height=clamp(o.radius*(variant===1?4.65:4.0)*scale,175,560);
  return {variant,height,width:height*TREE_WIDTH/TREE_HEIGHT,flip:(o.variant??0)>.5}
 }
 
-function paintWinterTree(ctx,o){
- const {variant,height,width,flip}=treeDimensions(o);
+function paintWinterTree(ctx,o,scale=1){
+ const {variant,height,width,flip}=treeDimensions(o,scale);
  stamp(ctx,[variant*TREE_WIDTH,544,TREE_WIDTH,TREE_HEIGHT],o.x,o.y,width,height,
   .5,248/TREE_HEIGHT,flip)
 }
@@ -56,13 +62,13 @@ function paintBridgePost(ctx,x,y,width,deck=false,flip=false){
  stamp(ctx,cell,x,y,width,width*cell[3]/cell[2],deck?.36:.42,.97,flip)
 }
 
-function paintTreeContact(ctx,o){
+function paintTreeContact(ctx,o,scale=1){
  if(typeof ctx.createRadialGradient!=="function")return;
  // A broad shadow falls away from the shaded trunk, with a second, tight
  // contact at the actual root rather than the middle of the canopy.
  const radius=o.radius;
  for(const [x,y,w,h,opacity] of [
-  [o.x+radius*.46,o.y+radius*.12,radius*1.4,radius*.47,.25],
+  [o.x+radius*(.46+(scale-1)*1.4),o.y+radius*.12,radius*1.4*scale,radius*.47*scale,.25],
   [o.x,o.y-1,radius*.57,radius*.23,.38]
  ]){
   ctx.save();ctx.translate(x,y);ctx.scale(w,h);
@@ -98,15 +104,22 @@ function create(geometry,footprint){
   if(geometry.waterFootprintAt(x,y,bridge.halfWidth+38)?.id===bridge.waterway){exitBank=at;break}
  }
  if(!bankDistance||!exitBank)return null;
- const village=onRoad(road,0),lane=onRoad(road,road.total*.48),landing=onRoad(bridge,bankDistance*.48);
+ const village=onRoad(road,0),landing=onRoad(bridge,bankDistance*.48);
  const west=onRoad(bridge,Math.max(0,bankDistance-220)),east=onRoad(bridge,Math.min(bridge.total,exitBank+320));
  const scenes=[
   [village.x+34,village.y+35,3330,2670,0,0],
-  [lane.x,lane.y-12,4030,3180,PANEL_WIDTH,0],
   [landing.x+85,landing.y+6,3580,2840,2*PANEL_WIDTH,0],
   [west.x,west.y+37,1820,2310,0,1088],
   [east.x,east.y-52,2250,2410,PANEL_WIDTH,1088]
  ];
+ for(const [i,at,dx,dy,width,height] of [
+  [0,.245,8,12,2720,2080],
+  [1,.485,60,-36,2780,2220],
+  [2,.735,4,30,2840,2110]
+ ]){
+  const p=onRoad(road,road.total*at);
+  scenes.push([p.x+dx,p.y+dy,width,height,i*PANEL_WIDTH,1632])
+ }
  const verges=[];
  function addVerge(route,distance,side,gap,cell,width){
   const p=onRoad(route,distance),x=p.x+p.nx*side*gap,y=p.y+p.ny*side*gap;
@@ -121,11 +134,12 @@ function create(geometry,footprint){
  // The larger shapes frame alternating sides of the actual east lane. Each
  // shelf has several ground contacts verified clear of the physical path.
  for(const [distance,side,gap,cell,width] of [
-  [480,-1,290,0,488],[672,-1,335,3,250],[1060,1,288,1,402],
-  [1345,1,370,3,345],[1840,-1,270,2,530],[2120,-1,374,1,385],
-  [2605,1,274,0,510],[2855,1,340,3,380],[3330,-1,281,1,550],
-  [3610,-1,348,0,368],[4160,1,298,2,560],[4480,1,372,3,375],
-  [4870,-1,270,0,500],[5140,-1,335,1,370],[5420,1,257,3,359]
+  [480,-1,290,0,470],[645,-1,331,3,268],[1070,1,272,1,448],
+  [1210,1,398,0,340],[1370,1,337,3,320],[1680,-1,228,3,343],
+  [2190,-1,275,1,450],[2330,-1,361,0,368],[2580,-1,260,3,350],
+  [2930,1,339,0,510],[3220,1,325,3,460],[3730,-1,221,3,377],
+  [4010,-1,265,1,490],[4190,-1,377,3,410],[4480,-1,356,2,586],
+  [5000,1,330,0,510],[5130,1,466,3,477],[5420,1,257,3,359]
  ])if(distance<road.total)addVerge(road,distance,side,gap,cell,width);
  for(const [fraction,side,gap,cell,width] of [
   [.18,1,326,1,440],[.29,-1,295,0,450],[.48,1,260,3,340],
@@ -183,7 +197,7 @@ function create(geometry,footprint){
    const variation=.5+.5*Math.sin(index*2.398+1.7);
    const cell=(index*7+1)%4;
    ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.atan2(-o.nx,o.ny));
-   ctx.globalAlpha=.50+variation*.24;
+   ctx.globalAlpha=Math.min(.83,(.50+variation*.24)*(o.wearStrength??1));
    stamp(ctx,[cell*TREAD_WIDTH,800,TREAD_WIDTH,TREAD_HEIGHT],0,0,
     124+variation*124,Math.min(width,70+variation*42),.5,.5,variation<.3);
    ctx.restore()
@@ -211,7 +225,24 @@ function create(geometry,footprint){
   stamp(ctx,COBBLES,direction*155,19,141,route.halfWidth*.82,.5,.5,direction>0);
   ctx.restore()
  }
- return {paintGround,paintVerges,paintWear,vergeCount:verges.length,shoreCount:shores.length,
+ function laneProfile(edge,distance){
+  if(edge!==road)return null;
+  const t=clamp(distance/road.total,0,1);
+  const upper=Math.max(1,eastLane.findIndex(([at])=>at>=t));
+  const [a,driftA,wearA]=eastLane[upper-1],[b,driftB,wearB]=eastLane[upper];
+  const linear=clamp((t-a)/(b-a),0,1),ease=linear*linear*(3-2*linear);
+  return {drift:driftA+(driftB-driftA)*ease,wear:wearA+(wearB-wearA)*ease}
+ }
+ function canopyScale(o){
+  const [a,b]=road.path;
+  const at=window.VeilwardGeometry.closest(o.x,o.y,a,b);
+  // Existing trunks shelter this side of the ridge. Keep the square and
+  // the bridge approach in their existing scale so each has its own shape.
+  if(at.t<.31||at.t>.86||at.d>520)return 1;
+  const sunward=(b[0]-a[0])*(o.y-a[1])-(b[1]-a[1])*(o.x-a[0])>0;
+  return sunward?1.52:1.27
+ }
+ return {paintGround,paintVerges,paintWear,laneProfile,canopyScale,vergeCount:verges.length,shoreCount:shores.length,
   paintCoping,paintAbutment,treatsRoad:route=>winterRoads.has(route.id)}
 }
 

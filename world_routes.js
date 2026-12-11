@@ -165,9 +165,11 @@ function create(model,geometry,options={}){
     if(samples.length&&i===0)continue;
     const along=(i/steps)*len,distance=prior+along;
     const atJoin=Math.min(1,along/138,(len-along)/138);
-    const drift=(roadNoise(distance,packed?570:330,seed,47)*2-1)*.88+
+    const lane=hollowreach?.laneProfile(road,distance);
+    const drift=(lane?.drift??((roadNoise(distance,packed?570:330,seed,47)*2-1)*.88))+
      (roadNoise(distance,packed?185:113,seed,71)*2-1)*.21;
-    const offset=radius*(packed?.74:.66)*Math.max(-1,Math.min(1,drift))*atJoin;
+    const limit=lane ? .88 : packed ? .74 : .66;
+    const offset=radius*limit*Math.max(-1,Math.min(1,drift))*atJoin;
     const x=a[0]+dx*along-dy*offset,y=a[1]+dy*along+dx*offset;
     // The narrow streets run into one walkable plaza surface. Let their
     // worn treads dissolve into the broad paving as they reach its center.
@@ -179,7 +181,7 @@ function create(model,geometry,options={}){
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
     const right=Math.min(free,shoulder*(.79+.48*roadNoise(distance,172,seed,97)));
     const wearWidth=2*free*approach;
-    samples.push({x,y,nx:-dy,ny:dx,left,right,wearWidth})
+    samples.push({x,y,nx:-dy,ny:dx,left,right,wearWidth,wearStrength:lane?.wear})
    }
   }
   return samples
