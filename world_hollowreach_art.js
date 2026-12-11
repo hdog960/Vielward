@@ -5,11 +5,13 @@
 (function(){
 "use strict";
 
-const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=2";
+const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=3";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const TREE_WIDTH=156,TREE_HEIGHT=256;
 const VERGE_WIDTH=220,VERGE_HEIGHT=104;
 const TREAD_WIDTH=240,TREAD_HEIGHT=76;
+const FROST_LIGHT=[980,800,104,214],DECK_POST=[1090,800,104,214];
+const COPING=[1210,800,226,76],COBBLES=[1440,800,248,82];
 const WINTER_TREES=5;
 const winterRoads=new Set(["village--joren","village--bridge_w","bridge_w--bridge_e"]);
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -47,6 +49,11 @@ function paintWinterTree(ctx,o){
  const {variant,height,width,flip}=treeDimensions(o);
  stamp(ctx,[variant*TREE_WIDTH,544,TREE_WIDTH,TREE_HEIGHT],o.x,o.y,width,height,
   .5,248/TREE_HEIGHT,flip)
+}
+
+function paintBridgePost(ctx,x,y,width,deck=false,flip=false){
+ const cell=deck?DECK_POST:FROST_LIGHT;
+ stamp(ctx,cell,x,y,width,width*cell[3]/cell[2],deck?.36:.42,.97,flip)
 }
 
 function paintTreeContact(ctx,o){
@@ -182,9 +189,31 @@ function create(geometry,footprint){
    ctx.restore()
   }
  }
+ function paintCoping(ctx,route,from,to,offset,bounds){
+  const side=Math.sign(offset);
+  for(let i=0,at=from+42;at<to-26;i++,at+=122+Math.abs(Math.sin(i*2.43+side))*54){
+   const p=onRoad(route,at),x=p.x+p.nx*offset,y=p.y+p.ny*offset;
+   if(!visible(x,y,98,bounds))continue;
+   const width=104+Math.abs(Math.sin(i*1.8+side))*52;
+   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(-p.nx,p.ny));
+   ctx.globalAlpha=.62+(i%3)*.09;
+   stamp(ctx,COPING,0,0,width,width*.26,.5,.55,side<0);ctx.restore()
+  }
+ }
+ function paintAbutment(ctx,route,from,direction,bounds){
+  // The cobbles are half buried in the landing. Smaller broken patches
+  // lead away from each squared timber end into the packed-snow approach.
+  const p=onRoad(route,from);
+  if(!visible(p.x,p.y,290,bounds))return;
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(-p.nx,p.ny)+direction*.05);
+  stamp(ctx,COBBLES,direction*69,-6,222,route.halfWidth*1.66,.5,.5,direction<0);
+  ctx.globalAlpha=.63;
+  stamp(ctx,COBBLES,direction*155,19,141,route.halfWidth*.82,.5,.5,direction>0);
+  ctx.restore()
+ }
  return {paintGround,paintVerges,paintWear,vergeCount:verges.length,shoreCount:shores.length,
-  treatsRoad:route=>winterRoads.has(route.id)}
+  paintCoping,paintAbutment,treatsRoad:route=>winterRoads.has(route.id)}
 }
 
-window.VeilwardHollowreachArt={load,create,treeDimensions,paintWinterTree,paintTreeContact,get ready(){return !!atlas}};
+window.VeilwardHollowreachArt={load,create,treeDimensions,paintWinterTree,paintTreeContact,paintBridgePost,get ready(){return !!atlas}};
 })();

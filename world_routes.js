@@ -522,15 +522,9 @@ function create(model,geometry,options={}){
    const ramp=materialPattern(ctx,"slate",first,angle*.27,1.42);
    ctx.save();
    if(snowyApproach){
-    // Packed snow and intermittent worn stone lead up to a short abutment.
-    // The source route and its edge guards still span the full approach.
     strokePath(ctx,e.path,"rgba(105,116,136,.085)",e.halfWidth*1.42);
-    ctx.globalAlpha=.57;
-    for(const [start,end] of [[Math.max(0,span.start-360),span.start],
-      [span.end,Math.min(e.total,span.end+360)]]){
-     const apron=routeSection(e,start,end);
-     if(apron.length>=2)strokePath(ctx,apron,ramp||style.dark,e.halfWidth*1.57)
-    }
+    hollowreach.paintAbutment(ctx,e,span.start,-1,bounds);
+    hollowreach.paintAbutment(ctx,e,span.end,1,bounds);
    }else{
     strokePath(ctx,e.path,"rgba(36,43,48,.20)",e.halfWidth*1.87);
     ctx.globalAlpha=.65;
@@ -612,16 +606,12 @@ function create(model,geometry,options={}){
      // Dry approaches keep their real guard as low masonry. The raised
      // balustrade and post silhouettes begin at the source water span.
      for(const [from,to] of [[start,Math.min(end,span.start)],[Math.max(start,span.end),end]]){
+      if(snowyApproach){hollowreach.paintCoping(ctx,e,from,to,offset,bounds);continue}
       const coping=routeSection(e,from,to,offset);
       if(coping.length<2)continue;
-      if(snowyApproach){
-       strokePath(ctx,coping,"rgba(49,67,89,.23)",10);
-       strokePath(ctx,coping,"rgba(187,199,217,.48)",4);
-      }else{
-       strokePath(ctx,coping,"rgba(35,43,47,.53)",17);
-       strokePath(ctx,coping,"#7b817f",8);
-       strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
-      }
+      strokePath(ctx,coping,"rgba(35,43,47,.53)",17);
+      strokePath(ctx,coping,"#7b817f",8);
+      strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
      }
     }
     const rail=routeSection(e,span?Math.max(start,span.start):start,span?Math.min(end,span.end):end,offset);
@@ -645,6 +635,16 @@ function create(model,geometry,options={}){
    for(const [end,neighbor] of [[deckPath[0],deckPath[1]],[deckPath.at(-1),deckPath.at(-2)]]){
     const dx=neighbor[0]-end[0],dy=neighbor[1]-end[1],length=Math.hypot(dx,dy)||1;
     landing(ctx,end,[dx/length,dy/length],style,e.halfWidth)
+   }
+  }
+  if(snowyApproach){
+   const art=window.VeilwardHollowreachArt;
+   for(const side of [-1,1]){
+    const ends=routeSection(e,span.start,span.end,e.halfWidth*.87*side);
+    for(const point of [ends[0],ends.at(-1)]){
+     if(!point||!closeTo(bounds,point,point,145))continue;
+     art.paintBridgePost(ctx,...point,36,true,side<0)
+    }
    }
   }
  }

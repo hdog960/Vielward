@@ -189,6 +189,9 @@ function create(model,geometry,options={}){
   ctx.restore();return true
  }
  function paintWinterScenery(ctx,o){
+  if(o.kind==="bridge_post"&&o.anchor==="bridge_w"&&hollowreach){
+   window.VeilwardHollowreachArt.paintBridgePost(ctx,o.x,o.y,o.r*2.72);return true
+  }
   if(o.kind==="market_stall")return stampLandmark(ctx,"stall",o.x,o.y+o.r*.57,o.r*2.24,o.seed%2===0);
   if(o.kind==="stone_wall")return stampLandmark(ctx,"wall",o.x,o.y+o.r*.23,o.r*2.4,o.seed%2===0);
   if(o.kind==="obelisk"){
