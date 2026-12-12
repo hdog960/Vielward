@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 181, "The regional paintings connect the lower Thawline all the way to Stoneford");
+ assert.equal(winter.regionalGround.length, 192, "The regional paintings connect Stoneford through Greenwood South to the Hearth");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -623,6 +623,17 @@ try {
   ["lower-thaw-chipped-bank","thaw_lower--ford_w",.39],
   ["lower-thaw-worn-clay","thaw_lower--ford_w",.65],
   ["lower-thaw-stoneford-rise","thaw_lower--ford_w",.90],
+  ["greenwood-ford-gravel-break","ford_e--greenwood_south",.105],
+  ["greenwood-ford-sedge-lowland","ford_e--greenwood_south",.287],
+  ["greenwood-ford-exposed-duff","ford_e--greenwood_south",.477],
+  ["greenwood-ford-bracken-loam","ford_e--greenwood_south",.672],
+  ["greenwood-south-trail-fork","ford_e--greenwood_south",.867],
+  ["greenwood-hearth-south-shale","greenwood_south--greenwood_hearth",.069],
+  ["greenwood-hearth-south-litter","greenwood_south--greenwood_hearth",.230],
+  ["greenwood-hearth-south-root-bed","greenwood_south--greenwood_hearth",.389],
+  ["greenwood-hearth-south-fern-bed","greenwood_south--greenwood_hearth",.551],
+  ["greenwood-hearth-south-ochre","greenwood_south--greenwood_hearth",.713],
+  ["greenwood-hearth-south-grass","greenwood_south--greenwood_hearth",.874],
   ["stoneford-west-thaw","ford_w--ford_e",.11],
   ["stoneford-west-dry-loam","ford_w--ford_e",.40],
   ["stoneford-east-pebbled-bank","ford_w--ford_e",.75],
@@ -690,7 +701,8 @@ try {
  await capture("night-stoneford-shallows",{...stoneford,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  assert.equal(await page.evaluate(()=>window.VeilwardIllustration.thawSaplingsReady),true,"The local four rooted saplings must decode offline");
- assert.equal(preparedSources.size,60,"All sixty regional ground sheets must decode at the gameplay camera");
+ assert.equal(await page.evaluate(()=>window.VeilwardGreenwoodArt.southernTreesReady),true,"The four rooted southern Greenwood trees must decode offline");
+ assert.equal(preparedSources.size,62,"All sixty-two regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

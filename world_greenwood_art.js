@@ -588,20 +588,25 @@ function makeFallsBankStudies(){
 }
 
 const WOODLAND_SCENERY="./assets/veilward_greenwood_setpieces.webp?v=1";
+const SOUTHERN_TREES="./assets/veilward_greenwood_south_rooted_trees.webp?v=1";
+const SOUTH_TREE_WIDTH=768,SOUTH_TREE_HEIGHT=832,SOUTH_TREE_FOOT=708;
+const SOUTH_TREE_EXTENTS=[[398,472],[535,583],[328,718],[400,659]];
 const WOODLAND_CELLS={oak:[0,0,184,192],pine:[184,0,118,192],
  shale:[302,0,184,82],roots:[486,0,175,82]};
 const WOODLAND_FEET={oak:[.50,187/192],pine:[56/118,188/192]};
-let woodlandScenery=null,woodlandSceneryLoad=null;
+let woodlandScenery=null,southernTrees=null,woodlandSceneryLoad=null;
 function loadWoodlandScenery(){
- if(!woodlandSceneryLoad)woodlandSceneryLoad=new Promise(resolve=>{
-  const image=new Image();image.decoding="async";
-  image.onload=()=>{
-   if(image.naturalWidth===661&&image.naturalHeight===192)woodlandScenery=image;
-   resolve(!!woodlandScenery)
-  };
-  image.onerror=()=>resolve(false);
-  image.src=WOODLAND_SCENERY
- });
+ function loadSheet(path,width,height){
+  return new Promise(resolve=>{
+   const image=new Image();image.decoding="async";
+   image.onload=()=>resolve(image.naturalWidth===width&&image.naturalHeight===height?image:null);
+   image.onerror=()=>resolve(null);
+   image.src=path
+  })
+ }
+ if(!woodlandSceneryLoad)woodlandSceneryLoad=Promise.all([
+  loadSheet(WOODLAND_SCENERY,661,192),loadSheet(SOUTHERN_TREES,SOUTH_TREE_WIDTH*2,SOUTH_TREE_HEIGHT*2)
+ ]).then(([scenery,trees])=>{woodlandScenery=scenery;southernTrees=trees;return !!scenery});
  return woodlandSceneryLoad
 }
 function drawWoodlandScenery(ctx,kind,x,y,width,height,flip=false){
@@ -786,6 +791,23 @@ function create({footprint,geometry,model,composedLookout=false}={}){
    Math.round(x-w*.5),Math.round(y-h),Math.round(w),Math.round(h));
   ctx.restore();return true
  }
+ function nearSouthernTrail(o){
+  if(!southernTrees||o.x<32600||o.x>44000||o.y<25500||o.y>32400)return false;
+  const trail=geometry.nearRoad(o.x,o.y,road=>road.id==="ford_e--greenwood_south"||road.id==="greenwood_south--greenwood_hearth",490);
+  return !!trail&&(trail.edge.from!=="greenwood_south"||trail.t<.91)
+ }
+ function paintSouthernTree(ctx,o,maxWidth,maxHeight){
+  if(!nearSouthernTrail(o))return false;
+  const variation=hash(Math.round(o.x),Math.round(o.y),761);
+  const column=Math.floor(variation*4)%2,row=o.kind==="pine"?1:0;
+  const [paintedWidth,paintedHeight]=SOUTH_TREE_EXTENTS[row*2+column];
+  const scale=Math.min(maxWidth/paintedWidth,maxHeight/paintedHeight)*(.88+variation*.12);
+  const width=SOUTH_TREE_WIDTH*scale,height=SOUTH_TREE_HEIGHT*scale;
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(o.x,o.y);ctx.scale(variation<.5?-1:1,1);
+  ctx.drawImage(southernTrees,column*SOUTH_TREE_WIDTH,row*SOUTH_TREE_HEIGHT,
+   SOUTH_TREE_WIDTH,SOUTH_TREE_HEIGHT,-width*.5,-SOUTH_TREE_FOOT*scale,width,height);
+  ctx.restore();return true
+ }
  function paintFeature(ctx,o){
   if(!o||!forest(o.x,o.y))return false;
   const falls=footprint.regionAt(o.x,o.y)?.id==="greenwood_falls";
@@ -807,6 +829,7 @@ function create({footprint,geometry,model,composedLookout=false}={}){
    const elder=o.authoredGrove?(o.kind==="oak"?1.20:1.08):1;
    const w=r*(o.kind==="oak"?5.4:4.6)*elder,
     h=r*(o.kind==="oak"?7.0:7.6)*elder;
+   if(paintSouthernTree(ctx,o,w,h))return true;
    if(woodlandScenery){
     const [, , sourceWidth,sourceHeight]=WOODLAND_CELLS[o.kind];
     if(drawWoodlandScenery(ctx,o.kind,o.x,o.y,w,Math.min(h,w*sourceHeight/sourceWidth),n%2===0))return true
@@ -3127,6 +3150,15 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   // on random new solid objects or painted pathways. Roads render afterward.
   const anchored=[...footprint.cells(bounds,420),...footprint.groves(bounds,420)];
   paintRootedUnderstory(ctx,bounds,anchored);
+  if(southernTrees&&typeof ctx.createRadialGradient==="function")for(const root of anchored){
+   if(!["oak","pine"].includes(root.kind)||!nearSouthernTrail(root)||geometry.waterFootprintAt(root.x,root.y,42))continue;
+   const reach=root.radius*1.5;
+   ctx.save();ctx.translate(root.x,root.y);ctx.scale(reach,reach*.55);
+   const shade=ctx.createRadialGradient(0,0,.12,0,0,1);
+   shade.addColorStop(0,"rgba(29,37,24,.51)");shade.addColorStop(.50,"rgba(29,37,24,.24)");
+   shade.addColorStop(1,"rgba(29,37,24,0)");ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);
+   ctx.restore()
+  }
   // R40y: interleaved canopy-filtered forest light beneath the EXISTING
   // Greenwood Falls old-growth roots. Each irregular translucent pool is
   // anchored to a verified original trunk; no new prop, collision or road.
@@ -3305,7 +3337,7 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
  return{load,stamp,paintFeature,paintForestFloor,paintRootedForestEdge,paintRoadVerges,paintRootedUnderstory,paintLandmarkHabitat,paintCanopyLinks,paintHearthEdgeBoughs,paintHearthUpperForest,paintForegroundCanopy,paintFallsRiverBanks,paintFallsOverlook,paintFallsRootedGorge,paintFallsCanopyBoughs,paintFallsComposedGround,paintFallsEscarpmentFloor,paintFallsRiverNativeLedges,fallsRockCandidates,fallsBankSources:()=>sourceFallsBanks().map(o=>({...o})),stats}
 }
 window.VeilwardGreenwoodArt={version:V,load,loadPainted,loadWoodlandScenery,
- get woodlandSceneryReady(){return !!woodlandScenery},create,drawWoodlandScenery,
+ get woodlandSceneryReady(){return !!woodlandScenery},get southernTreesReady(){return !!southernTrees},create,drawWoodlandScenery,
  get paintedReady(){return !!painted},
  get paintedSource(){return painted},
  get paintedError(){return paintedError}};
