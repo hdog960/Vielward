@@ -162,7 +162,7 @@ async function toggleWorldPreview(){
    window.VeilwardHollowreachArt?.load(),window.VeilwardWoodlandArt?.load(),
    window.VeilwardRasterPilot.loadLandmarkScenery?.(),window.VeilwardRoutes.loadMaterials?.(),
    window.VeilwardRasterPilot.loadWorkshopScenery?.(),
-   window.VeilwardTerrainArt.loadRegionalGround?.(),window.VeilwardTerrainArt.loadSceneGround?.(),
+   window.VeilwardTerrainArt.loadRegionalGround?.(),window.VeilwardTerrainArt.loadSceneGround?.(),window.VeilwardTerrainArt.loadDetailGround?.(),
    window.VeilwardTerrainArt.loadShoreScenery?.(),
    window.VeilwardTerrainArt.loadCliffScenery?.(),window.VeilwardTerrainArt.loadFallsRapids?.(),
    window.VeilwardTerrainArt.loadWaterMaterials?.(),window.VeilwardIllustration.loadHabitat?.()]);
@@ -176,7 +176,9 @@ async function toggleWorldPreview(){
   // R23: independently painted hearth cottage must decode BEFORE chunks
   // are cached. The old source-grounded house remains an art fallback.
   await window.VeilwardGreenwoodHearth?.load?.();
-  const stream=window.VeilwardWorldStream.create(blueprint,{geometry,footprint});
+  // Preserving more terrain texels under the gameplay camera reduces
+  // enlargement of close ground while keeping a bounded chunk cache.
+  const stream=window.VeilwardWorldStream.create(blueprint,{geometry,footprint,tileResolution:750,maxTiles:10});
   if(!stream.geometry||!stream.art||!stream.footprint||!stream.climate||!stream.routeArt||!stream.illustration||!stream.setpieces||!stream.raster||!window.VeilwardReview)throw Error("Phase 6 full world could not initialize");
   await new Promise(resolve=>requestAnimationFrame(resolve));
   stream.warm(stream.player.x,stream.player.y,viewWidth()+320,viewHeight()+320);

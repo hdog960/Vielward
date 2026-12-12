@@ -33,6 +33,12 @@ eq(frame.missing,0,"first painted camera view has no missing terrain");
 ok(stream.player.x>=frame.camera.x&&stream.player.x<frame.camera.x+frame.viewWidth,"initial camera includes player X");
 ok(stream.player.y>=frame.camera.y&&stream.player.y<frame.camera.y+frame.viewHeight,"initial camera includes player Y");
 ok(drawing.images>0,"actual generated tile canvases used");
+const detailed=World.create(blueprint,{canvasFactory:makeCanvas,tileResolution:750,maxTiles:6});
+for(let i=0;i<12;i++)detailed.render(ctx2d(),844,390,.78,.016);
+const warmed=detailed.stats();
+for(let i=0;i<6;i++)detailed.render(ctx2d(),844,390,.78,.016);
+eq(detailed.stats().tilesBuilt,warmed.tilesBuilt,"a smaller cache does not rebuild offscreen tiles at a stationary camera");
+eq(detailed.stats().tilePixels,750,"terrain density is retained across cached frames");
 const prevX=stream.player.x;stream.move(1,0,.055);
 ok(stream.player.x>prevX&&stream.player.moving&&stream.player.facing.x>0,"move + facing uses global coords");
 stream.move(0,0,.016);ok(!stream.player.moving,"idle movement frame stable");
@@ -121,6 +127,7 @@ function gameSession(){
       path.includes("veilward_route_materials.webp")?[256,256]:
       path.includes("veilward_terrain_materials.webp")?[1536,768]:
       path.includes("veilward_ground_compositions.webp")?[2112,3264]:
+      path.includes("veilward_gameplay_ground.webp")?[3344,941]:
       path.includes("veilward_falls_rapids.webp")?[216,320]:
       path.includes("veilward_shore_setpieces.webp")?[416,170]:
       path.includes("veilward_water_materials.webp")?[384,128]:

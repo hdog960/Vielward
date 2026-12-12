@@ -213,11 +213,11 @@ function create(model,options={}){
   ctx.restore();tilesBuilt++;
   return c
  }
- function trim(visible){
-  if(cache.size<=maxTiles)return;
+ function trim(visible,limit=maxTiles){
+  if(cache.size<=limit)return;
   const keep=new Set(visible.map(t=>chunkId(t.col,t.row)));
-  for(const [key] of cache){if(cache.size<=maxTiles)break;if(!keep.has(key))cache.delete(key)}
-  while(cache.size>maxTiles){const oldest=cache.keys().next().value;cache.delete(oldest)}
+  for(const [key] of cache){if(cache.size<=limit)break;if(!keep.has(key))cache.delete(key)}
+  while(cache.size>limit){const oldest=cache.keys().next().value;cache.delete(oldest)}
  }
  function cells(x,y,w,h,padding=0){
   const col0=clamp(Math.floor((x-padding)/size),0,columns-1),col1=clamp(Math.floor((x+w+padding)/size),0,columns-1);
@@ -283,7 +283,11 @@ function create(model,options={}){
   camera.x+=(targetX-camera.x)*smooth;
   camera.y+=(targetY-camera.y)*smooth;
   const visible=cells(camera.x,camera.y,viewW,viewH,0);
-  const nearby=cells(camera.x,camera.y,viewW,viewH,size);
+  const visibleKeys=new Set(visible.map(t=>t.key));
+  const cacheLimit=Math.max(maxTiles,visible.length);
+  const prefetchSlots=cacheLimit-visible.length;
+  const nearby=prefetchSlots?cells(camera.x,camera.y,viewW,viewH,size)
+   .filter(t=>!visibleKeys.has(t.key)).slice(0,prefetchSlots):[];
   // Paint every visible square immediately. Missing tiles get a *colored*
   // fallback rather than black; nearby tiles stream within a bounded budget.
   ctx.save();ctx.imageSmoothingEnabled=false;
@@ -301,9 +305,9 @@ function create(model,options={}){
     [camera.x,camera.y,camera.x+viewW,camera.y+viewH],player,"back");
   ctx.restore();
   // Stream only a couple of tiles per rendered frame; cull old tiles.
-  const queue=[...missing,...nearby.filter(t=>!cache.has(t.key)&&!missing.some(m=>m.key===t.key))];
+  const queue=[...missing,...nearby.filter(t=>!cache.has(t.key))];
   for(const t of queue.slice(0,2))ensure(t);
-  trim(nearby);peakCache=Math.max(peakCache,cache.size);
+  trim(visible.concat(nearby),cacheLimit);peakCache=Math.max(peakCache,cache.size);
   visibleTiles=visible.length;renderSerial++;
   return {camera,viewWidth:viewW,viewHeight:viewH,zoom,missing:missing.length}
  }
@@ -338,7 +342,7 @@ function create(model,options={}){
   const r=nearestRegion(model,player.x/unit,player.y/unit);
   return r?r.name:"Unmapped wilderness"
  }
- function stats(){return{tilesBuilt,cachedTiles:cache.size,peakCachedTiles:peakCache,
+ function stats(){return{tilesBuilt,tilePixels:resolution,cachedTiles:cache.size,peakCachedTiles:peakCache,
   estimatedCachedRGBABytes:cache.size*resolution*resolution*4,
   visibleTiles,frame:renderSerial,region:regionName(),x:player.x,y:player.y,
   elevation:geometry?.elevationAt(player.x,player.y)??null,

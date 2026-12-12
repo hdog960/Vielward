@@ -30,6 +30,8 @@ const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=2";
 const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=9";
 const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=6;
+const DETAIL_GROUND="./assets/veilward_gameplay_ground.webp?v=1";
+const DETAIL_WIDTH=1672,DETAIL_HEIGHT=941;
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
@@ -43,6 +45,19 @@ function loadSceneGround(){
   image.src=SCENE_GROUND
  }).catch(()=>false);
  return sceneGroundLoad
+}
+let detailGround=null,detailGroundLoad=null;
+function loadDetailGround(){
+ if(!detailGroundLoad)detailGroundLoad=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===2*DETAIL_WIDTH&&image.naturalHeight===DETAIL_HEIGHT)detailGround=image;
+   resolve(!!detailGround)
+  };
+  image.onerror=()=>resolve(false);
+  image.src=DETAIL_GROUND
+ }).catch(()=>false);
+ return detailGroundLoad
 }
 const SHORE_SCENERY="./assets/veilward_shore_setpieces.webp?v=1";
 const SHORE_WIDTH=208, SHORE_HEIGHT=85;
@@ -282,6 +297,19 @@ function create(model,geometry,options={}){
  const woodland=options.woodland||null;
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
+ const lane=roads.find(road=>road.id==="village--bridge_w");
+ const ridgeDistance=(lane?.total??0)*.77;
+ const ridgePart=lane?.parts.find(([, , prior,length])=>prior+length>=ridgeDistance);
+ const fallsLanding=model.nodes.find(node=>node.id==="falls_e");
+ const detailAreas=[];
+ if(ridgePart){
+  const [a,b,prior,length]=ridgePart,t=(ridgeDistance-prior)/length;
+  detailAreas.push({cell:0,x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,width:1650,height:1030})
+ }
+ if(fallsLanding){
+  const [x,y]=fallsLanding.point;
+  detailAreas.push({cell:1,x:x*unit-116,y:y*unit+72,width:1710,height:1100})
+ }
  const groundCompositions=[
   ["village",600,70,4920,3500],
   ["greenwood_hearth",55,70,3330,2870],
@@ -994,6 +1022,16 @@ function create(model,geometry,options={}){
    ctx.restore()
   }
  }
+ function drawGameplayGround(ctx,bounds){
+  if(!detailGround)return;
+  for(const {cell,x,y,width,height} of detailAreas){
+   const left=x-width*.5,top=y-height*.5;
+   if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
+   ctx.save();ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(detailGround,cell*DETAIL_WIDTH,0,DETAIL_WIDTH,DETAIL_HEIGHT,left,top,width,height);
+   ctx.restore()
+  }
+ }
  function polygon(ctx,p){
   ctx.beginPath();for(let i=0;i<p.length;i++)i?ctx.lineTo(...p[i]):ctx.moveTo(...p[i]);ctx.closePath()
  }
@@ -1286,6 +1324,7 @@ function create(model,geometry,options={}){
   drawSceneGround(ctx,bounds);
   hollowreach?.paintGround(ctx,bounds);
   woodland?.paintGround(ctx,bounds);
+  drawGameplayGround(ctx,bounds);
   // R35d: exact-world continuous native river beneath physical paths.
   paintFallsWaterChannel(ctx,bounds);
   paintFallsRapids(ctx,bounds);
@@ -1337,6 +1376,7 @@ function create(model,geometry,options={}){
  }
  function diagnostics(){return{version:VERSION,atlasWidth:atlas.width,atlasHeight:atlas.height,
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
+  gameplayGround:detailGround?detailAreas.map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})):[],
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
@@ -1348,7 +1388,7 @@ function create(model,geometry,options={}){
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
   paintFallsShorelineTransition,fallsShoreBands,diagnostics}
 }
-window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGround,loadShoreScenery,loadWaterMaterials,loadCliffScenery,loadFallsRapids,
+window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGround,loadDetailGround,loadShoreScenery,loadWaterMaterials,loadCliffScenery,loadFallsRapids,
  get sceneGroundReady(){return !!sceneGround},
  get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},

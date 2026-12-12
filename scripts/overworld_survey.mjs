@@ -227,6 +227,14 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
+ assert.equal(winter.gameplayGround.length, 2, "Both full-density ground paintings must decode offline");
+ const cameraScale = await page.evaluate(() => {
+  const stream = window.surveyStream;
+  return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
+ });
+ assert.ok(cameraScale.zoom*cameraScale.chunkWidth/cameraScale.pixelsPerChunk<=1.6, "The playable view must use the higher-resolution terrain cache");
+ for(const {width,height,sourceWidth,sourceHeight} of winter.gameplayGround)
+  assert.ok(Math.max(width/sourceWidth,height/sourceHeight)*cameraScale.zoom<=1, "Detail artwork must stay within its native pixel density at game zoom");
  assert.equal(winter.hollowreachLandscape, true, "The Hollowreach journey must load offline and use the source bridge");
  assert.ok(winter.hollowreachVergeCount >= 8, "The east lane and banks must have distinct dry-ground verges");
  assert.ok(winter.hollowreachShoreCount >= 3, "The weathered shelves must meet the original river banks");
