@@ -88,7 +88,8 @@
 | Greenwood Gate and native tree depth | [R175 15ae1d0](https://github.com/hdog960/Vielward/commit/15ae1d0f28cc888428926017956d8c4843b4297a) |
 | Nearby native ground streaming | [R176 113126a](https://github.com/hdog960/Vielward/commit/113126a7a246878abd8f6445692071e6fb924c12) |
 | Northern Hollowreach and Coldpine | [R177 3930585](https://github.com/hdog960/Vielward/commit/3930585bdc25fa71e479e69f3aa7cad454e03e58) |
-| Current development runtime | [R178 e119140](https://github.com/hdog960/Vielward/commit/e119140380a88195aab664c3ee76a586c546f940) |
+| Hermit trails and native Falls lanterns | [R178 e119140](https://github.com/hdog960/Vielward/commit/e119140380a88195aab664c3ee76a586c546f940) |
+| Current development runtime | [R179 28ac337](https://github.com/hdog960/Vielward/commit/28ac337e5c231838bf9180e9ec239f1d7eed338e) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -488,6 +489,16 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R179 Eastern Greenwood and the Old Crown approach
+
+Five native 1,672 × 941 ground paintings carry the 4,920-unit eastern road out of Greenwood Hearth. Compacted loam, spruce litter and weathered grit follow the original road width as it reaches Old Crown. Fifteen small verge placements clear the trail and sit on dry ground. Four new native tree profiles keep the original roots and live depth. The eastern Hearth trees use their complete silhouettes at the old roots, and the firewood rests at its original supply point. [Matched views and exact gameplay](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#greenwood-east-woodland)
+
+The isolated 844 × 390 recording starts at Greenwood Hearth and follows the original road east to the Old Crown junction and watchtower. It covered 14,120 world units in 86.0 seconds with every terrain chunk visible. The 95th-percentile frame interval was 17.9 ms, with 4 intervals over 100 ms and a 150 ms maximum. [Recorded timing](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r179-east-woodland-walk.json)
+
+The exact 411-view browser survey covered all 305 native terrain paintings on 95 regional sheets, 65 original roads in both directions, 48 camera anchors and seven crossings. The local Node regression suite passed. The offline update restored the R110 campaign save and verified 148 cached art assets. Desktop WebKit ran offline at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. [Exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r179-survey/survey.json) · [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r179-hearth-east-crowns.png)
+
+Hosted verification is queued. [Hosted regression](https://github.com/hdog960/Vielward/actions/runs/48959060878) · [Runtime-equivalent hosted visual check](https://github.com/hdog960/Vielward/actions/runs/48957929728)
+
 ## R178 Both Hermit approaches and the western Falls road
 
 Fourteen native 1,672 × 941 paintings carry both forest paths to the Hermit and the western river road between Stoneford and the Falls. Four separately painted tree crowns use the original collision-backed roots. Their live depth softens the foreground only where the Wanderer passes behind the crown. Both Falls lamps have new native art on their existing collider contacts. [Exact gameplay and matched canopy view](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#hermit-and-falls-trails)
@@ -528,4 +539,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R178 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R179 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
