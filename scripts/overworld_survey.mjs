@@ -238,10 +238,12 @@ try {
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
  assert.equal(winter.regionalGround.length, 261, "Native terrain follows the southern winter road from Hollowreach to the Thawline camp");
- assert.deepEqual(winter.residentGroundSources,[
+ const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1"
- ],"Hollowreach must open with the painted east lane and nearby southern snow prepared");
+ ];
+ assert.deepEqual(winter.residentGroundSources,hollowreachEntrySources,
+  "Hollowreach must open with the painted east lane and nearby southern snow prepared");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
@@ -841,10 +843,11 @@ try {
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-northwatch-masonry",{...await routeVisit("northwatch_span",2,true),backingPixels,deviceScaleFactor:2});
  await jump("village");
- await page.waitForFunction(()=>{
+ await page.waitForFunction(expected=>{
   const {residentGroundSources}=window.surveyStream.art.diagnostics();
-  return residentGroundSources.length===1&&residentGroundSources[0]==="./assets/veilward_hollowreach_east_lane_ground.webp?v=1";
- });
+  return residentGroundSources.length===expected.length&&
+   residentGroundSources.every((url,i)=>url===expected[i]);
+ },hollowreachEntrySources);
  await tap("#pauseBtn");
  await tap("#worldPreviewBtn");
  await page.waitForFunction(() => document.querySelector("#game").width===844);
