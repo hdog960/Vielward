@@ -1039,6 +1039,11 @@ try {
  assert.ok(await page.evaluate(()=>window.VeilwardIllustration.worldscarTreesReady),
   "The original wooded foothill contacts must load their native replacement trees offline");
  for(const [name,x,y,wetX,wetY] of [
+  ["phone-mossmere-west-wooded-bank",41097,39743,41395,39771],
+  ["phone-mossmere-northwest-bank",42482,36578,42579,36862],
+  ["phone-mossmere-northern-bay",46826,36667,46743,36955],
+  ["phone-mossmere-northeast-bank",51006,39118,50788,39323],
+  ["phone-mossmere-eastern-bank",51838,43302,51540,43265],
   ["phone-mossmere-southwest-bank",42620,45117,42800,45117],
   ["phone-mossmere-southern-bank",44156,46020,44156,45840],
   ["phone-mossmere-southeast-bank",48355,46188,48355,46008]
@@ -1056,6 +1061,8 @@ try {
   },[x,y,wetX,wetY]);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
   for(const url of sources)preparedSources.add(url);
+  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.mossmereOuterBankReady),true,
+   `The native dry and shallow water sheet must decode at ${name}`);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeHighlandGroundReady),true,

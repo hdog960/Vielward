@@ -126,7 +126,8 @@ function createMossmere(geometry,footprint){
     });
     if(clear){
      const cell=east?(i*3+side*2)%5:(i+side*2)%3;
-     shorePieces.push({x,y,angle,sign,width,height:width*(east?.43:.31),cell,image:landing.image})
+     const outerWest=!east&&ring===lake.polygon?Math.hypot(x-landing.x,y-landing.y):0;
+     shorePieces.push({x,y,angle,sign,width,height:width*(east?.43:.31),cell,image:landing.image,outerWest})
     }
    }else if(mossmereSouthShore&&ring===lake.polygon&&y>southBankLine){
     const width=ripple*(1.07+variation*.36),height=width*(.205+variation*.035);
@@ -138,7 +139,7 @@ function createMossmere(geometry,footprint){
     });
     if(clear){
      const inset=(variation-.59)*44;
-     wetSilt.push({x,y,angle,ripple,depth:42+variation*39});
+     wetSilt.push({x,y,angle,ripple,depth:42+variation*39,outer:true});
      shorePieces.push({x:x+nx*inset,y:y+ny*inset,angle,sign,width,height,
       cell:(i*5+side*3)%6,image:mossmereSouthShore})
     }
@@ -172,11 +173,13 @@ function createMossmere(geometry,footprint){
    wash.addColorStop(1,"rgba(110,155,143,0)");
    ctx.fillStyle=wash;ctx.fillRect(-1,-1,2,2);ctx.restore()
   }
+ }
+ function paintPads(ctx,bounds){
   for(const o of pads)if(visible(o.x,o.y,o.width,bounds))plant(ctx,o)
  }
- function paintReeds(ctx,bounds){
-  for(const {x,y,angle,ripple,depth} of wetSilt){
-   if(!visible(x,y,ripple,bounds))continue;
+ function paintReeds(ctx,bounds,nativeOuterBank=false){
+  for(const {x,y,angle,ripple,depth,outer} of wetSilt){
+   if(nativeOuterBank&&outer||!visible(x,y,ripple,bounds))continue;
    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(ripple*.75,depth);
    const silt=ctx.createRadialGradient(0,0,.05,0,0,1);
    silt.addColorStop(0,"rgba(49,57,39,.64)");
@@ -184,9 +187,12 @@ function createMossmere(geometry,footprint){
    silt.addColorStop(1,"rgba(49,57,39,0)");
    ctx.fillStyle=silt;ctx.fillRect(-1,-1,2,2);ctx.restore()
   }
-  for(const {x,y,angle,sign,width,height,cell,image} of shorePieces){
-   if(!visible(x,y,width*.65,bounds))continue;
+  for(const {x,y,angle,sign,width,height,cell,image,outerWest} of shorePieces){
+   if(nativeOuterBank&&image===mossmereSouthShore||!visible(x,y,width*.65,bounds))continue;
+   const opacity=nativeOuterBank&&outerWest?1-Math.max(0,Math.min(1,(outerWest-250)/185)):1;
+   if(!opacity)continue;
    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(1,sign);
+   ctx.globalAlpha=opacity;
    ctx.imageSmoothingEnabled=true;
    if(image===mossmereEastShore){
     ctx.globalAlpha=.61;
@@ -198,7 +204,7 @@ function createMossmere(geometry,footprint){
   }
   for(const o of reeds)if(visible(o.x,o.y,o.width,bounds))plant(ctx,o)
  }
- return {paintShallows,paintReeds,reedCount:reeds.length,padCount:pads.length,
+ return {paintShallows,paintPads,paintReeds,reedCount:reeds.length,padCount:pads.length,
   westShorePieces:shorePieces.filter(piece=>piece.image===mossmereWestShore).length,
   eastShorePieces:shorePieces.filter(piece=>piece.image===mossmereEastShore).length,
   southShorePieces:shorePieces.filter(piece=>piece.image===mossmereSouthShore).length}
@@ -320,13 +326,13 @@ function create(geometry,footprint){
   const [x,y]=nodes.get("falls_overlook");
   if(visible(x,y,395,bounds))stamp(ctx,TERRACE,x+62,y+27,702,385,-.12);
  }
- function paintVerges(ctx,bounds){
+ function paintVerges(ctx,bounds,nativeOuterBank=false){
   for(const {x,y,width,cell,angle,flip} of shelfArt){
    if(!visible(x,y,width*.75,bounds))continue;
    stamp(ctx,[cell*SHELF_WIDTH,1088,SHELF_WIDTH,SHELF_HEIGHT],x,y,width,
     width*SHELF_HEIGHT/SHELF_WIDTH,angle,flip)
   }
-  mossmere?.paintReeds(ctx,bounds)
+  mossmere?.paintReeds(ctx,bounds,nativeOuterBank)
  }
  const climbFlights=[[.152,275,108,-7,-.025],[.311,345,112,6,.015],[.479,414,124,-3,-.03],
   [.638,350,114,8,.024],[.811,305,126,-4,-.01]];

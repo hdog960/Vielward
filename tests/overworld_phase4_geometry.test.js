@@ -43,6 +43,12 @@ for(const solid of g.solids){
 const lake=[742*scale,649*scale],island=coords("island");
 ok(g.blocked(...lake)&&g.waterAt(...lake)?.id==="mossmere_lake","open lake blocks standing");
 ok(!g.blocked(...island),"island is walkable real ground");
+for(const [x,y] of [[40440,39920],[40440,40180],[53100,42565]]){
+ ok(!g.blocked(x,y)&&!g.blocked(x,y+5),"one side of the Mossmere road shoulder is no longer dry");
+ ok(g.step(x,y,x,y+5)&&g.step(x,y+5,x,y),"both steps between the original Mossmere road and its dry shoulder pass");
+}
+ok(g.blocked(41171,39148)&&g.waterAt(41171,39148)?.id==="frostbridge_river",
+ "the river reach between the two western shore areas remains a physical barrier");
 ok(!g.blocked(...coords("village")),"village square safely walkable");
 ok(g.blocked(-10,0)&&g.blocked(map.worldDesign.designWorldUnits[0]+10,1),"world boundaries always block feet");
 const requiredMaterials=["bridge-timber","stone-stairs","fordstone","packed-snow"];

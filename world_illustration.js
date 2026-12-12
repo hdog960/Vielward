@@ -180,6 +180,7 @@ function create(model,geometry,options={}){
  const hubs=footprint.source.hubs.map(h=>({...h,x:anchors[h.anchor][0],y:anchors[h.anchor][1],r:h.radius*unit}));
  const solidById=new Map(geometry.solids.map(s=>[s.id,s]));
  const wetlandY=(anchors.mossmere_s?.[1]??Infinity)-1450;
+ const exteriorLakeBank=geometry.waterways.find(water=>water.id==="mossmere_lake")?.polygon??[];
  const routeVerges=[];
  function placeRouteVerges(roadId,sites,atlas,extents){
   const road=geometry.roads.find(edge=>edge.id===roadId);
@@ -390,6 +391,11 @@ function create(model,geometry,options={}){
  function nearHeatherwoodTrack(o){
   return geometry.nearRoad(o.x,o.y,edge=>edge.id==="commons--heather_path"||edge.id==="heather_path--ravine_w",490)
  }
+ function nearMossmereBank(o){
+  if(nearSouthernMossmere(o))return true;
+  return exteriorLakeBank.some((point,index)=>
+   window.VeilwardGeometry.closest(o.x,o.y,point,exteriorLakeBank[(index+1)%exteriorLakeBank.length]).d<1040)
+ }
  function nearFrostbridgeFooting(o){
   return geometry.nearRoad(o.x,o.y,edge=>edge.crossing==="frostbridge_main",575)
  }
@@ -398,7 +404,7 @@ function create(model,geometry,options={}){
   const region=footprint.regionAt(o.x,o.y)?.id;
   if(region==="greenwood"||region==="greenwood_falls")return true;
   if(!o.solid||raster?.covers(o.x,o.y))return false;
-  if(region==="mossmere")return !!mossAlders&&o.kind==="oak"&&nearSouthernMossmere(o);
+  if(region==="mossmere")return !!mossAlders&&o.kind==="oak"&&nearMossmereBank(o);
   if(region==="heatherwood")return !!heatherwoodTrackHabitat&&o.kind==="oak"&&nearHeatherwoodTrack(o);
   if(region==="thawline")return !!thawSaplings&&nearThawTrail(o);
   if(region==="coldpine")return !!coldpineLodgeSpruces&&o.kind==="pine"&&nearColdpineSpruceStand(o);
@@ -407,7 +413,7 @@ function create(model,geometry,options={}){
   return !!worldscarTrees&&(region==="worldscar"||region==="old_crown")&&nearWorldscarApproach(o)
  }
  function paintMossmereAlder(ctx,o){
-  if(!mossAlders||!nearSouthernMossmere(o))return false;
+  if(!mossAlders||!nearMossmereBank(o))return false;
   const variant=hash(Math.round(o.x),Math.round(o.y),773),cell=Math.floor(variant*6)%3;
   return paintRootedTree(ctx,o,mossAlders,ALDER_EXTENTS[cell],cell,variant)
  }
@@ -465,7 +471,7 @@ function create(model,geometry,options={}){
    if(region==="thawline"&&nearThawTrail(o))paintPlantContact(ctx,Math.round(o.x),Math.round(o.y),width*1.36);
    return stampHabitat(ctx,kind,o.x,o.y,width,flip)
   }
-  if(region==="mossmere"&&mossHeath&&(o.kind==="scrub"||o.kind==="flowerbed")&&nearSouthernMossmere(o))
+  if(region==="mossmere"&&mossHeath&&(o.kind==="scrub"||o.kind==="flowerbed")&&nearMossmereBank(o))
    return stampGroundedPlant(ctx,o,mossHeath,clamp(radius*1.44,54,116),flip);
   if(heatherwoodTrackHabitat&&(region==="heatherwood"||region==="smugglers")&&
      (o.kind==="scrub"||o.kind==="flowerbed")&&nearHeatherwoodTrack(o))

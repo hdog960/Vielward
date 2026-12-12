@@ -394,7 +394,8 @@ const CLOSE_BASE_GROUND="./assets/veilward_close_base_floor.webp?v=1";
 const NATIVE_FLOOR_SIZE=1152,NATIVE_FLOOR_PERIOD=NATIVE_FLOOR_SIZE/WORLD_CELL;
 const NATIVE_FLOORS={
  heatherwood:{url:"./assets/veilward_heatherwood_meadow_floor.webp?v=1",image:null,loading:null},
- coldpine:{url:"./assets/veilward_coldpine_open_ground.webp?v=1",image:null,loading:null}
+ coldpine:{url:"./assets/veilward_coldpine_open_ground.webp?v=1",image:null,loading:null},
+ mossmere:{url:"./assets/veilward_mossmere_outer_bank.webp?v=1",width:NATIVE_FLOOR_SIZE*3,image:null,loading:null}
 };
 const CLOSE_WETLAND_GROUND="./assets/veilward_close_wetland_floor.webp?v=1";
 const CLOSE_SCREE_GROUND="./assets/veilward_close_scree_floor.webp?v=1";
@@ -626,7 +627,7 @@ function create(model,geometry,options={}){
    },
    prepare(area){
     if(ready||!groundIntersects(area,bounds))return null;
-    source.loading??=loadRegionalSheet(source.url,1,[0],NATIVE_FLOOR_SIZE*2,NATIVE_FLOOR_SIZE)
+    source.loading??=loadRegionalSheet(source.url,1,[0],source.width??NATIVE_FLOOR_SIZE*2,NATIVE_FLOOR_SIZE)
      .then(async result=>{
       const image=result?.panels[0]?.image;
       // Older browsers load the whole sheet as an image. Decode it before the first terrain draw.
@@ -717,6 +718,82 @@ function create(model,geometry,options={}){
  const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
+ const mossmereFloor=createNativeFloor("mossmere");
+ nativeFloors.push(mossmereFloor);
+ const shore=lake?.polygon??[];
+ const lakeCollars=roads.filter(road=>road.crossing&&road.waterway===lake?.id).flatMap(road=>road.parts);
+ const outerBankBounds=shore.length?[
+  Math.min(...shore.map(([x])=>x))-1180,Math.min(...shore.map(([,y])=>y))-1180,
+  Math.max(...shore.map(([x])=>x))+1180,Math.max(...shore.map(([,y])=>y))+1180
+ ]:null;
+ let bankPainter;
+ function* paintMossmereOuterBank(ctx,bounds,resolution,shallows=false){
+  const image=mossmereFloor.source.image;
+  if(!image||!outerBankBounds||!groundIntersects(bounds,outerBankBounds)||!inBounds(shore,bounds,1180))return;
+  const [left,top,right,bottom]=bounds,side=right-left;
+  const samples=26,step=side/(samples-2);
+  if(!bankPainter){
+   const layer=factory(),mask=factory();
+   mask.width=mask.height=samples;
+   bankPainter={layer,mask,painter:mask.getContext("2d")}
+  }
+  const {layer,mask,painter}=bankPainter;
+  const coats=shallows?[2]:[0,1];
+  const fields=coats.map(()=>painter.createImageData(samples,samples));
+  const visible=coats.map(()=>false);
+  const closest=window.VeilwardGeometry.closest;
+  for(let row=0;row<samples;row++)for(let col=0;col<samples;col++){
+   const x=left+(col-.5)*step,y=top+(row-.5)*step;
+   let distance=Infinity;
+   for(let i=0;i<shore.length;i++)distance=Math.min(distance,closest(x,y,shore[i],shore[(i+1)%shore.length]).d);
+   if(distance>(shallows?565:1180))continue;
+   const wet=window.VeilwardGeometry.pointInside([x,y],shore);
+   // The actual shore provides the contact. Modulation varies the visible peat and submerged sediment.
+   const ripple=terrainNoise(x,y,231,2251),wash=terrainNoise(x,y,548,2263);
+   let routeDistance=Infinity;
+   for(const [a,b] of lakeCollars)routeDistance=Math.min(routeDistance,closest(x,y,a,b).d);
+   const room=shallows?smoothstep(105,286,routeDistance):smoothstep(135,475,routeDistance);
+   const pixel=(row*samples+col)*4+3;
+   if(shallows){
+    const depth=wet?distance:-distance;
+    const irregular=(ripple-.5)*56;
+    const fade=smoothstep(-133+irregular*.63,-50,depth)*(1-smoothstep(122+wash*61,323+wash*100,depth+irregular));
+    const alpha=Math.round(fade*room*255);
+    visible[0]||=alpha>0;
+    fields[0].data[pixel]=alpha;
+    continue
+   }
+   const coverage=(1-smoothstep(680+wash*142,1010+wash*143,distance))*room;
+   const woodlandShare=1-smoothstep(43300,51100,x+(y-39600)*.23+(wash-.5)*1700);
+   const silt=smoothstep(.06,.93,(1-woodlandShare)*.75+ripple*.25);
+   const second=coverage*silt;
+   const first=second<1?(coverage-second)/(1-second):0;
+   fields[0].data[pixel]=Math.round(first*255);
+   fields[1].data[pixel]=Math.round(second*255);
+   visible[0]||=fields[0].data[pixel]>0;
+   visible[1]||=fields[1].data[pixel]>0
+  }
+  for(const [i,cell] of coats.entries()){
+   if(!visible[i])continue;
+   yield;
+   if(layer.width!==resolution||layer.height!==resolution)layer.width=layer.height=resolution;
+   const paint=layer.getContext("2d");
+   painter.putImageData(fields[i],0,0);
+   paint.setTransform(1,0,0,1,0,0);
+   paint.globalCompositeOperation="source-over";
+   paint.clearRect(0,0,resolution,resolution);
+   const scale=resolution/side,period=NATIVE_FLOOR_SIZE;
+   paint.setTransform(scale,0,0,scale,-left*scale,-top*scale);
+   paint.imageSmoothingEnabled=true;
+   for(let y=Math.floor(top/period)*period;y<bottom;y+=period)
+    for(let x=Math.floor(left/period)*period;x<right;x+=period)
+     paint.drawImage(image,cell*period,0,period,period,x,y,period,period);
+   paint.globalCompositeOperation="destination-in";
+   paint.drawImage(mask,left-step,top-step,side+2*step,side+2*step);
+   ctx.drawImage(layer,left,top,side,side)
+  }
+  if(visible.some(Boolean))yield;
+ }
  const fallsChannel=frostbridge?.line.slice(6)||[];
  const chasmReach=waterPaintingReach(chasm),fallsReach=waterPaintingReach(frostbridge,fallsChannel);
  const frostbridgeCrossingReach=waterPaintingReach(frostbridge,frostbridge?.line.slice(3,7));
@@ -1199,11 +1276,7 @@ function create(model,geometry,options={}){
   const plate=waterPlates?.lake||greenwoodFloor?.lake;
   const pattern=plate&&ctx.createPattern?.(plate,"repeat");
   const scale=pattern?(waterPlates?4:WORLD_CELL/16):1;
-  ctx.save();ctx.scale(scale,scale);ctx.beginPath();
-  for(const ring of [lake.polygon,lake.island]){
-   ring.forEach(([x,y],i)=>i?ctx.lineTo(x/scale,y/scale):ctx.moveTo(x/scale,y/scale));
-   if(ring.length)ctx.closePath()
-  }
+  ctx.save();ctx.scale(scale,scale);traceMossmere(ctx,scale);
   ctx.fillStyle=pattern||"#2b586f";ctx.fill("evenodd");
   ctx.clip("evenodd");
   ctx.save();ctx.scale(1/scale,1/scale);
@@ -1219,6 +1292,20 @@ function create(model,geometry,options={}){
    ctx.strokeStyle="rgba(185,200,167,.46)";ctx.lineWidth=18/scale;ctx.stroke();
   }
   ctx.restore()
+ }
+ function paintMossmerePads(ctx,bounds){
+  if(!woodland?.mossmere||!lake||!inBounds(lake.polygon,bounds))return;
+  ctx.save();traceMossmere(ctx,1);
+  ctx.clip("evenodd");
+  woodland.mossmere.paintPads(ctx,bounds);
+  ctx.restore()
+ }
+ function traceMossmere(ctx,scale){
+  ctx.beginPath();
+  for(const ring of [lake.polygon,lake.island]){
+   ring.forEach(([x,y],i)=>i?ctx.lineTo(x/scale,y/scale):ctx.moveTo(x/scale,y/scale));
+   if(ring.length)ctx.closePath()
+  }
  }
  const fallsChannelBounds=fallsChannel.length>1?[
   Math.min(...fallsChannel.map(p=>p[0]))-300,
@@ -2012,6 +2099,7 @@ function create(model,geometry,options={}){
    woodland?.paintGround(ctx,bounds,drawGroundPainting);
    drawGameplayGround(ctx,bounds,"falls-bank");
    drawGameplayGround(ctx,bounds);
+   yield* paintMossmereOuterBank(ctx,bounds,resolution);
    if(fallsAscent&&groundIntersects(fallsAscent.bounds,bounds))drawGameplayGround(ctx,bounds,"falls-ascent");
    woodland?.paintOverlook?.(ctx,bounds);
    paintNativeCliffs(ctx,bounds);
@@ -2019,6 +2107,8 @@ function create(model,geometry,options={}){
    paintFallsWaterChannel(ctx,bounds);
    paintFallsRapids(ctx,bounds);
    paintMossmere(ctx,bounds);
+   yield* paintMossmereOuterBank(ctx,bounds,resolution,true);
+   paintMossmerePads(ctx,bounds);
    paintRavine(ctx,bounds);
    yield;
    if(illustration)illustration.drawGround(ctx,bounds,!!regionAtlas);
@@ -2032,7 +2122,7 @@ function create(model,geometry,options={}){
    paintShoreArtwork(ctx,bounds);
    hollowreach?.paintFrostbridgeShore?.(ctx,bounds);
    hollowreach?.paintVerges(ctx,bounds);
-   woodland?.paintVerges(ctx,bounds);
+   woodland?.paintVerges(ctx,bounds,!!mossmereFloor.source.image);
    drawGameplayGround(ctx,bounds,"village-court");
    if(raster)raster.drawVillageGround(ctx,bounds,setpieces?.objects||[]);
    if(routeArt)routeArt.draw(ctx,bounds);else drawRoads(ctx,bounds);
@@ -2116,7 +2206,7 @@ window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGr
  get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
  get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeGround.forest},get heatherwoodMeadowFloorReady(){return !!NATIVE_FLOORS.heatherwood.image},get coldpineOpenGroundReady(){return !!NATIVE_FLOORS.coldpine.image},
- get closeWetlandGroundReady(){return !!closeGround.wetland},get closeScreeGroundReady(){return !!closeGround.scree},
+ get closeWetlandGroundReady(){return !!closeGround.wetland},get mossmereOuterBankReady(){return !!NATIVE_FLOORS.mossmere.image},get closeScreeGroundReady(){return !!closeGround.scree},
  get closeWinterGroundReady(){return !!closeGround.snow},get closeHighlandGroundReady(){return !!closeGround.highland},
  makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};
