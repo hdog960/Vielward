@@ -238,8 +238,10 @@ try {
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
  assert.equal(winter.regionalGround.length, 261, "Native terrain follows the southern winter road from Hollowreach to the Thawline camp");
- assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
-  "The first Hollowreach overworld scene must open with its local ground prepared");
+ assert.deepEqual(winter.residentGroundSources,[
+  "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
+  "./assets/veilward_hollowreach_south_snow.webp?v=1"
+ ],"Hollowreach must open with the painted east lane and nearby southern snow prepared");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
