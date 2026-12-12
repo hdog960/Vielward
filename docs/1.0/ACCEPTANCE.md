@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R202 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R203 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -54,6 +54,8 @@ Review terrain paintings, paths and contact points in the running game at the cl
 
 At the normal 0.78 zoom, a 1,500-world-unit chunk occupies 1,170 CSS pixels. R118 rendered the chunk at 375 × 375. R126 rendered it at 750 × 750 and R133 raised it to 1,125 × 1,125. The number of CSS pixels covered by a cached texel fell from 3.12 to 1.56 to 1.04. The twenty-seven eagerly decoded close ground paintings and three hundred and fifteen regional paintings use 1,672 × 941 source pixels and stay within their source dimensions in CSS pixels at the normal camera. The six separate Greenwood and Falls route paintings also use 1,672 × 941 source pixels and remain within 1.07 CSS pixels per source texel in that view. At a device scale factor of 2, the 844 × 390 landscape view uses a 1,688 × 780 game canvas. Frostbridge’s 1,672 × 337 timber artwork covers about 1,092 × 220 pixels in that backing canvas. The ordinary adventure uses its existing canvas size.
 
+R203 restores fine ground detail beyond Heatherwood’s close trail paintings. Each meadow source sample uses 96 pixels across 96 world units and the two materials blend over the original region influence and meadow climate. Matched views show greater detail at the grove and inside the upland shoulder, a gentler mix near the border, and the same ground beyond it. A continuous 844 × 390 walk follows the actual market and grove path into Old Crown.
+
 The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the same samples for water, route, solid and foliage clearance. Three matched 844 × 390 captures before and after the mask change were pixel-identical. Desktop profiling showed the Falls was recomputing the same clip across overlapping layers. The initial scene can still take time to warm, and device frame pacing remains unverified on a physical iPhone.
 
 ## Open visual defects and coverage limits
@@ -70,6 +72,8 @@ The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the
 The [issue register](../overworld/ISSUE_REGISTER.md) retains the original IDs and counts. These observations track the current review revision. Creator art acceptance remains pending.
 
 ## Asset provenance
+
+Heatherwood’s native base atlas is 2,304 × 1,152. It packs two repeating 1,152-square crops from original ImageGen outputs `610d39c3-e456-43fd-aad7-35dcdf9afd9c` and `9148c21e-267f-4001-9aed-7bf8985c5eed`. The exported WebP SHA-256 is `410689b659749a10b15068244ba230c82c415a2b91b8e899f1cf26d25532cdb4`.
 
 The new sprites were generated specifically for Veilward in this session with OpenAI ImageGen from original text descriptions. No reference image, game screenshot, third-party pack or downloaded asset was used as input. The delivery files are WebP sprites and edge-blended surface or scene paintings at the documented native resolutions. They are project artwork, with no separate third-party asset licensor or stock license. Existing asset provenance stays in the protected manifest and source art records.
 
