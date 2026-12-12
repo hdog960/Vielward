@@ -14,7 +14,7 @@
 |---|---|---|
 | Hollowreach | Village, Joren’s approach, workshop frontage, east lane, night and phone-sized views | The original cottages sit over a painted forecourt. Three new close paintings join the square outlet, wind drift and exposed slate to the existing ridge. The first overworld scene opens with the local painting prepared. |
 | Northwatch | Monument plaza, memorial frontage, bridge landings, two stair approaches and the ridge loop | Four close paintings cover the bridge’s dry approaches and grade to the stairs. Three bed the memorial flights into exposed limestone and snow. Eight more follow the loop from its upper trail to the return flights and landings. Seven paintings lead down East Ridge into Greenwood. Three local cairns use distinct grounded sprites on their original field contacts. Twenty further paintings follow the western high pass and the upper shelf all the way to Worldscar Outlook. |
-| Coldpine | Trail lodge, upper shelf, east saddle, wind gap, gorge descent and Northwatch span approach | Six distinct close paintings carry the trail from the lodge to the span. Snow partly buries the track as it crosses the wind gap. Review the remaining open ground beyond the main pass. |
+| Coldpine | Trail lodge, upper shelf, east saddle, wind gap, gorge descent and Northwatch span approach | Six distinct close paintings carry the trail from the lodge to the span. Snow partly buries the track as it crosses the wind gap. Two native limestone faces and a snowy apron anchor the exposed Coldpine escarpment. Four original dry viewpoints were visited from the lodge using the normal mover. |
 | Frostbridge | West drift and landing, over-water deck, east landing and thaw | Worn timber spans the actual river with ice pigment along the shore and stone at both ends. Four close snow and grit paintings carry the approaches through to dry ground. |
 | Thawline | East-bank drifts, lower slate, camp road and woodland approach | Seven paintings carry compact snow through damp grit and thawed loam to the existing woodland approach. Tread wear recedes in the drift and returns on exposed earth. The original camp shelter and clearing anchor the route. |
 | Greenwood | Hearth clearing, Hermit refuge and approach from Thawline | Four new paintings follow North Woods from fir duff and moss to Greenwood Gate. Separate close paintings cover the Hearth and south grove. Woodland trunks use the existing source roots. |
@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R185 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R186 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -239,6 +239,7 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_heatherwood_market_stalls.webp` | 1920 × 760. A plum cloth-dyer shelter and ochre herbalist at the original market ground contacts. | `a22ce04818dd92c84e54e0a1a78eb61177a46085d157392cff2605ba51060bf9` |
 | `assets/veilward_northwatch_memorial_landing.webp` | 1672 × 941. A wind-cut limestone and rime painting at the memorial stair arrival. | `ba677cfb8a9533bc895be281e3cd330db64f14b5ff28a2b1d377aaa37b0e3161` |
 | `assets/veilward_northwatch_memorial_treads.webp` | 1536 × 480. Four individual weathered limestone tread profiles used on the original Northwatch memorial flight. | `70a57b18963ceba6eb823c12e84711c8395ff23454eae644af7e20898384193b` |
+| `assets/veilward_coldpine_escarpment.webp` | 2440 × 1956. Two original Coldpine limestone faces aligned to the physical escarpment, with a feathered snowy toe. | `27946719e9831077fbf7878b35d108f48a0d2c5349a7721b6cebc131e842ddd1` |
 | `assets/veilward_ascent_stones.webp` | 896 × 288. Four painted low-relief profiles for the Northwatch, Falls, Old Crown and Worldscar ascents. The lip of each stone faces downhill along the source stair. | `0fcbd1ea6d63713bc2c6e9031312170047645e5719775df894b51eed9cb9c496` |
 | `assets/veilward_shore_setpieces.webp` | 416 × 170. Four bank cutouts follow the river, lake and island edges. Crossings retain their existing clear approaches. | `c508e848bac4e544ebe637c885b977f153fdd9da5107ca24bc6493ee2edfdfcd` |
 | `assets/veilward_water_materials.webp` | 384 × 128. Flowing winter and woodland water and calm lake ripples follow the source river centerline and lake rings. | `0a7f5015d92a7bb1385cc4302087fa7b196396185f1d27c7be1f357467f08b97` |
