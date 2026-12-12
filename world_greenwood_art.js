@@ -788,7 +788,9 @@ function create({footprint,geometry,model,composedLookout=false}={}){
  }
  function paintFeature(ctx,o){
   if(!o||!forest(o.x,o.y))return false;
-  if(!["oak","pine","flowerbed","scrub","boulder"].includes(o.kind))return false;
+  const falls=footprint.regionAt(o.x,o.y)?.id==="greenwood_falls";
+  const stone=o.kind==="boulder"||falls&&o.kind==="snowstone";
+  if(!stone&&!["oak","pine","flowerbed","scrub"].includes(o.kind))return false;
   let n=Math.floor(o.variant*849);
   const r=o.radius;
   if(o.kind==="oak"||o.kind==="pine"){
@@ -798,7 +800,7 @@ function create({footprint,geometry,model,composedLookout=false}={}){
    // painted sources decode, do not interleave the mismatched procedural
    // crown variant among otherwise coherent authored forest paintings.
    // The existing fallback remains available if paintings cannot load.
-   if((o.authoredGrove||footprint.regionAt(o.x,o.y)?.id==="greenwood_falls")&&
+   if((o.authoredGrove||falls)&&
       n%VARIANTS===1)n++;
    // Source-original R18 artwork keeps its native proportions. Only
    // selected, real old-growth roots get a slightly taller/wider crown.
@@ -809,7 +811,7 @@ function create({footprint,geometry,model,composedLookout=false}={}){
     const [, , sourceWidth,sourceHeight]=WOODLAND_CELLS[o.kind];
     if(drawWoodlandScenery(ctx,o.kind,o.x,o.y,w,Math.min(h,w*sourceHeight/sourceWidth),n%2===0))return true
    }
-   if(o.authoredFallsGrove&&footprint.regionAt(o.x,o.y)?.id==="greenwood_falls"){
+   if(o.authoredFallsGrove&&falls){
     const crowns=loadFallsCrowns();
     if(crowns){
      const variant=((Math.floor((o.variant||0)*997)+
@@ -822,11 +824,10 @@ function create({footprint,geometry,model,composedLookout=false}={}){
    }
    return stamp(ctx,o.kind,o.x,o.y,w,h,n)
   }
-  if(o.kind==="boulder"){
+  if(stone){
    // R35b: the original physically collidable Falls boulder remains a
    // painted R18 rock, but now shares an attached, painted moss and fern
    // foot instead of resembling a lone square sitting on green carpet.
-   const falls=footprint.regionAt(o.x,o.y)?.id==="greenwood_falls";
    if(falls&&painted){
     ctx.save();ctx.globalAlpha=.66;ctx.imageSmoothingEnabled=true;
     const ww=r*3.6,hh=r*.92;

@@ -626,6 +626,19 @@ try {
   assert.ok(result.residentGroundSources.includes("./assets/veilward_falls_current.webp?v=1"),"The distinct stream paintings must decode offline");
   for(const url of result.residentGroundSources)preparedSources.add(url);
   await capture(name,{...result.point,backingPixels,deviceScaleFactor:2});
+  if(name==="falls-northeast-river-shelf"){
+   assert.equal(await page.evaluate(()=>{
+    const {model,footprint,geometry}=window.surveyStream;
+    const stone=footprint.cells([35000,33500,35100,33600]).find(o=>o.id==="field_92_88");
+    if(!stone||!footprint.blocked(stone.x,stone.y,10))return false;
+    const painter=window.VeilwardGreenwoodArt.create({model,footprint,geometry});
+    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+    let paints=0;
+    const drawImage=ctx.drawImage.bind(ctx);
+    ctx.drawImage=(...args)=>{paints++;drawImage(...args)};
+    return painter.paintFeature(ctx,stone)&&paints>0;
+   }),true,"The original northeast boulder contact must use painted rock offline");
+  }
   if(name==="falls-downstream-west-bank"){
    await tap("#pauseBtn");await tap("#lightPreviewBtn");
    await capture("night-falls-downstream-west-bank",{...result.point,backingPixels,deviceScaleFactor:2});
