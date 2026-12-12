@@ -196,6 +196,7 @@ async function toggleWorldPreview(){
   // that detail while bounding the cache to about 34 MiB for typical views.
   const stream=window.VeilwardWorldStream.create(blueprint,{geometry,footprint,tileResolution:1125,maxTiles:7});
   if(!stream.geometry||!stream.art||!stream.footprint||!stream.climate||!stream.routeArt||!stream.illustration||!stream.setpieces||!stream.raster||!window.VeilwardReview)throw Error("Phase 6 full world could not initialize");
+  await stream.prepareGround?.(stream.player.x,stream.player.y);
   await new Promise(resolve=>requestAnimationFrame(resolve));
   stream.warm(stream.player.x,stream.player.y,viewWidth()+320,viewHeight()+320);
   worldPreview.stream=stream;worldPreview.review=window.VeilwardReview.create(blueprint,stream);

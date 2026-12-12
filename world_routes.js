@@ -182,6 +182,7 @@ function create(model,geometry,options={}){
  // Drift and wear describe the line inside each physical route. Snow,
  // fractured slate and grass each expose different stretches of the tread.
  const snowWear={shade:"60,74,87",dust:"156,153,141",contrast:.55};
+ const eastLaneWear={material:"slate",shade:"62,71,82",dust:"155,149,139",contrast:.27};
  const slateWear={shade:"91,69,86",dust:"151,128,113",contrast:.34};
  const meadowWear={material:"earth",shade:"79,68,45",dust:"161,138,91",contrast:.29};
  const ravineWear={material:"earth",shade:"83,57,46",dust:"151,112,87",contrast:.33};
@@ -192,6 +193,8 @@ function create(model,geometry,options={}){
  const frozenWear={material:"slate",shade:"68,72,76",dust:"140,137,124",contrast:.26};
  const thawWear={material:"earth",shade:"68,60,51",dust:"149,124,94",contrast:.27};
  const weatheredTrails=new Map([
+  ["village--bridge_w",[eastLaneWear,[[0,0,.48],[.10,-.62,.81],[.20,.76,.73],[.31,.38,.27],
+   [.42,-.76,.62],[.49,-.24,.14],[.61,.79,.80],[.74,.35,.56],[.87,-.68,.59],[1,0,.84]]]],
   ["colp_lodge--colp_ridge",[snowWear,[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
    [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]]],
   ["colp_ridge--north_bridge_w",[snowWear,[[0,0,.72],[.10,.78,.88],[.23,-.79,.90],[.35,.72,.38],
@@ -330,6 +333,7 @@ function create(model,geometry,options={}){
     }
    }
    ctx.restore();
+   if(packed)hollowreach.paintWear(ctx,winterWear.get(e.id),bounds,Math.abs(seed)%17);
    return true
   }
   // Use the same world climate at each shared road endpoint. A route

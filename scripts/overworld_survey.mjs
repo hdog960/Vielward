@@ -232,8 +232,9 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 54, "The regional paintings include the six high Ravine trail surfaces");
- assert.equal(winter.residentGroundSheets, 0, "Distant ground should remain outside the Hollowreach entry view");
+ assert.equal(winter.regionalGround.length, 57, "The regional paintings include the three Hollowreach east lane surfaces");
+ assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
+  "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
@@ -492,7 +493,10 @@ try {
   ["ravine-rim-split-stone","worldscar_return--ravine_high",.418],
   ["ravine-rim-ochre-bench","worldscar_return--ravine_high",.585],
   ["ravine-rim-inner-rim","worldscar_return--ravine_high",.752],
-  ["ravine-rim-lower-slate","worldscar_return--ravine_high",.919]
+  ["ravine-rim-lower-slate","worldscar_return--ravine_high",.919],
+  ["hollowreach-east-yard","village--bridge_w",.16],
+  ["hollowreach-east-drift","village--bridge_w",.36],
+  ["hollowreach-east-slate","village--bridge_w",.545]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -500,11 +504,14 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,19,"All nineteen regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,20,"All twenty regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await jump("village");
- await page.waitForFunction(()=>window.surveyStream.art.diagnostics().residentGroundSheets===0);
+ await page.waitForFunction(()=>{
+  const {residentGroundSources}=window.surveyStream.art.diagnostics();
+  return residentGroundSources.length===1&&residentGroundSources[0]==="./assets/veilward_hollowreach_east_lane_ground.webp?v=1";
+ });
  await tap("#pauseBtn");
  await tap("#worldPreviewBtn");
  await page.waitForFunction(() => document.querySelector("#game").width===844);
