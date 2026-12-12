@@ -99,6 +99,7 @@ const REGIONAL_TRAIL_GROUND=[
  ["mossmere_w--island","./assets/veilward_mossmere_west_bridge_ground.webp?v=1",[.077,.828,.955],[1840,1040]],
  ["mossmere_w--island","./assets/veilward_mossmere_west_bridge_water.webp?v=1",[.30,.63],[1980,1180],"mossmere-water"],
  ["island--mossmere_e","./assets/veilward_mossmere_causeway_ground.webp?v=1",[.076,.185,.869,.955],[1900,1070]],
+ ["island--mossmere_e","./assets/veilward_mossmere_causeway_native_banks.webp?v=1",[.192,.835],[1810,1040,0,.10]],
  ["island--mossmere_e","./assets/veilward_mossmere_causeway_water.webp?v=1",[.301,.514,.714],[2040,1190],"mossmere-water"],
  ["mossmere_south_water","./assets/veilward_mossmere_south_east_water.webp?v=1",[.097,.265,.435],[2135,665,175],"mossmere-water"],
  ["mossmere_south_water","./assets/veilward_mossmere_south_west_water.webp?v=1",[.605,.765,.916],[2135,665,175],"mossmere-water"],

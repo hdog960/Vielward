@@ -270,7 +270,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length,355,"Native ground follows all three Greenwood Falls grades and the other regional routes");
+ assert.equal(winter.regionalGround.length,357,"Native ground covers the original Mossmere shores and the other regional routes");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1442,7 +1442,32 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("falls-native-climb-night",{...await routeVisit("falls_e--falls_overlook",2,false,.638),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,128,"All regional ground sheets must decode at the gameplay camera");
+ const causewayEdge="island--mossmere_e";
+ const causewayBankSource="./assets/veilward_mossmere_causeway_native_banks.webp?v=1";
+ for(const [name,at,bank] of [
+  ["mossmere-native-causeway-island",.15,true],["mossmere-native-causeway-island-toe",.201,true],
+  ["mossmere-native-causeway-first-join",.301,false],["mossmere-native-causeway-second-join",.429,false],
+  ["mossmere-native-causeway-third-join",.584,false],["mossmere-native-causeway-fourth-join",.716,false],
+  ["mossmere-native-causeway-east-toe",.824,true],["mossmere-native-causeway-east",.872,true]
+ ]){
+  const view=await routeVisit(causewayEdge,2,false,at);
+  const contacts=await page.evaluate(({x,y})=>{
+   const world=window.surveyStream;
+   const wet=!!world.geometry.waterFootprintAt(x,y,0,water=>water.id==="mossmere_lake");
+   const {path,halfWidth}=world.geometry.roads.find(road=>road.id==="island--mossmere_e");
+   const [[x0,y0],[x1,y1]]=path;
+   const reach=(halfWidth+45)/Math.hypot(x1-x0,y1-y0);
+   const normal=[(y0-y1)*reach,(x1-x0)*reach];
+   return {wet,guarded:[-1,1].every(sign=>world.blocked(x+sign*normal[0],y+sign*normal[1])),
+    sources:world.art.diagnostics().residentGroundSources};
+  },view);
+  if(bank){
+   assert.ok(contacts.sources.includes(causewayBankSource),`Native bank ground must decode at ${name}`);
+   preparedSources.add(causewayBankSource)
+  }else assert.ok(contacts.wet&&contacts.guarded,`The original wet span must retain its off-deck water hazard at ${name}`);
+  await capture(name,{...view,wet:contacts.wet,backingPixels,deviceScaleFactor:2});
+ }
+ assert.equal(preparedSources.size,129,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);

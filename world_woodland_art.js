@@ -10,10 +10,12 @@ const FALLS_MASONRY="./assets/veilward_falls_masonry.webp?v=1";
 const MOSS_WEST_TIMBER="./assets/veilward_mossmere_west_timber.webp?v=1";
 const MOSS_WEST_RAIL="./assets/veilward_mossmere_west_rail.webp?v=1";
 const MOSS_WEST_SHORE="./assets/veilward_mossmere_west_shore.webp?v=1";
-const MOSS_EAST_STONE="./assets/veilward_mossmere_causeway_stone.webp?v=1";
-const MOSS_EAST_SHORE="./assets/veilward_mossmere_causeway_shore.webp?v=1";
+const MOSS_EAST_STONE="./assets/veilward_mossmere_causeway_stone.webp?v=2";
+const MOSS_EAST_SHORE="./assets/veilward_mossmere_causeway_shore.webp?v=2";
 const MOSS_SOUTH_SHORE="./assets/veilward_mossmere_south_shore.webp?v=1";
 const MOSS_DECK_WIDTH=2000,MOSS_DECK_HEIGHT=240;
+const MOSS_CAUSEWAY_WIDTH=1480,MOSS_CAUSEWAY_HEIGHT=180;
+const MOSS_CAUSEWAY_STATIONS=[0,.173,.371,.608,.808,1];
 const MOSS_POST_WIDTH=128,MOSS_POST_HEIGHT=210,MOSS_ROPE_WIDTH=640,MOSS_ROPE_HEIGHT=70;
 const MOSS_SHORE_WIDTH=512,MOSS_SHORE_HEIGHT=160;
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
@@ -40,8 +42,8 @@ function load(){
   loadImage(FALLS_MASONRY,1672,310),loadImage(MOSS_WEST_TIMBER,MOSS_DECK_WIDTH,MOSS_DECK_HEIGHT*2),
   loadImage(MOSS_WEST_RAIL,MOSS_ROPE_WIDTH*2,MOSS_POST_HEIGHT+MOSS_ROPE_HEIGHT),
   loadImage(MOSS_WEST_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT),
-  loadImage(MOSS_EAST_STONE,MOSS_DECK_WIDTH,MOSS_DECK_HEIGHT*3),
-  loadImage(MOSS_EAST_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT),
+  loadImage(MOSS_EAST_STONE,MOSS_CAUSEWAY_WIDTH,MOSS_CAUSEWAY_HEIGHT*5),
+  loadImage(MOSS_EAST_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT*2),
   loadImage(MOSS_SOUTH_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT*2),
   loadImage(FALLS_FLIGHTS,FALLS_FLIGHT_WIDTH,FALLS_FLIGHT_HEIGHT*5)
  ]).then(([scenery,floor,masonry,westTimber,westRail,westShore,eastStone,eastShore,southShore,flights])=>{
@@ -122,7 +124,10 @@ function createMossmere(geometry,footprint){
       !isWater(px-nx*53,py-ny*53)&&!geometry.nearRoad(px,py,undefined,east?25:65)&&
       !geometry.obstacle(px-nx*34,py-ny*34,10)
     });
-    if(clear)shorePieces.push({x,y,angle,sign,width,height:width*.31,cell:(i+side*2)%3,image:landing.image})
+    if(clear){
+     const cell=east?(i*3+side*2)%5:(i+side*2)%3;
+     shorePieces.push({x,y,angle,sign,width,height:width*(east?.43:.31),cell,image:landing.image})
+    }
    }else if(mossmereSouthShore&&ring===lake.polygon&&y>southBankLine){
     const width=ripple*(1.07+variation*.36),height=width*(.205+variation*.035);
     const clear=[-.40,0,.40].every(part=>{
@@ -183,6 +188,10 @@ function createMossmere(geometry,footprint){
    if(!visible(x,y,width*.65,bounds))continue;
    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(1,sign);
    ctx.imageSmoothingEnabled=true;
+   if(image===mossmereEastShore){
+    ctx.globalAlpha=.61;
+    ctx.globalCompositeOperation="multiply"
+   }
    ctx.drawImage(image,cell%3*MOSS_SHORE_WIDTH,Math.floor(cell/3)*MOSS_SHORE_HEIGHT,MOSS_SHORE_WIDTH,MOSS_SHORE_HEIGHT,
     -width*.5,-height*.5,width,height);
    ctx.restore()
@@ -366,10 +375,13 @@ function create(geometry,footprint){
   const west=route.crossing==="mossmere_west_footbridge";
   const image=west?mossmereWestTimber:mossmereEastStone;
   if(!image)return false;
-  const panels=west?2:3,from=Math.max(0,span.start-26),to=Math.min(route.total,span.end+54);
-  const length=(to-from)/panels,depth=route.halfWidth*1.98;
-  for(let i=0;i<panels;i++){
-   const p=station(route,from+(i+.5)*length);
+  const stations=west?[0,.5,1]:MOSS_CAUSEWAY_STATIONS;
+  const from=Math.max(0,span.start-(west?26:100)),to=Math.min(route.total,span.end+(west?54:120));
+  const sourceW=west?MOSS_DECK_WIDTH:MOSS_CAUSEWAY_WIDTH,sourceH=west?MOSS_DECK_HEIGHT:MOSS_CAUSEWAY_HEIGHT;
+  const reach=to-from,depth=route.halfWidth*(west?1.98:2.09);
+  for(let i=0;i<stations.length-1;i++){
+   const length=(stations[i+1]-stations[i])*reach;
+   const p=station(route,from+stations[i]*reach+length*.5);
    if(!visible(p.x,p.y,length*.64,bounds))continue;
    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);
    const shadow=ctx.createLinearGradient(0,depth*.22,0,depth*.74);
@@ -377,7 +389,7 @@ function create(geometry,footprint){
    shadow.addColorStop(1,"rgba(18,30,28,0)");
    ctx.fillStyle=shadow;ctx.fillRect(-length*.5,depth*.22,length,depth*.52);
    ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(image,0,i*MOSS_DECK_HEIGHT,MOSS_DECK_WIDTH,MOSS_DECK_HEIGHT,
+   ctx.drawImage(image,0,i*sourceH,sourceW,sourceH,
     -length*.5-2,-depth*.5,length+4,depth);
    ctx.restore()
   }
