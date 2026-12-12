@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 171, "The regional paintings include the Stoneford thaw, dry banks and shallow current");
+ assert.equal(winter.regionalGround.length, 181, "The regional paintings connect the lower Thawline all the way to Stoneford");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -613,6 +613,16 @@ try {
   ["mossmere-causeway-east-water","island--mossmere_e",.714],
   ["mossmere-causeway-east-landing","island--mossmere_e",.869],
   ["mossmere-causeway-meadow","island--mossmere_e",.955],
+  ["lower-thaw-camp-edge","thaw_camp--thaw_lower",.08],
+  ["lower-thaw-seeping-frost","thaw_camp--thaw_lower",.23],
+  ["lower-thaw-melt-gravel","thaw_camp--thaw_lower",.38],
+  ["lower-thaw-slate-bench","thaw_camp--thaw_lower",.54],
+  ["lower-thaw-loose-iron","thaw_camp--thaw_lower",.70],
+  ["lower-thaw-muddy-fork","thaw_camp--thaw_lower",.86],
+  ["lower-thaw-ochre-rise","thaw_lower--ford_w",.145],
+  ["lower-thaw-chipped-bank","thaw_lower--ford_w",.39],
+  ["lower-thaw-worn-clay","thaw_lower--ford_w",.65],
+  ["lower-thaw-stoneford-rise","thaw_lower--ford_w",.90],
   ["stoneford-west-thaw","ford_w--ford_e",.11],
   ["stoneford-west-dry-loam","ford_w--ford_e",.40],
   ["stoneford-east-pebbled-bank","ford_w--ford_e",.75],
@@ -679,7 +689,8 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("night-stoneford-shallows",{...stoneford,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,58,"All fifty-eight regional ground sheets must decode at the gameplay camera");
+ assert.equal(await page.evaluate(()=>window.VeilwardIllustration.thawSaplingsReady),true,"The local four rooted saplings must decode offline");
+ assert.equal(preparedSources.size,60,"All sixty regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

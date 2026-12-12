@@ -12,6 +12,8 @@ const HIGHLAND_STONES="./assets/veilward_worldscar_waystones.webp?v=1";
 const RAVINE_STONES="./assets/veilward_ravine_rim_features.webp?v=1";
 const RAVINE_SCRUB="./assets/veilward_ravine_scrub.webp?v=1";
 const RAVINE_JUNIPERS="./assets/veilward_ravine_junipers.webp?v=1";
+const THAW_SAPLINGS="./assets/veilward_thawline_rooted_saplings.webp?v=1";
+const THAW_SAPLING_WIDTH=704,THAW_SAPLING_HEIGHT=768,THAW_SAPLING_FOOT=632;
 const WAYSTONE_WIDTH=544,WAYSTONE_HEIGHT=528,WAYSTONE_FOOT=502;
 const RIM_WIDTH=736,RIM_HEIGHT=576,RIM_FOOT=553;
 const RAVINE_PLANT_WIDTH=640,RAVINE_PLANT_HEIGHT=480,RAVINE_PLANT_FOOT=414;
@@ -24,7 +26,7 @@ const habitatCells={
 // Contacts in the original atlas cells, measured at the visible base of each trunk.
 const treeContacts={alder:[.49,.94],birch:[.50,.94],spruce:[.40,.96],juniper:[.40,.88],
  windpine:[.46,.94],thawBirch:[.45,.94],meadowOak:[.51,.94],uplandLarch:[.46,.94]};
-let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,habitatLoad=null;
+let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,thawSaplings=null,habitatLoad=null;
 function loadHabitat(){
  function loadSheet(url,width,height){return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -35,9 +37,10 @@ function loadHabitat(){
  if(!habitatLoad)habitatLoad=Promise.all([
   loadSheet(HABITAT_SCENERY,608,724),loadSheet(HIGHLAND_STONES,WAYSTONE_WIDTH*3,WAYSTONE_HEIGHT),
   loadSheet(RAVINE_STONES,RIM_WIDTH*3,RIM_HEIGHT),loadSheet(RAVINE_SCRUB,RAVINE_PLANT_WIDTH*3,RAVINE_PLANT_HEIGHT),
-  loadSheet(RAVINE_JUNIPERS,RAVINE_PLANT_WIDTH*3,RAVINE_PLANT_HEIGHT)
- ]).then(([habitat,waystones,ravine,scrub,junipers])=>{
-  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;
+  loadSheet(RAVINE_JUNIPERS,RAVINE_PLANT_WIDTH*3,RAVINE_PLANT_HEIGHT),
+  loadSheet(THAW_SAPLINGS,THAW_SAPLING_WIDTH*2,THAW_SAPLING_HEIGHT*2)
+ ]).then(([habitat,waystones,ravine,scrub,junipers,saplings])=>{
+  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;thawSaplings=saplings;
   return !!habitatAtlas
  });
  return habitatLoad
@@ -214,6 +217,19 @@ function create(model,geometry,options={}){
   oval(ctx,x-r*.82,y-21,10,14,"#c3a384");oval(ctx,x-r*.82,y-21,5,8,"#5f4b43");
   for(let i=0;i<5;i++)line(ctx,[x-r*.65+i*r*.34,y-27-i*2],[x-r*.63+i*r*.34,y-22-i*2],"#b99a79",3)
  }
+ function nearLowerThaw(o){
+  return geometry.nearRoad(o.x,o.y,edge=>edge.id==="thaw_camp--thaw_lower"||edge.id==="thaw_lower--ford_w",570)
+ }
+ function paintThawSapling(ctx,o){
+  const pine=o.kind==="pine",variant=hash(Math.round(o.x),Math.round(o.y),379);
+  const height=clamp(o.radius*(pine?3.67:3.51),130,222),scale=height/THAW_SAPLING_HEIGHT;
+  const width=THAW_SAPLING_WIDTH*scale;
+  paintPlantContact(ctx,o.x,o.y,width*1.36);
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(o.x,o.y);ctx.scale(variant<.5?-1:1,1);
+  ctx.drawImage(thawSaplings,Math.floor(variant*4)%2*THAW_SAPLING_WIDTH,pine?THAW_SAPLING_HEIGHT:0,
+   THAW_SAPLING_WIDTH,THAW_SAPLING_HEIGHT,-width*.5,-THAW_SAPLING_FOOT*scale,width,height);
+  ctx.restore()
+ }
  function drawHabitatFeature(ctx,o){
   if(!habitatAtlas)return false;
   const region=footprint.regionAt(o.x,o.y)?.id;
@@ -224,6 +240,7 @@ function create(model,geometry,options={}){
    if(winterArt?.ready&&o.kind==="pine"&&(region==="coldpine"||region==="frost_river")){
     winterArt.paintTreeContact(ctx,o);winterArt.paintWinterTree(ctx,o);return true
    }
+   if(thawSaplings&&region==="thawline"&&nearLowerThaw(o)){paintThawSapling(ctx,o);return true}
    let kind=o.kind==="pine"?"spruce":"meadowOak";
    if(region==="worldscar")kind="uplandLarch";
    else if(region==="mossmere")kind="alder";
@@ -235,12 +252,15 @@ function create(model,geometry,options={}){
     kind=o.kind==="pine"?"windpine":"thawBirch";
    if(kind==="uplandLarch")return stampHabitat(ctx,kind,o.x,o.y,clamp(radius*4.65,148,335),flip);
    const width=clamp(kind==="spruce"?radius*2.65:radius*(kind==="juniper"?3.9:3.45),95,310);
-   if(region==="old_crown")paintPlantContact(ctx,Math.round(o.x),Math.round(o.y),width*1.25);
+   if(region==="old_crown"||region==="thawline"&&nearLowerThaw(o))
+    paintPlantContact(ctx,Math.round(o.x),Math.round(o.y),width*1.25);
    return stampHabitat(ctx,kind,o.x,o.y,width,flip)
   }
   if(o.kind==="boulder"||o.kind==="snowstone"){
    const kind=lightSnow(o.x,o.y)>.63?(flip?"snowbank":"micaScrub"):"scree";
-   return stampHabitat(ctx,kind,o.x,o.y,clamp(radius*2.9,75,251),flip)
+   const width=clamp(radius*2.9,75,251);
+   if(region==="thawline"&&nearLowerThaw(o))paintPlantContact(ctx,Math.round(o.x),Math.round(o.y),width*1.36);
+   return stampHabitat(ctx,kind,o.x,o.y,width,flip)
   }
   if(region==="smugglers"&&(o.kind==="scrub"||o.kind==="flowerbed")){
    const width=clamp(radius*(o.kind==="scrub"?1.86:1.53),62,118);
@@ -598,6 +618,6 @@ function create(model,geometry,options={}){
   composedLookout:!!greenwood&&options.composedLookout===true}}
  return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,stats}
 }
-window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get habitatReady(){return !!habitatAtlas},
+window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get thawSaplingsReady(){return !!thawSaplings},get habitatReady(){return !!habitatAtlas},
  get waystonesReady(){return !!waystoneAtlas},get ravineFeaturesReady(){return !!ravineAtlas}};
 })();

@@ -57,6 +57,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_return_ground.webp?v=1",[.13,.38,.63,.88]],
  ["falls_w--falls_e","./assets/veilward_falls_landings_ground.webp?v=1",[.08,.45,.81]],
  ["ford_w--falls_w","./assets/veilward_falls_north_bank_ground.webp?v=1",[.89]],
+ ["thaw_camp--thaw_lower","./assets/veilward_thawline_lower_camp_ground.webp?v=1",[.08,.23,.38,.54,.70,.86],[1900,1120,0,0]],
+ ["thaw_lower--ford_w","./assets/veilward_thawline_stoneford_ground.webp?v=1",[.145,.39,.65,.90],[1900,1060]],
  ["ford_w--ford_e","./assets/veilward_stoneford_banks_ground.webp?v=1",[.11,.40,.75,.956],[1850,1040]],
  ["ford_w--ford_e","./assets/veilward_stoneford_current.webp?v=1",[.6197],[1780,1000],"ford-current"],
  ["falls_w--mossmere_w","./assets/veilward_falls_south_bank_ground.webp?v=1",[.125]],
@@ -515,12 +517,13 @@ function create(model,geometry,options={}){
  for(const painting of detailAreas)painting.bounds=paintingBounds(painting);
  const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent,layer="trail"])=>{
   const reach=waterPaintingReaches.get(id)??roads.find(road=>road.id===id);
-  const [width,height,shoulder=0]=extent??[2140,1200];
+  const [width,height,shoulder=0,orientation]=extent??[2140,1200];
   const areas=stations.map((at,cell)=>roadPainting(reach,cell,at,width,height)).filter(Boolean);
   if(!areas.length)return [];
   for(const area of areas){
    area.x-=Math.sin(area.angle)*shoulder;
    area.y+=Math.cos(area.angle)*shoulder;
+   area.angle=orientation??area.angle;
    area.bounds=paintingBounds(area)
   }
   const bounds=[Math.min(...areas.map(area=>area.bounds[0])),Math.min(...areas.map(area=>area.bounds[1])),

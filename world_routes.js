@@ -218,8 +218,16 @@ function create(model,geometry,options={}){
  const woodlandLoam={material:"earth",shade:"55,56,39",dust:"135,113,76",contrast:.24};
  const fallsBankWear={material:"earth",shade:"70,57,42",dust:"170,144,105",contrast:.34};
  const fallsSouthWear={material:"earth",shade:"62,53,43",dust:"151,128,91",contrast:.31};
+ const lowerThawWear={material:"earth",shade:"71,60,53",dust:"168,147,123",contrast:.28};
+ const thawFordWear={material:"slate",shade:"65,56,52",dust:"161,142,112",contrast:.32};
  const fordWear={material:"slate",shade:"61,57,52",dust:"162,143,115",contrast:.31};
  const weatheredTrails=new Map([
+  ["thaw_camp--thaw_lower",[lowerThawWear,[[0,0,.70],[.092,-.70,.76],[.17,.62,.57],
+   [.239,.16,.27],[.30,-.78,.72],[.391,.75,.65],[.46,.18,.19],[.547,-.67,.81],
+   [.631,.77,.66],[.705,.35,.25],[.792,-.74,.66],[.87,-.30,.52],[.938,.64,.79],[1,0,.76]]]],
+  ["thaw_lower--ford_w",[thawFordWear,[[0,0,.76],[.082,.64,.75],[.165,-.68,.60],
+   [.237,-.22,.26],[.314,.75,.76],[.389,-.72,.65],[.46,-.15,.21],[.546,.71,.78],
+   [.636,-.68,.57],[.708,-.26,.24],[.794,.77,.80],[.876,-.46,.51],[.944,.59,.75],[1,0,.70]]]],
   ["ford_w--ford_e",[fordWear,[[0,0,.68],[.09,-.60,.73],[.21,.71,.50],[.30,.18,.39],
    [.40,-.73,.74],[.51,.48,.56],[.55,.04,.13],[.61,0,0],[.69,0,0],[.73,-.24,.20],
    [.82,.73,.81],[.91,-.58,.57],[1,0,.74]]]],
