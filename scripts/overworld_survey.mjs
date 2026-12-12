@@ -224,6 +224,7 @@ try {
  await page.locator("#pause").waitFor({state: "hidden"});
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.winterSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.landmarkSceneryReady), true);
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.marketStallsReady), true, "Both market tent paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.ascentStonesReady), true, "The original painted ascent stones must decode offline");
@@ -237,7 +238,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 310, "Native ground extends onto the original western Worldscar benches");
+ assert.equal(winter.regionalGround.length, 313, "Native drawings cover the western Worldscar benches and the Heatherwood market approach");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -361,6 +362,25 @@ try {
   return {x,y,prepared};
  });
  assert.deepEqual(market,{x:63900,y:41520,prepared:true},"The atlas must prepare the ground before visiting the original market");
+ const marketDepth=await page.evaluate(()=>{
+  const world=window.surveyStream;
+  return world.setpieces.objects.filter(stall=>stall.anchor==="market"&&stall.kind==="market_stall").map(stall=>{
+   const canvas=document.createElement("canvas");canvas.width=96;canvas.height=134;
+   const ctx=canvas.getContext("2d",{willReadFrequently:true});
+   const measure=(x,y)=>{
+    ctx.resetTransform();ctx.clearRect(0,0,96,134);ctx.translate(48-x,117-y);
+    const drawn=world.raster.drawArchitectureForeground(ctx,{x,y},world.setpieces.objects);
+    const visible=ctx.getImageData(0,0,96,134).data.some((alpha,i)=>i%4===3&&alpha>150);
+    return [!world.blocked(x,y),drawn,visible]
+   };
+   return {x:stall.x,y:stall.y,collision:world.blocked(stall.x,stall.y),
+    behind:measure(stall.x-30,stall.y-79),front:measure(stall.x,stall.y+122)}
+  })
+ });
+ assert.deepEqual(marketDepth,[
+  {x:63820,y:41280,collision:true,behind:[true,1,true],front:[true,0,false]},
+  {x:64220,y:41600,collision:true,behind:[true,1,true],front:[true,0,false]}
+ ],"The two native market roofs must share their original collision and the actor's live depth");
  await tap("#pauseBtn");
  await tap("#reviewAtlasBtn");
  await tap(`.reviewRegion[aria-label="Explore Smuggler's Ravine"]`);
@@ -511,6 +531,8 @@ try {
   ["heatherwood-market-dry-grit","commons--market",.37],
   ["heatherwood-market-traveled-ground","commons--market",.61],
   ["heatherwood-market-yard-verge","commons--market",.85],
+  ["heatherwood-market-native-apron","commons--market",.964],
+  ["heatherwood-market-native-clay-exit","market--cave_mouth",.109],
   ["market-cave-east-exit","market--cave_mouth",.15],
   ["market-cave-shelf","market--cave_mouth",.48],
   ["market-cave-threshold","market--cave_mouth",.81],
@@ -962,7 +984,7 @@ try {
   for(const source of result.resident)preparedSources.add(source);
   await capture(name,{x:result.x,y:result.y,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,97,"All ninety-seven regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,99,"All ninety-nine regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

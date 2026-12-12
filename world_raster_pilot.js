@@ -14,6 +14,9 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
 const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
+const MARKET_STALLS="./assets/veilward_heatherwood_market_stalls.webp?v=1";
+const MARKET_STALL_WIDTH=960,MARKET_STALL_HEIGHT=760,MARKET_STALL_FOOT=715;
+const MARKET_STALL_EXTENTS=[[799, 693], [777, 663]];
 const WORKSHOP_SCENERY="./assets/veilward_workshop_setpieces.webp?v=1";
 const EAST_RIDGE_CAIRN="./assets/veilward_east_ridge_cairns.webp?v=1";
 const HIGH_PASS_ROCKS="./assets/veilward_northwatch_worldscar_rocks.webp?v=1";
@@ -51,11 +54,13 @@ const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,
  worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158],
  mossmere_shrine:[610,212,230,200],
  heatherwood_dyer:[0,412,218,172],heatherwood_herbalist:[230,412,230,172]};
-let landmarkScenery=null,landmarkSceneryLoad=null;
+let landmarkScenery=null,marketStalls=null,landmarkSceneryLoad=null;
 function loadLandmarkScenery(){
- if(!landmarkSceneryLoad)landmarkSceneryLoad=decode(LANDMARK_SCENERY,950,584,"landmark scenery")
-  .then(image=>{landmarkScenery=image;return image})
-  .catch(error=>{console.warn("Landmark scenery unavailable; using established art",error);return null});
+ if(!landmarkSceneryLoad)landmarkSceneryLoad=Promise.all([
+  decode(LANDMARK_SCENERY,950,584,"landmark scenery")
+   .catch(error=>{console.warn("Landmark scenery unavailable; using established art",error);return null}),
+  decode(MARKET_STALLS,MARKET_STALL_WIDTH*2,MARKET_STALL_HEIGHT,"Heatherwood market stalls").catch(()=>null)
+ ]).then(([scenery,stalls])=>{landmarkScenery=scenery;marketStalls=stalls;return scenery});
  return landmarkSceneryLoad
 }
 function stampLandmark(ctx,kind,x,y,width,mirror=false){
@@ -210,6 +215,7 @@ function create(model,geometry,options={}){
   Math.max(...workshopPolygon.map(p=>p[0])),Math.max(...workshopPolygon.map(p=>p[1]))
  ];
  const workshopNode=nodes.get("joren")?.point.map(value=>value*model.worldDesign.worldUnitScale);
+ const marketNode=nodes.get("market")?.point.map(value=>value*model.worldDesign.worldUnitScale);
  function regionOfAnchor(id){return nodes.get(id)?.region}
  const supported=new Set(["snow_cottage","brazier","bridge_post","sign"]);
  const workshop=o=>o.kind==="forge_stall"&&o.anchor==="joren";
@@ -222,11 +228,35 @@ function create(model,geometry,options={}){
    Math.round(width),Math.round(height));
   ctx.restore();return true
  }
+ function marketStallFrame(o){
+  const cell=o.seed===121?0:1;
+  const [paintedWidth,paintedHeight]=MARKET_STALL_EXTENTS[cell];
+  const scale=Math.min(o.r*2.24/paintedWidth,o.r*2.03/paintedHeight);
+  const width=MARKET_STALL_WIDTH*scale,height=MARKET_STALL_HEIGHT*scale,foot=o.y+o.r*.57;
+  return {cell,width,height,foot,left:o.x-width*.5,top:foot-MARKET_STALL_FOOT*scale}
+ }
+ function paintMarketStall(ctx,o,foreground=false){
+  if(!marketStalls)return false;
+  const {cell,width,height,foot,left,top}=marketStallFrame(o);
+  if(!foreground&&typeof ctx.createRadialGradient==="function"){
+   ctx.save();ctx.translate(o.x+12,foot-9);ctx.scale(o.r*1.29,o.r*.36);
+   const contact=ctx.createRadialGradient(0,0,.16,0,0,1);
+   contact.addColorStop(0,"rgba(56,41,26,.47)");
+   contact.addColorStop(.58,"rgba(56,41,26,.20)");
+   contact.addColorStop(1,"rgba(56,41,26,0)");
+   ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);ctx.restore()
+  }
+  ctx.save();ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(marketStalls,cell*MARKET_STALL_WIDTH,0,MARKET_STALL_WIDTH,MARKET_STALL_HEIGHT,
+   left,top,width,height);
+  ctx.restore();return true
+ }
  function paintWinterScenery(ctx,o){
   if(o.kind==="bridge_post"&&o.anchor==="bridge_w"&&hollowreach){
    window.VeilwardHollowreachArt.paintBridgePost(ctx,o.x,o.y,o.r*2.72);return true
   }
   if(o.kind==="market_stall"){
+   if(o.anchor==="market"&&paintMarketStall(ctx,o))return true;
    const kind=o.anchor==="market"?(o.seed===121?"heatherwood_dyer":"heatherwood_herbalist"):"stall";
    return stampLandmark(ctx,kind,o.x,o.y+o.r*.57,o.r*2.24,kind==="stall"&&o.seed%2===0)
   }
@@ -782,11 +812,28 @@ function create(model,geometry,options={}){
   }
   return true
  }
+ function drawMarketForeground(ctx,player,objects){
+  if(!marketStalls||!marketNode||Math.abs(player.x-marketNode[0])>560||
+   Math.abs(player.y-marketNode[1])>560)return 0;
+  let drawn=0;
+  for(const stall of objects){
+   if(stall.anchor!=="market"||stall.kind!=="market_stall"||stall.y<=player.y)continue;
+   const {left,top,width,foot}=marketStallFrame(stall);
+   if(player.x<left-34||player.x>left+width+34||player.y<top-6||player.y-105>foot)continue;
+   // The cached structure stays in place. Paint over the actor only where
+   // the original stall is physically in front of the Wanderer's feet.
+   ctx.save();ctx.beginPath();ctx.rect(player.x-38,player.y-113,76,126);ctx.clip();
+   paintMarketStall(ctx,stall,true);
+   ctx.restore();drawn++
+  }
+  return drawn
+ }
  function drawArchitectureForeground(ctx,player,objects=[]){
   // Cached world chunks paint before the actor. A cottage whose BOOTS are
   // closer to camera MUST occlude a character physically behind its roof.
   // Repaint ONLY the correctly-frontmost authored roof, not the whole world.
-  if(!player||!winter(player.x,player.y))return 0;
+  if(!player)return 0;
+  if(!winter(player.x,player.y))return drawMarketForeground(ctx,player,objects);
   let drawn=0;
   const houses=(objects||[]).filter(o=>o.y>player.y&&
    ((coveredSetpiece(o)&&o.kind==="snow_cottage")||(winterScenery&&workshop(o)))).sort((a,b)=>a.y-b.y);
@@ -1489,7 +1536,7 @@ function create(model,geometry,options={}){
 }
 window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,loadWorkshopScenery,create,
  get workshopSceneryReady(){return !!workshopScenery},
- get landmarkSceneryReady(){return !!landmarkScenery},
+ get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},
  get winterSceneryReady(){return !!winterScenery},
  get ready(){return !!picture&&!!detail&&!!ground&&!!neighborhood},
  get materialPlateMode(){return groundPlates?"seam-composed":"single-cell fallback"},
