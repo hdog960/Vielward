@@ -631,11 +631,20 @@ try{
   const count=painter.paintHearthUpperForest(c.getContext("2d"),b,roots);
   const sourceNames=["hearth_root_8","hearth_root_9","hearth_root_10",
     "hearth_root_15","hearth_root_20","hearth_root_23"];
+  const eastOak=roots.find(o=>o.id==="hearth_root_20");
+  let nativeEastOak=false;
+  if(eastOak&&painter.usesCloseNativeTree(eastOak)){
+   const probe=document.createElement("canvas");probe.width=520;probe.height=520;
+   const context=probe.getContext("2d");
+   context.translate(260-eastOak.x,460-eastOak.y);
+   nativeEastOak=painter.paintFeature(context,eastOak)&&
+    context.getImageData(260,460,1,1).data[3]>120;
+  }
   return{drawn:count,sourceNames:roots.filter(o=>sourceNames.includes(o.id))
    .map(o=>({id:o.id,physical:s.footprint.blocked(o.x,o.y,4)})),
-   readable:!s.blocked(p.x,p.y),source:painter.stats().upperForestGalleryR32}
+   nativeEastOak,readable:!s.blocked(p.x,p.y),source:painter.stats().upperForestGalleryR32}
  });
- if(r32.drawn<6||r32.sourceNames.length<4||
+ if(r32.drawn+Number(r32.nativeEastOak)<6||r32.sourceNames.length<4||
     r32.sourceNames.some(o=>!o.physical)||!r32.readable||!r32.source)
   throw Error("R32 genuine northern woodland canopy failed "+JSON.stringify(r32));
  console.log("R32_PHYSICALLY_ROOTED_UPPER_FOREST "+JSON.stringify(r32));
