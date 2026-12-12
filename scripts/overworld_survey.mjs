@@ -228,6 +228,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.ascentStonesReady), true, "The original painted ascent stones must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardRoutes.memorialStonesReady), true, "The four memorial tread profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeBaseGroundReady),true,"Native woodland and meadow base terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWetlandGroundReady),true,"Native wetland soil must decode offline");
@@ -238,7 +239,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 313, "Native drawings cover the western Worldscar benches and the Heatherwood market approach");
+ assert.equal(winter.regionalGround.length, 314, "Native paintings cover the Heatherwood market approach and the Northwatch memorial arrival");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -584,6 +585,7 @@ try {
   ["northwatch-lower-memorial-steps","northwatch_stairs--northwatch_plaza",.18],
   ["northwatch-memorial-wind-cut","northwatch_stairs--northwatch_plaza",.49],
   ["northwatch-upper-memorial-steps","northwatch_stairs--northwatch_plaza",.80],
+  ["northwatch-memorial-limestone-landing","northwatch_stairs--northwatch_plaza",.978],
   ["northwatch-ridge-loop-exit","northwatch_plaza--northwatch_loop",.16],
   ["northwatch-ridge-loop-shoulder","northwatch_plaza--northwatch_loop",.49],
   ["northwatch-ridge-loop-saddle","northwatch_plaza--northwatch_loop",.83],
@@ -984,7 +986,7 @@ try {
   for(const source of result.resident)preparedSources.add(source);
   await capture(name,{x:result.x,y:result.y,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,99,"All ninety-nine regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,100,"All one hundred regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

@@ -124,6 +124,7 @@ const REGIONAL_TRAIL_GROUND=[
  ["north_bridge_w--north_bridge_e","./assets/veilward_northwatch_landings_ground.webp?v=1",[.17,.49,.81]],
  ["north_bridge_e--northwatch_stairs","./assets/veilward_northwatch_stair_approach_ground.webp?v=1",[.51]],
  ["northwatch_stairs--northwatch_plaza","./assets/veilward_northwatch_ascent_ground.webp?v=1",[.18,.49,.80],[1820,1030]],
+ ["northwatch_stairs--northwatch_plaza","./assets/veilward_northwatch_memorial_landing.webp?v=1",[.978],[1530,1150,-60,0]],
  ["northwatch_plaza--northwatch_loop","./assets/veilward_northwatch_ridge_loop_ground.webp?v=1",[.16,.49,.83],[1820,1030]],
  ["northwatch_loop--northwatch_stairs","./assets/veilward_northwatch_loop_upper_ground.webp?v=1",[.075,.285,.50],[1820,1030]],
  ["northwatch_loop--northwatch_stairs","./assets/veilward_northwatch_loop_lower_ground.webp?v=1",[.71,.92],[1820,1030]],
