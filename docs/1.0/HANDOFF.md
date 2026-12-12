@@ -114,7 +114,8 @@
 | Coldpine open snowfields | [R206 f08e643](https://github.com/hdog960/Vielward/commit/f08e643b356a0464a009983c5a2e4418d6485d9c) |
 | Old Crown’s level approach to the ravine | [R207 35ee984](https://github.com/hdog960/Vielward/commit/35ee984e95f3bb8fab50b6922545e388d3fdf440) |
 | Ground below the Coldpine escarpment | [R208 25abfa0](https://github.com/hdog960/Vielward/commit/25abfa0a6c4960d31819aa2cb69ff4a179658906) |
-| Current development runtime | [R209 61f7a12](https://github.com/hdog960/Vielward/commit/61f7a12edda82a3086a46170be446a3733c763ac) |
+| Old Crown’s original watchtower descent | [R209 61f7a12](https://github.com/hdog960/Vielward/commit/61f7a12edda82a3086a46170be446a3733c763ac) |
+| Current development runtime | [R210 54e6c55](https://github.com/hdog960/Vielward/commit/54e6c554df3df6e1aa7798f0818035d25c7f7b21) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -514,6 +515,16 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R210 Native terrain streaming on the Old Crown and Coldpine walks
+
+When Old Crown first draws the Heatherwood meadow, the original browser trace showed 120 ms of WebP decoding on the renderer thread. The matched control also paused at (58,921,30,857) on first use of the meadow sheet. The worker now prepares both native floor sheets near the region. The browser fallback awaits whole-sheet decoding. Coldpine also paints snow and gravel in separate frames where the cache can keep the last complete terrain visible. Eleven matched Chromium images across the two regions were pixel-identical in the study.
+
+The exact recorded Old Crown route takes 65.969 seconds over 10,870 world units with p95 18.2 ms and a maximum of 88.8 ms. The 6,545-world-unit Coldpine stretch takes 39.716 seconds with p95 18.6 ms and a maximum of 74.6 ms. Both recordings keep all visible terrain tiles present. The controlled walking trials removed the reproducible pauses on these stretches. Physical iPhone frame pacing remains unverified. [Recordings and route data](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#ground-streaming-recheck)
+
+The phone-sized Old Crown survey photograph now waits for both sides of the scene to finish painting. The prior survey exposed a stale chunk edge. The original edited scene, at the same camera and reached with the production mover, has continuous footing around the tower. [Corrected phone view](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r210-survey/phone-high-density-old-crown.jpg)
+
+The exact Chromium survey covers 541 views and 65 routes in both directions. The exact Node checks passed. Desktop WebKit loaded both regions offline at 932 × 430. A Chromium run without terrain workers observed both sheets decode before first draw. The R110 PWA save upgraded and reloaded offline, with 209 art URLs checked. Desktop Chromium and WebKit sought both exact published clips. [Hosted Node run](https://github.com/hdog960/Vielward/actions/runs/48993531983) · [Successful hosted visual artifact](https://github.com/hdog960/Vielward/actions/runs/48993531957/artifacts/16625512210)
+
 ## R209 Old Crown’s watchtower descent
 
 Five different limestone flights replace isolated pale strips on the original east descent. Three native paintings carry the walked line past scuffed footing, worn earthen landings and the existing junction with the level ravine road. The transition from the watchtower to the east fork retains its original grades 4 to 3. The lower route continues at grade 3.
@@ -828,4 +839,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R209 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R210 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
