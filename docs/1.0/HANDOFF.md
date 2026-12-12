@@ -90,7 +90,8 @@
 | Northern Hollowreach and Coldpine | [R177 3930585](https://github.com/hdog960/Vielward/commit/3930585bdc25fa71e479e69f3aa7cad454e03e58) |
 | Hermit trails and native Falls lanterns | [R178 e119140](https://github.com/hdog960/Vielward/commit/e119140380a88195aab664c3ee76a586c546f940) |
 | Eastern Greenwood and Old Crown | [R179 28ac337](https://github.com/hdog960/Vielward/commit/28ac337e5c231838bf9180e9ec239f1d7eed338e) |
-| Current development runtime | [R181 b3ca385](https://github.com/hdog960/Vielward/commit/b3ca38565647ab0d713c0a886bb29c1c809e94f1) |
+| Western Worldscar benches | [R181 b3ca385](https://github.com/hdog960/Vielward/commit/b3ca38565647ab0d713c0a886bb29c1c809e94f1) |
+| Current development runtime | [R183 fb42e1b](https://github.com/hdog960/Vielward/commit/fb42e1b0804cf11eb78451a527ec03e97afd9507) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -490,6 +491,23 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R183 Western Worldscar slate and terrain preparation
+
+Four original slate and schist profiles use the existing obstacle contacts on the western benches. The first actual Worldscar recording showed the prior peach-colored rock silhouette repeating against ash, mica and slate. The native sheet supplies four materially different shapes and a subdued ground contact at each original root. [Matched mobile scenes and normal-speed recording](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#streamed-terrain-and-worldscar)
+
+R182 prepares nearby terrain in four passes in the original paint order. Visible stale terrain remains on screen until replacement is complete. Atlas warming and visible misses finish the required tile immediately. The proof matched eight 1,125 × 1,125 tile hashes in each desktop engine, including a revisited tile. The paired unrecorded 9,446-world-unit Hermit runs had worst intervals of 205 and 182 ms before the change and 161 and 126 ms after. Intervals over 100 ms changed from 18 to 12 and 19 to 16. The measured 95th percentiles were 18.6 and 17.6 ms before and 17.8 and 17.7 ms after. Every visible tile stayed loaded. [Terrain preparation revision](https://github.com/hdog960/Vielward/commit/e8aa15e08b155dbfa0f0202ec7097fda13a3d726) · [Matched browser timings and tile data](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#streamed-terrain-and-worldscar)
+
+The exact build then ran two isolated offline desktop Chromium recordings at the normal 844 × 390 landscape scale. Recording and per-frame diagnostics add work, so these figures describe the clips themselves.
+
+| Walk | World units | Duration | 95th percentile | Intervals over 100 ms | Worst interval | Missing terrain frames |
+|---|---:|---:|---:|---:|---:|---:|
+| Hermit | 9,446 | 58.2 s | 18.8 ms | 17 | 182 ms | 0 |
+| Worldscar | 13,902 | 86.6 s | 17.7 ms | 4 | 527 ms | 0 |
+
+The local Chromium survey covers 416 views, 310 regional paintings and 97 sheets, all 65 roads in both directions, 48 anchors and seven crossings. The exact Node suite and historical browser environments passed. The offline update restored the R110 campaign save and retrieved 153 art files. The desktop WebKit check used 932 × 430 CSS pixels and a 1,864 × 860 canvas offline. The two recordings also loaded and sought in both browser engines. [Exact world survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r183-survey/survey.json) · [Wider WebKit view](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r183-worldscar-rocks.png)
+
+Hosted checks are [regression](https://github.com/hdog960/Vielward/actions/runs/48961674047) and [visual QA](https://github.com/hdog960/Vielward/actions/runs/48961674026).
+
 ## R181 The exposed western Worldscar benches
 
 Two native 768 × 768 compact slate textures improve the base ground at the existing gameplay scale. Five independent 1,672 × 941 paintings add dust, mica and fine scree along the western shoulder between the original foothill and stairs. Three new wind-shaped birch, pine and weathered stump paintings share the existing ground contacts and live tree depth. [Matched landscape views and recorded walk](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#west-worldscar)
@@ -500,7 +518,7 @@ R180 moved expensive world diagnostics behind the debug overlay and stopped rewr
 
 The exact Chromium survey covers 416 views, 310 native terrain paintings on 97 regional sheets, all 65 routes in both directions, 48 original anchors and seven crossings. The local Node suite and the local environment capture also passed. The offline update restored the R110 campaign save and checked 152 cached art files. The wider desktop WebKit capture used 932 × 430 CSS pixels and a 1,864 × 860 canvas offline. [Exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r181-survey/survey.json) · [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r181-worldscar-slate.png)
 
-Hosted verification is queued. [Regression](https://github.com/hdog960/Vielward/actions/runs/48960227547) · [Visual QA](https://github.com/hdog960/Vielward/actions/runs/48960227537)
+The hosted checks also passed. [Regression](https://github.com/hdog960/Vielward/actions/runs/48960227547) · [Visual artifact](https://github.com/hdog960/Vielward/actions/runs/48960227537/artifacts/16611112010)
 
 ## R179 Eastern Greenwood and the Old Crown approach
 
@@ -552,4 +570,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R181 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R183 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.

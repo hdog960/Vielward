@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R181 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R183 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -233,6 +233,7 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_worldscar_west_ash_ground.webp` | 1672 × 2823. Three original fine ash, mica and sheltered shale paintings west of the foothill trail. | `c37aa42c5848a92f7e276ff645034a75daddb3cbf062fb1590a260d4c0479740` |
 | `assets/veilward_worldscar_west_mica_ground.webp` | 1672 × 1882. Two independently painted native mineral gravel and silver scree surfaces on the higher shoulder. | `2b304cdf2a779c626475ddd044fd24eef7c6008db135f9027f29876bb3d75b59` |
 | `assets/veilward_worldscar_western_trees.webp` | 2304 × 832. Birch, wind-shaped pine and an old stump painted on the existing western tree roots. | `57c58606d83665118bfe179387825412719762c921d14979bee92d22e76889f4` |
+| `assets/veilward_worldscar_western_stones.webp` | 2560 × 500. Four independently painted slate and schist rock profiles aligned with existing western Worldscar obstacles. | `7a967db2c9cb1cb4cad0487fb5a08f7f8e1a199bb1f077fee675fe407ef7f11a` |
 | `assets/veilward_ascent_stones.webp` | 896 × 288. Four painted low-relief profiles for the Northwatch, Falls, Old Crown and Worldscar ascents. The lip of each stone faces downhill along the source stair. | `0fcbd1ea6d63713bc2c6e9031312170047645e5719775df894b51eed9cb9c496` |
 | `assets/veilward_shore_setpieces.webp` | 416 × 170. Four bank cutouts follow the river, lake and island edges. Crossings retain their existing clear approaches. | `c508e848bac4e544ebe637c885b977f153fdd9da5107ca24bc6493ee2edfdfcd` |
 | `assets/veilward_water_materials.webp` | 384 × 128. Flowing winter and woodland water and calm lake ripples follow the source river centerline and lake rings. | `0a7f5015d92a7bb1385cc4302087fa7b196396185f1d27c7be1f357467f08b97` |
