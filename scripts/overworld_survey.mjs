@@ -987,25 +987,38 @@ try {
   await capture(name,{x:result.x,y:result.y,backingPixels,deviceScaleFactor:2});
  }
  assert.equal(preparedSources.size,100,"All one hundred regional ground sheets must decode at the gameplay camera");
- assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.coldpineCliffReady),true,
-  "The native Coldpine wall and snow apron must decode offline");
- const coldpineWallVisit=([x,y])=>page.evaluate(async([x,y])=>{
+ const nativeCliffVisit=(id,x,y)=>page.evaluate(async([id,x,y])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);
-  if(world.blocked(point.x,point.y)||!world.blocked(9665,6050))
-   throw Error("Expected the original Coldpine wall and walkable snow apron");
+  const wall=world.geometry.solids.find(solid=>solid.id===id);
+  const center=wall.polygon.reduce(([x,y],[px,py])=>[x+px*.25,y+py*.25],[0,0]);
+  if(world.blocked(point.x,point.y)||!world.blocked(...center))
+   throw Error("Expected the original wall and a walkable foothold at "+id);
   Object.assign(world.player,point,{moving:false});
   const {zoom,anchorY}=world.framing(innerWidth,innerHeight);
   Object.assign(world.camera,{x:point.x-innerWidth/(2*zoom),y:point.y-innerHeight*anchorY/zoom});
   await world.prepareGround(point.x,point.y);
   world.warm(point.x,point.y,1900,1040);
-  return point
- },[x,y]);
- for(const [name,x,y] of [
-  ["coldpine-wall-west-toe",8980,7270],["coldpine-wall-wind-cut",10020,7060],
-  ["coldpine-wall-eastern-snow",10837,6820],["coldpine-wall-upper-rim",10020,4840]
- ]) await capture(name,{...await coldpineWallVisit([x,y]),backingPixels,deviceScaleFactor:2});
- const coldpineNight=await coldpineWallVisit([10020,7060]);
+  const cliff=world.art.diagnostics().nativeCliffs.find(cliff=>cliff.id===id);
+  if(!cliff)throw Error("The local native wall must decode offline at "+id);
+  return {...point,cliff};
+ },[id,x,y]);
+ for(const [name,id,x,y] of [
+  ["coldpine-wall-west-toe","colpine_cliff_face",8980,7270],
+  ["coldpine-wall-wind-cut","colpine_cliff_face",10020,7060],
+  ["coldpine-wall-eastern-snow","colpine_cliff_face",10837,6820],
+  ["coldpine-wall-upper-rim","colpine_cliff_face",10020,4840],
+  ["northwatch-escarpment-west","northwatch_cliff_face",27230,17715],
+  ["northwatch-escarpment-foot","northwatch_cliff_face",28080,17740],
+  ["northwatch-escarpment-rim","northwatch_cliff_face",27950,16460],
+  ["worldscar-escarpment-west","worldscar_cliff_face",68210,12555],
+  ["worldscar-escarpment-foot","worldscar_cliff_face",68730,12640],
+  ["worldscar-escarpment-east","worldscar_cliff_face",69420,12980],
+  ["ravine-escarpment-east","ravine_cliff_face",60230,39240],
+  ["ravine-escarpment-foot","ravine_cliff_face",59700,39400],
+  ["ravine-escarpment-west","ravine_cliff_face",58920,39715]
+ ]) await capture(name,{...await nativeCliffVisit(id,x,y),backingPixels,deviceScaleFactor:2});
+ const coldpineNight=await nativeCliffVisit("colpine_cliff_face",10020,7060);
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("coldpine-wall-night",{...coldpineNight,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");

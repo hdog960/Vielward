@@ -161,13 +161,13 @@ function loadSceneGround(){
 let detailGround=[],detailGroundLoad=null;
 const MAX_GROUND_BITMAPS=5,groundBitmaps=new Map(),groundBitmapFailures=new WeakSet();
 let groundBitmapPending=false;
-function loadGroundSheet(url,columns,rows=1){
+function loadGroundSheet(url,columns,rows=1,width=DETAIL_WIDTH,height=DETAIL_HEIGHT){
  return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth!==columns*DETAIL_WIDTH||image.naturalHeight!==rows*DETAIL_HEIGHT){resolve(null);return}
+   if(image.naturalWidth!==columns*width||image.naturalHeight!==rows*height){resolve(null);return}
    resolve(Array.from({length:columns*rows},(_,i)=>({image,
-    source:[(i%columns)*DETAIL_WIDTH,Math.floor(i/columns)*DETAIL_HEIGHT,DETAIL_WIDTH,DETAIL_HEIGHT]})))
+    source:[(i%columns)*width,Math.floor(i/columns)*height,width,height]})))
   };
   image.onerror=()=>resolve(null);
   image.src=url
@@ -176,8 +176,8 @@ function loadGroundSheet(url,columns,rows=1){
 const GROUND_WORKER="./terrain-image-worker.js?v=2";
 let groundWorker,groundWorkerUnavailable=false,nextGroundRequest=0;
 const groundRequests=new Map();
-function loadRegionalSheet(url,rows,cells){
- const loadWhole=()=>loadGroundSheet(url,1,rows).then(panels=>panels&&{panels,whole:true});
+function loadRegionalSheet(url,rows,cells,width=DETAIL_WIDTH,height=DETAIL_HEIGHT){
+ const loadWhole=()=>loadGroundSheet(url,1,rows,width,height).then(panels=>panels&&{panels,whole:true});
  if(groundWorkerUnavailable||typeof Worker!=="function")return loadWhole();
  if(!groundWorker){
   try{groundWorker=new Worker(GROUND_WORKER)}catch{
@@ -201,11 +201,11 @@ function loadRegionalSheet(url,rows,cells){
   const id=++nextGroundRequest;
   const timeout=setTimeout(()=>{groundRequests.delete(id);resolve(null)},7000);
   groundRequests.set(id,bitmaps=>{clearTimeout(timeout);resolve(bitmaps)});
-  groundWorker.postMessage({id,url:new URL(url,document.baseURI).href,width:DETAIL_WIDTH,height:DETAIL_HEIGHT,rows,cells})
+  groundWorker.postMessage({id,url:new URL(url,document.baseURI).href,width,height,rows,cells})
  }).then(bitmaps=>{
   if(!bitmaps)return loadWhole();
   const panels=Array(rows);
-  for(const [i,image] of bitmaps.entries())panels[cells[i]]={image,source:[0,0,DETAIL_WIDTH,DETAIL_HEIGHT]};
+  for(const [i,image] of bitmaps.entries())panels[cells[i]]={image,source:[0,0,width,height]};
   return {panels,whole:false}
  })
 }
@@ -276,12 +276,16 @@ const SHORE_WIDTH=208, SHORE_HEIGHT=85;
 const FALLS_BANKS="./assets/veilward_falls_banks.webp?v=1",FALLS_BANK_WIDTH=1024,FALLS_BANK_HEIGHT=320;
 const CLIFF_SCENERY="./assets/veilward_cliff_setpieces.webp?v=1";
 const CLIFF_TILE=192;
-const COLDPINE_CLIFF="./assets/veilward_coldpine_escarpment.webp?v=1";
-const COLDPINE_CLIFF_WIDTH=2440,COLDPINE_CLIFF_HEIGHT=1956;
+const NATIVE_CLIFFS={
+ northwatch_cliff_face:["./assets/veilward_northwatch_escarpment.webp?v=1",1840,1264,-337,-32,2289,1566],
+ worldscar_cliff_face:["./assets/veilward_worldscar_escarpment.webp?v=1",1984,3008,-32,-332,2461,3753],
+ ravine_cliff_face:["./assets/veilward_ravine_escarpment.webp?v=1",1632,2448,-32,-392,2024,3049],
+ colpine_cliff_face:["./assets/veilward_coldpine_escarpment.webp?v=1",2440,1956,-32,-452,3057,2568]
+};
 const cliffTypes={northwatch_cliff_face:0,worldscar_cliff_face:1,ravine_cliff_face:2,colpine_cliff_face:3};
-let cliffAtlas=null,coldpineCliff=null,cliffLoad=null;
+let cliffAtlas=null,cliffLoad=null;
 function loadCliffScenery(){
- if(!cliffLoad)cliffLoad=Promise.all([new Promise(resolve=>{
+ if(!cliffLoad)cliffLoad=new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
    if(image.naturalWidth===CLIFF_TILE*2&&image.naturalHeight===CLIFF_TILE*2)cliffAtlas=image;
@@ -289,8 +293,7 @@ function loadCliffScenery(){
   };
   image.onerror=()=>resolve(false);
   image.src=CLIFF_SCENERY
- }).catch(()=>false),loadShoreSheet(COLDPINE_CLIFF,COLDPINE_CLIFF_WIDTH,COLDPINE_CLIFF_HEIGHT)])
-  .then(([ready,cliff])=>{coldpineCliff=cliff;return ready});
+ }).catch(()=>false);
  return cliffLoad
 }
 const WATER_MATERIAL="./assets/veilward_water_materials.webp?v=1";
@@ -544,7 +547,15 @@ function create(model,geometry,options={}){
  const woodland=options.woodland||null;
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
- const coldpineEscarpment=solids.find(solid=>solid.id==="colpine_cliff_face");
+ const nativeCliffs=new Map();
+ for(const solid of solids){
+  const art=NATIVE_CLIFFS[solid.id];
+  if(!art||solid.polygon?.length!==4)continue;
+  const [url,width,height,dx,dy,worldWidth,worldHeight]=art;
+  const [x,y]=solid.polygon[0],left=x+dx,top=y+dy;
+  nativeCliffs.set(solid.id,{url,width,height,worldWidth,worldHeight,
+   bounds:[left,top,left+worldWidth,top+worldHeight],lastUsed:0,image:null,request:null,failed:false})
+ }
  const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
@@ -614,6 +625,21 @@ function create(model,geometry,options={}){
   const now=Date.now();
   const legacy=groundWorkerUnavailable||typeof Worker!=="function";
   let pending;
+  for(const cliff of nativeCliffs.values()){
+   if(!groundIntersects(bounds,cliff.bounds)){
+    if(cliff.image&&now-cliff.lastUsed>6000){cliff.image.close?.();cliff.image=null}
+    continue
+   }
+   cliff.lastUsed=now;
+   if(cliff.image||cliff.failed)continue;
+   cliff.request??=loadRegionalSheet(cliff.url,1,[0],cliff.width,cliff.height).then(result=>{
+    cliff.request=null;
+    cliff.image=result?.panels[0]?.image??null;
+    cliff.failed=!cliff.image;
+    if(cliff.image)options.onGroundReady?.(cliff.bounds)
+   });
+   (pending??=new Set()).add(cliff.request)
+  }
   for(const sheet of regionalGround){
    const nearby=groundIntersects(bounds,sheet.bounds);
    if(!nearby&&!sheet.panels.some(Boolean))continue;
@@ -1618,19 +1644,18 @@ function create(model,geometry,options={}){
    }
   }
  }
- function paintColdpineEscarpment(ctx,bounds){
-  if(!coldpineCliff||!coldpineEscarpment?.polygon)return;
-  const [x,y]=coldpineEscarpment.polygon[0];
-  const left=x-32,top=y-452;
-  const width=3057,height=2568;
-  if(!groundIntersects(bounds,[left,top,left+width,top+height]))return;
-  // The weathered toe is continuous with the ground underneath real roots.
-  ctx.save();ctx.imageSmoothingEnabled=true;
-  ctx.drawImage(coldpineCliff,left,top,width,height);
-  ctx.restore()
+ function paintNativeCliffs(ctx,bounds){
+  // The weathered toes join the ground beneath the original roots and roads.
+  for(const cliff of nativeCliffs.values()){
+   if(!cliff.image||!groundIntersects(bounds,cliff.bounds))continue;
+   const [left,top]=cliff.bounds;
+   ctx.save();ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(cliff.image,left,top,cliff.worldWidth,cliff.worldHeight);
+   ctx.restore()
+  }
  }
  function paintCliffFace(ctx,solid){
-  if(coldpineCliff&&solid===coldpineEscarpment)return true;
+  if(nativeCliffs.get(solid.id)?.image)return true;
   const cell=cliffTypes[solid.id];
   if(!cliffAtlas||cell===undefined||solid.polygon?.length!==4||typeof ctx.transform!=="function")return false;
   const pts=solid.polygon;
@@ -1808,7 +1833,7 @@ function create(model,geometry,options={}){
    woodland?.paintGround(ctx,bounds,drawGroundPainting);
    drawGameplayGround(ctx,bounds,"falls-bank");
    drawGameplayGround(ctx,bounds);
-   paintColdpineEscarpment(ctx,bounds);
+   paintNativeCliffs(ctx,bounds);
    // R35d: exact-world continuous native river beneath physical paths.
    paintFallsWaterChannel(ctx,bounds);
    paintFallsRapids(ctx,bounds);
@@ -1870,6 +1895,7 @@ function create(model,geometry,options={}){
  }
  function diagnostics(){
   const resident=regionalGround.filter(sheet=>sheet.panels.some(Boolean));
+  const cliffs=[...nativeCliffs].filter(([,cliff])=>cliff.image);
   const residentPanels=resident.flatMap(sheet=>sheet.panels.filter(Boolean));
   const residentImages=new Set(residentPanels.map(panel=>panel.image));
   const regionalDecodedBytes=[...residentImages].reduce((sum,image)=>
@@ -1880,6 +1906,7 @@ function create(model,geometry,options={}){
    .map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})),
   regionalGround:regionalGround.flatMap(sheet=>sheet.areas.map(({width,height})=>
    ({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT}))),
+  nativeCliffs:cliffs.map(([id,cliff])=>({id,worker:typeof ImageBitmap==="function"&&cliff.image instanceof ImageBitmap})),
   residentGroundSheets:resident.length,residentGroundSources:resident.map(sheet=>sheet.url),
   workerGroundSheets:typeof ImageBitmap==="function"?resident.filter(sheet=>sheet.panels.some(panel=>panel?.image instanceof ImageBitmap)).length:0,
   regionalPanelCount:residentPanels.length,regionalDecodedBytes,
@@ -1902,7 +1929,7 @@ function create(model,geometry,options={}){
 }
 window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGround,loadDetailGround,loadShoreScenery,loadWaterMaterials,loadCliffScenery,loadFallsRapids,
  get sceneGroundReady(){return !!sceneGround},
- get cliffSceneryReady(){return !!cliffAtlas},get coldpineCliffReady(){return !!coldpineCliff},
+ get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
  get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeGround.forest},
  get closeWetlandGroundReady(){return !!closeGround.wetland},get closeScreeGroundReady(){return !!closeGround.scree},

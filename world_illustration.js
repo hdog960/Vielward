@@ -311,12 +311,21 @@ function create(model,geometry,options={}){
  function nearWorldscarApproach(o){
   return geometry.nearRoad(o.x,o.y,edge=>edge.id==="north_woods--worldscar_foothill",530)
  }
- function westWorldscarRoot(o){
-  return o.x>=56250&&o.x<=60800&&o.y>=15100&&o.y<=18000
+ const worldscarWallToe=geometry.solids.find(solid=>solid.id==="worldscar_cliff_face")?.polygon?.slice(-2);
+ function nearWorldscarWall(o){
+  if(!worldscarWallToe)return false;
+  const [[eastX,eastY],[westX,westY]]=worldscarWallToe;
+  if(o.x<westX-620||o.x>eastX+820)return false;
+  const along=clamp((o.x-westX)/(eastX-westX),0,1),toeY=westY+(eastY-westY)*along;
+  return o.y>=toeY-130&&o.y<=toeY+1080
  }
- function paintWestWorldscarStone(ctx,o){
+ function worldscarBench(o){
+  return (o.x>=56250&&o.x<=60800&&o.y>=15100&&o.y<=18000)||nearWorldscarWall(o)
+ }
+ function paintWorldscarStone(ctx,o){
   const sample=hash(Math.round(o.x),Math.round(o.y),978);
-  const cell=o.kind==="snowstone"?3:Math.floor(sample*4);
+  const cell=nearWorldscarWall(o)?(Math.floor(o.x/440)+Math.floor(o.y/360))%4:
+   o.kind==="snowstone"?3:Math.floor(sample*4);
   const [paintedWidth,paintedHeight]=WEST_STONE_EXTENTS[cell];
   const scale=Math.min(o.radius*(2.65+sample*.25)/paintedWidth,o.radius*1.8/paintedHeight);
   const width=WEST_STONE_WIDTH*scale,height=WEST_STONE_HEIGHT*scale;
@@ -334,7 +343,7 @@ function create(model,geometry,options={}){
   if(!o.solid||raster?.covers(o.x,o.y))return false;
   if(region==="mossmere")return !!mossAlders&&o.kind==="oak"&&nearSouthernMossmere(o);
   if(region==="thawline")return !!thawSaplings&&nearThawTrail(o);
-  if(region==="worldscar"&&westWorldscarTrees&&westWorldscarRoot(o))return true;
+  if(region==="worldscar"&&westWorldscarTrees&&worldscarBench(o))return true;
   return !!worldscarTrees&&(region==="worldscar"||region==="old_crown")&&nearWorldscarApproach(o)
  }
  function paintMossmereAlder(ctx,o){
@@ -363,7 +372,7 @@ function create(model,geometry,options={}){
    }
    if(thawSaplings&&region==="thawline"&&nearThawTrail(o)){paintThawSapling(ctx,o);return true}
    if(region==="mossmere"&&o.kind==="oak"&&paintMossmereAlder(ctx,o))return true;
-   if(westWorldscarTrees&&region==="worldscar"&&westWorldscarRoot(o)){
+   if(westWorldscarTrees&&region==="worldscar"&&worldscarBench(o)){
     const variant=hash(Math.round(o.x),Math.round(o.y),974);
     const cell=variant<.22?2:o.kind==="pine"?1:0;
     return paintRootedTree(ctx,o,westWorldscarTrees,WEST_WORLDSCAR_TREE_EXTENTS[cell],cell,variant)
@@ -388,7 +397,7 @@ function create(model,geometry,options={}){
    return stampHabitat(ctx,kind,o.x,o.y,width,flip)
   }
   if(o.kind==="boulder"||o.kind==="snowstone"){
-   if(westWorldscarStones&&region==="worldscar"&&westWorldscarRoot(o))return paintWestWorldscarStone(ctx,o);
+   if(westWorldscarStones&&region==="worldscar"&&worldscarBench(o))return paintWorldscarStone(ctx,o);
    const kind=lightSnow(o.x,o.y)>.63?(flip?"snowbank":"micaScrub"):"scree";
    const width=clamp(radius*2.9,75,251);
    if(region==="thawline"&&nearThawTrail(o))paintPlantContact(ctx,Math.round(o.x),Math.round(o.y),width*1.36);
