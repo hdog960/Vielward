@@ -126,6 +126,36 @@ function loadGroundSheet(url,columns,rows=1){
   image.src=url
  }).catch(()=>null)
 }
+const GROUND_WORKER="./terrain-image-worker.js?v=1";
+let groundWorker,groundWorkerUnavailable=false,nextGroundRequest=0;
+const groundRequests=new Map();
+function loadRegionalSheet(url,rows){
+ if(groundWorkerUnavailable||typeof Worker!=="function")return loadGroundSheet(url,1,rows);
+ if(!groundWorker){
+  try{groundWorker=new Worker(GROUND_WORKER)}catch{
+   groundWorkerUnavailable=true;return loadGroundSheet(url,1,rows)
+  }
+  const worker=groundWorker;
+  worker.onmessage=({data:{id,bitmaps}})=>{
+   const complete=groundRequests.get(id);
+   if(complete){groundRequests.delete(id);complete(bitmaps)}
+   else bitmaps?.forEach(bitmap=>bitmap.close())
+  };
+  const failed=()=>{
+   groundWorkerUnavailable=true;
+   for(const complete of groundRequests.values())complete(null);
+   groundRequests.clear();worker.terminate();groundWorker=null
+  };
+  worker.onerror=failed;
+  worker.onmessageerror=failed;
+ }
+ return new Promise(resolve=>{
+  const id=++nextGroundRequest;
+  const timeout=setTimeout(()=>{groundRequests.delete(id);resolve(null)},7000);
+  groundRequests.set(id,bitmaps=>{clearTimeout(timeout);resolve(bitmaps)});
+  groundWorker.postMessage({id,url:new URL(url,document.baseURI).href,width:DETAIL_WIDTH,height:DETAIL_HEIGHT,rows})
+ }).then(bitmaps=>bitmaps?.map(image=>({image,source:[0,0,DETAIL_WIDTH,DETAIL_HEIGHT]}))||loadGroundSheet(url,1,rows))
+}
 function loadDetailGround(){
  if(!detailGroundLoad)detailGroundLoad=Promise.all(DETAIL_ATLASES.map(sheet=>loadGroundSheet(...sheet))).then(atlases=>{
   detailGround=DETAIL_ATLASES.flatMap(([,columns,rows=1],i)=>atlases[i]??Array(columns*rows).fill(null));
@@ -493,12 +523,15 @@ function create(model,geometry,options={}){
   let pending;
   for(const sheet of regionalGround){
    if(!groundIntersects(bounds,sheet.bounds)){
-    if(sheet.panels&&now-sheet.usedAt>6000)sheet.panels=null;
+    if(sheet.panels&&now-sheet.usedAt>6000){
+     for(const {image} of sheet.panels)image.close?.();
+     sheet.panels=null
+    }
     continue
    }
    sheet.usedAt=now;
    if(sheet.panels||sheet.failed)continue;
-   if(!sheet.request)sheet.request=loadGroundSheet(sheet.url,1,sheet.rows).then(panels=>{
+   if(!sheet.request)sheet.request=loadRegionalSheet(sheet.url,sheet.rows).then(panels=>{
     sheet.request=null;sheet.panels=panels;sheet.failed=!panels;
     if(panels)options.onGroundReady?.(sheet.bounds)
    });
@@ -1679,6 +1712,7 @@ function create(model,geometry,options={}){
   regionalGround:regionalGround.flatMap(sheet=>sheet.areas.map(({width,height})=>
    ({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT}))),
   residentGroundSheets:resident.length,residentGroundSources:resident.map(sheet=>sheet.url),
+  workerGroundSheets:typeof ImageBitmap==="function"?resident.filter(sheet=>sheet.panels[0].image instanceof ImageBitmap).length:0,
   groundBitmapCount:groundBitmaps.size,groundBitmapLimit:MAX_GROUND_BITMAPS,
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,paintedFallsBanks:paintedFallsBanks.length,

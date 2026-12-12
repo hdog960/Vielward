@@ -422,6 +422,8 @@ try {
  const backingPixels = await canvasPixels();
  assert.deepEqual(backingPixels,[1688,780]);
  await capture("phone-high-density-greenwood-falls",{...await jump("falls_e"),backingPixels,deviceScaleFactor:2});
+ assert.ok(await page.evaluate(()=>window.surveyStream.art.diagnostics().workerGroundSheets>0),
+  "Chromium must prepare regional terrain through the cached worker while offline");
  await capture("phone-high-density-winter-ridge",{
   ...await routeVisit("village--bridge_w",2,false,.77),backingPixels,deviceScaleFactor:2
  });
