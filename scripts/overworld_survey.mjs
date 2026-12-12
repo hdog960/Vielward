@@ -232,13 +232,14 @@ try {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
  });
- assert.ok(cameraScale.zoom*cameraScale.chunkWidth/cameraScale.pixelsPerChunk<=1.6, "The playable view must use the higher-resolution terrain cache");
+ assert.ok(cameraScale.zoom*cameraScale.chunkWidth/cameraScale.pixelsPerChunk<=1.05, "The terrain cache must cover the normal camera at close to one texel per CSS pixel");
  for(const {width,height,sourceWidth,sourceHeight} of winter.gameplayGround)
   assert.ok(Math.max(width/sourceWidth,height/sourceHeight)*cameraScale.zoom<=1, "Detail artwork must stay within its native pixel density at game zoom");
  assert.equal(winter.hollowreachLandscape, true, "The Hollowreach journey must load offline and use the source bridge");
  assert.ok(winter.hollowreachVergeCount >= 8, "The east lane and banks must have distinct dry-ground verges");
  assert.ok(winter.hollowreachShoreCount >= 3, "The weathered shelves must meet the original river banks");
  assert.equal(winter.woodlandJourney, true, "The woodland journey must decode offline and resolve the source Falls bridge");
+ assert.equal(winter.woodlandRouteFloor, true, "The woodland approach paintings must decode offline");
  assert.ok(winter.woodlandVerges >= 10, "The woodland verges must sit on scenery ground outside the walking lines");
  assert.ok(winter.woodlandShelves >= 2, "The Falls shelves must tie into their dry banks");
  assert.ok(winter.mossmereReeds >= 30, "Mossmere must have real dry shore planting without blocking the crossings");

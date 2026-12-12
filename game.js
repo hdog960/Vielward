@@ -176,9 +176,9 @@ async function toggleWorldPreview(){
   // R23: independently painted hearth cottage must decode BEFORE chunks
   // are cached. The old source-grounded house remains an art fallback.
   await window.VeilwardGreenwoodHearth?.load?.();
-  // Preserving more terrain texels under the gameplay camera reduces
-  // enlargement of close ground while keeping a bounded chunk cache.
-  const stream=window.VeilwardWorldStream.create(blueprint,{geometry,footprint,tileResolution:750,maxTiles:10});
+  // At normal zoom a 1,500-unit chunk spans 1,170 CSS pixels. Retain
+  // that detail while bounding the cache to about 34 MiB for typical views.
+  const stream=window.VeilwardWorldStream.create(blueprint,{geometry,footprint,tileResolution:1125,maxTiles:7});
   if(!stream.geometry||!stream.art||!stream.footprint||!stream.climate||!stream.routeArt||!stream.illustration||!stream.setpieces||!stream.raster||!window.VeilwardReview)throw Error("Phase 6 full world could not initialize");
   await new Promise(resolve=>requestAnimationFrame(resolve));
   stream.warm(stream.player.x,stream.player.y,viewWidth()+320,viewHeight()+320);

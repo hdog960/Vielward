@@ -219,12 +219,12 @@ function create(model,options={}){
   for(const [key] of cache){if(cache.size<=limit)break;if(!keep.has(key))cache.delete(key)}
   while(cache.size>limit){const oldest=cache.keys().next().value;cache.delete(oldest)}
  }
- function cells(x,y,w,h,padding=0){
+ function cells(x,y,w,h,padding=0,focusX=player.x,focusY=player.y){
   const col0=clamp(Math.floor((x-padding)/size),0,columns-1),col1=clamp(Math.floor((x+w+padding)/size),0,columns-1);
   const row0=clamp(Math.floor((y-padding)/size),0,rows-1),row1=clamp(Math.floor((y+h+padding)/size),0,rows-1);
   const out=[];
   for(let row=row0;row<=row1;row++)for(let col=col0;col<=col1;col++)out.push({col,row,key:chunkId(col,row)});
-  return out.sort((a,b)=>Math.hypot((a.col+.5)*size-player.x,(a.row+.5)*size-player.y)-Math.hypot((b.col+.5)*size-player.x,(b.row+.5)*size-player.y))
+  return out.sort((a,b)=>Math.hypot((a.col+.5)*size-focusX,(a.row+.5)*size-focusY)-Math.hypot((b.col+.5)*size-focusX,(b.row+.5)*size-focusY))
  }
  function ensure(tile){
   if(cache.has(tile.key)){const value=cache.get(tile.key);cache.delete(tile.key);cache.set(tile.key,value);return value}
@@ -233,9 +233,12 @@ function create(model,options={}){
   return canvas
  }
  function warm(x,y,w=2100,h=1300){
-  const list=cells(x-w/2,y-h/2,w,h,200);
+  // Reserve room before drawing and keep the closest tiles when the warm
+  // area exceeds the cache, including warm requests ahead of the player.
+  const list=cells(x-w/2,y-h/2,w,h,200,x,y).slice(0,maxTiles);
+  trim(list,maxTiles-list.filter(tile=>!cache.has(tile.key)).length);
   for(const tile of list)ensure(tile);
-  trim(list);peakCache=Math.max(peakCache,cache.size);
+  peakCache=Math.max(peakCache,cache.size);
  }
  function blocked(x,y){
   if(routeArt?.edgeGuard(x,y,10))return true;
@@ -304,9 +307,9 @@ function create(model,options={}){
    illustration.drawDynamicForest(ctx,
     [camera.x,camera.y,camera.x+viewW,camera.y+viewH],player,"back");
   ctx.restore();
-  // Stream only a couple of tiles per rendered frame; cull old tiles.
+  // Fill gaps first. Spread offscreen prefetch over successive frames.
   const queue=[...missing,...nearby.filter(t=>!cache.has(t.key))];
-  for(const t of queue.slice(0,2))ensure(t);
+  for(const t of queue.slice(0,missing.length>1?2:1))ensure(t);
   trim(visible.concat(nearby),cacheLimit);peakCache=Math.max(peakCache,cache.size);
   visibleTiles=visible.length;renderSerial++;
   return {camera,viewWidth:viewW,viewHeight:viewH,zoom,missing:missing.length}

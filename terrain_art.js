@@ -1400,7 +1400,8 @@ function create(model,geometry,options={}){
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
   hollowreachShoreCount:hollowreach?.shoreCount||0,
-  woodlandJourney:!!woodland,woodlandVerges:woodland?.vergeCount||0,woodlandShelves:woodland?.shelfCount||0,
+  woodlandJourney:!!woodland,woodlandRouteFloor:!!woodland?.routeFloorReady,
+  woodlandVerges:woodland?.vergeCount||0,woodlandShelves:woodland?.shelfCount||0,
   mossmereReeds:woodland?.mossmere?.reedCount||0,mossmerePads:woodland?.mossmere?.padCount||0,
   fallsShoreCollisionUntouchedR40:true,landmass:footprint?.stats()??null,climateEnabled:!!climate,routeNetworkEnabled:!!routeArt,illustrationEnabled:!!illustration,setpiecesEnabled:!!setpieces,rasterPilot:!!raster,usesAuthoritativeSolids:true}}
  return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintForeground,
