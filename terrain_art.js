@@ -59,6 +59,7 @@ const REGIONAL_TRAIL_GROUND=[
  ["ford_w--falls_w","./assets/veilward_falls_north_bank_ground.webp?v=1",[.89]],
  ["falls_w--mossmere_w","./assets/veilward_falls_south_bank_ground.webp?v=1",[.125]],
  ["falls_w--mossmere_w","./assets/veilward_falls_south_loam.webp?v=1",[.255],[1820,1030]],
+ ["falls_w--mossmere_w","./assets/veilward_falls_mossmere_west_ground.webp?v=1",[.36,.50,.64,.78,.924],[1840,1035]],
  ["mossmere_w--island","./assets/veilward_mossmere_west_bridge_ground.webp?v=1",[.077,.828,.955],[1840,1040]],
  ["mossmere_w--island","./assets/veilward_mossmere_west_bridge_water.webp?v=1",[.30,.63],[1980,1180],"mossmere-water"],
  ["island--mossmere_e","./assets/veilward_mossmere_causeway_ground.webp?v=1",[.076,.185,.869,.955],[1900,1070]],

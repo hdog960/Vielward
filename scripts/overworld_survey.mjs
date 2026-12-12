@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 161, "The regional paintings include both Mossmere crossings and their shores");
+ assert.equal(winter.regionalGround.length, 166, "The regional paintings follow the Falls trail to the Mossmere west landing");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -612,7 +612,12 @@ try {
   ["mossmere-causeway-basin-water","island--mossmere_e",.514],
   ["mossmere-causeway-east-water","island--mossmere_e",.714],
   ["mossmere-causeway-east-landing","island--mossmere_e",.869],
-  ["mossmere-causeway-meadow","island--mossmere_e",.955]
+  ["mossmere-causeway-meadow","island--mossmere_e",.955],
+  ["falls-mossmere-deep-loam","falls_w--mossmere_w",.36],
+  ["falls-mossmere-slate-bend","falls_w--mossmere_w",.50],
+  ["falls-mossmere-fern-glade","falls_w--mossmere_w",.64],
+  ["falls-mossmere-silt-threshold","falls_w--mossmere_w",.78],
+  ["falls-mossmere-west-landing","falls_w--mossmere_w",.924]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -659,7 +664,7 @@ try {
    await tap("#pauseBtn");await tap("#lightPreviewBtn");
   }
  }
- assert.equal(preparedSources.size,55,"All fifty-five regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,56,"All fifty-six regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();
