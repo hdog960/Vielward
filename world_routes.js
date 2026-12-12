@@ -669,13 +669,9 @@ function create(model,geometry,options={}){
      // balustrade and post silhouettes begin at the source water span.
      for(const [from,to] of [[start,Math.min(end,span.start)],[Math.max(start,span.end),end]]){
       if(snowyApproach){hollowreach.paintCoping(ctx,e,from,to,offset,bounds);continue}
+      if(woodedApproach||lakeApproach){woodland.bridgeCoping(ctx,e,from,to,offset,bounds);continue}
       const coping=routeSection(e,from,to,offset);
       if(coping.length<2)continue;
-      if(woodedApproach||lakeApproach){
-       strokePath(ctx,coping,"rgba(59,64,39,.30)",11);
-       strokePath(ctx,coping,"rgba(118,130,78,.36)",5);
-       continue
-      }
       strokePath(ctx,coping,"rgba(35,43,47,.53)",17);
       strokePath(ctx,coping,"#7b817f",8);
       strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)

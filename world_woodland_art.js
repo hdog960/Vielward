@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 
-const ATLAS="./assets/veilward_woodland_journey.webp?v=2";
+const ATLAS="./assets/veilward_woodland_journey.webp?v=3";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const SHELF_WIDTH=250,SHELF_HEIGHT=148;
 const SPAN=[1080,1088,880,196];
@@ -125,7 +125,7 @@ function create(geometry,footprint){
  const mossmere=createMossmere(geometry,footprint);
  if(mossmere){
   panel(6,place("mossmere_w"),46,45,3370,2510);
-  panel(7,place("island"),111,165,3360,2310);
+  panel(7,place("island"),154,190,2790,2150);
   panel(8,place("mossmere_e"),-75,-29,3620,2690);
  }
 
@@ -214,6 +214,22 @@ function create(geometry,footprint){
    ctx.restore()
   }
  }
+ function bridgeCoping(ctx,route,from,to,offset,bounds){
+  const length=to-from;
+  if(length<24)return;
+  const count=Math.max(1,Math.round(length/141)),stride=length/count;
+  const side=Math.sign(offset);
+  for(let i=0;i<count;i++){
+   const p=station(route,from+(i+.5)*stride);
+   const weathering=.5+.5*Math.sin(i*2.81+side*1.9);
+   const edge=offset+side*weathering*5,x=p.x+p.nx*edge,y=p.y+p.ny*edge;
+   const width=stride*(.76+weathering*.20);
+   if(!visible(x,y,width,bounds))continue;
+   ctx.save();ctx.globalAlpha=.59+.22*weathering;
+   stamp(ctx,STONES,x,y,width,31+weathering*21,p.angle+side*.055*(weathering-.5),i%2===0);
+   ctx.restore()
+  }
+ }
  function paintStaircase(ctx,route,bounds){
   // Some original steps give way to worn flat landings. Keep each flight
   // inside the existing climbable corridor and let the painted earth show
@@ -233,7 +249,7 @@ function create(geometry,footprint){
  }
 
  const trails=new Set([gate,hearth,south,overlook,paths.get("greenwood_south--greenwood_gate")]);
- return {paintGround,paintVerges,bridgeDeck,bridgeApron,mossmere,paintStaircase,
+ return {paintGround,paintVerges,bridgeDeck,bridgeApron,bridgeCoping,mossmere,paintStaircase,
   treatsTrail:route=>trails.has(route),treatsBridge:route=>route===bridge,
   treatsStair:route=>route===steps,
   treatsMossmere:route=>!!mossmere&&(route.crossing==="mossmere_west_footbridge"||route.crossing==="mossmere_east_causeway"),

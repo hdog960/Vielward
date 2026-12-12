@@ -13,7 +13,7 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 // Four original transparent 144px sprites. Never paste the reference painting.
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
-const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=3";
+const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=4";
 const WORKSHOP_SCENERY="./assets/veilward_workshop_setpieces.webp?v=1";
 let workshopScenery=null,workshopSceneryLoad=null;
 function loadWorkshopScenery(){
@@ -25,7 +25,8 @@ function loadWorkshopScenery(){
 const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,113,144],
  stall:[480,0,162,136],reeds:[642,0,170,89],memorial:[812,0,138,144],wall:[0,144,240,68],
  worldscar_pillar_n:[0,212,98,196],worldscar_pillar_e:[112,212,138,168],
- worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158]};
+ worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158],
+ mossmere_shrine:[610,212,230,200]};
 let landmarkScenery=null,landmarkSceneryLoad=null;
 function loadLandmarkScenery(){
  if(!landmarkSceneryLoad)landmarkSceneryLoad=decode(LANDMARK_SCENERY,950,412,"landmark scenery")
@@ -174,6 +175,7 @@ function create(model,geometry,options={}){
  const winter=(x,y)=>footprint.regionAt(x,y)?.id===region;
  const nodes=new Map(model.nodes.map(n=>[n.id,n]));
  const workshopPolygon=geometry.solids.find(solid=>solid.id==="joren_building")?.polygon;
+ const hasMossmereShrine=geometry.solids.some(solid=>solid.id==="mossmere_shrine"&&solid.shape==="circle");
  const workshopBounds=workshopPolygon&&[
   Math.min(...workshopPolygon.map(p=>p[0])),Math.min(...workshopPolygon.map(p=>p[1])),
   Math.max(...workshopPolygon.map(p=>p[0])),Math.max(...workshopPolygon.map(p=>p[1]))
@@ -379,7 +381,7 @@ function create(model,geometry,options={}){
  }
  function paintLandmarkSolid(ctx,solid){
   if(!landmarkScenery)return false;
-  if(solid.id.startsWith("worldscar_pillar_")){
+  if(solid.id.startsWith("worldscar_pillar_")||solid.id==="mossmere_shrine"){
    const {cx,cy,radius}=solid;
    if(typeof ctx.createRadialGradient==="function"){
     ctx.save();ctx.translate(cx+radius*.19,cy+radius*.27);ctx.scale(radius*1.15,radius*.47);
@@ -398,6 +400,7 @@ function create(model,geometry,options={}){
  }
  function paintLandmarkHub(ctx,hub){
   if(!landmarkScenery)return false;
+  if(hub.id==="mossmere_island"&&hasMossmereShrine)return true;
   if(["monument","watchtower","arcane"].includes(hub.kind))return true;
   if(hub.kind==="cave"){
    // Its apron sits east of the trail junction. Keep both existing

@@ -260,6 +260,7 @@ try {
  await capture("northwatch-memorial-frontage", await visitStoneFrontage("northwatch_plinth", "northwatch_plaza"));
  await capture("old_crown-watchtower-frontage", await visitStoneFrontage("old_crown_tower", "oldroad_tower"));
  await capture("worldscar-standing-stone", await visitStoneFrontage("worldscar_pillar_w", "worldscar_ring"));
+ await capture("mossmere-sanctuary-frontage", await visitStoneFrontage("mossmere_shrine", "island"));
  for (const id of ["northwatch_cliff_face", "worldscar_cliff_face", "ravine_cliff_face", "colpine_cliff_face"])
   await capture(`cliff-${id}`, await visitCliff(id));
  const routeReplays = await replayRoads();
