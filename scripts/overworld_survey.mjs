@@ -1030,7 +1030,11 @@ try {
   ["hollowreach-field-stony-shoulder",18600,22200],["hollowreach-field-lower-drift",14520,23010],
   ["hollowreach-field-crossing-tread",17270,22004],["hollowreach-field-northern-tread",17172,21050],
   ["hollowreach-field-upper-snowline",17040,19835],["phone-off-trail-northwatch-frost",32521,11031],
-  ["phone-off-trail-thaw-soil",23700,28040]
+  ["phone-off-trail-thaw-soil",23700,28040],
+  ["thawline-open-west-edge",23180,27900],["thawline-open-field-saplings",24540,28500],
+  ["thawline-open-grit-bench",26340,29360],["thawline-open-clay-swale",27850,30480],
+  ["thawline-open-wet-loam",28400,28640],["thawline-open-leeward-verge",33020,27580],
+  ["thawline-open-frosted-shoulder",24240,26880]
  ]){
   const point=await page.evaluate(async ([x,y])=>{
    const world=window.surveyStream,point=world.footprint.safePoint(x,y);
@@ -1047,6 +1051,8 @@ try {
  assert.ok(await page.evaluate(()=>window.VeilwardTerrainArt.hollowreachOpenSnowReady&&
   window.VeilwardRasterPilot.hollowreachFieldSprucesReady&&window.VeilwardRasterPilot.hollowreachFieldStonesReady),
   "The native Hollowreach snow, spruces and rock groups must load offline at the original field");
+ assert.ok(await page.evaluate(()=>window.VeilwardTerrainArt.thawlineOpenGroundReady&&window.VeilwardIllustration.thawlineFieldTreesReady),
+  "The Thawline frost, clay and native field trees must load offline at their source placements");
  assert.ok(await page.evaluate(()=>window.VeilwardIllustration.mossmereAlderReady&&
   window.surveyStream.art.diagnostics().mossmereSouthShore>=12),
   "The rooted alders and native south shore profiles must decode offline");
