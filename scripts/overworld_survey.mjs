@@ -1551,6 +1551,15 @@ try {
   assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.coldpineOpenGroundReady),true,"The native Coldpine floor must be ready offline");
   await capture(name,{...view,backingPixels,deviceScaleFactor:2});
  }
+ for(const [name,x,y] of [
+  ["coldpine-cliff-native-west-contact",8980,7270],
+  ["coldpine-cliff-native-physical-toe",10075,6955],
+  ["coldpine-cliff-native-dry-footing",10020,7060]
+ ]){
+  const view=await nativeCliffVisit("colpine_cliff_face",x,y);
+  assert.equal(view.zoom,.78,"The original cliff foothold must use the walking camera");
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
  const coldpineNight=await nativeCliffVisit("colpine_cliff_face",10020,7060);
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("coldpine-wall-night",{...coldpineNight,backingPixels,deviceScaleFactor:2});

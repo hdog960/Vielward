@@ -314,7 +314,7 @@ const NATIVE_CLIFFS={
  northwatch_cliff_face:["./assets/veilward_northwatch_escarpment.webp?v=1",1840,1264,-337,-32,2289,1566],
  worldscar_cliff_face:["./assets/veilward_worldscar_escarpment.webp?v=1",1984,3008,-32,-332,2461,3753],
  ravine_cliff_face:["./assets/veilward_ravine_escarpment.webp?v=1",1632,2448,-32,-392,2024,3049],
- colpine_cliff_face:["./assets/veilward_coldpine_escarpment.webp?v=1",2440,1956,-32,-452,3057,2568]
+ colpine_cliff_face:["./assets/veilward_coldpine_escarpment.webp?v=2",2440,1956,-32,-452,3057,2568]
 };
 const cliffTypes={northwatch_cliff_face:0,worldscar_cliff_face:1,ravine_cliff_face:2,colpine_cliff_face:3};
 let cliffAtlas=null,cliffLoad=null;
