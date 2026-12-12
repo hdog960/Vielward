@@ -3,7 +3,7 @@
 "use strict";
 
 const ATLAS="./assets/veilward_woodland_journey.webp?v=3";
-const ROUTE_FLOOR="./assets/veilward_greenwood_route_floor.webp?v=2";
+const ROUTE_FLOOR="./assets/veilward_greenwood_route_floor.webp?v=3";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const FLOOR_WIDTH=1672,FLOOR_HEIGHT=941;
 const SHELF_WIDTH=250,SHELF_HEIGHT=148;
@@ -23,7 +23,7 @@ function loadImage(url,width,height){
 
 function load(){
  if(!loading)loading=Promise.all([
-  loadImage(ATLAS,2112,1978),loadImage(ROUTE_FLOOR,FLOOR_WIDTH*2,FLOOR_HEIGHT*2)
+  loadImage(ATLAS,2112,1978),loadImage(ROUTE_FLOOR,FLOOR_WIDTH*2,FLOOR_HEIGHT*3)
  ]).then(([scenery,floor])=>{
   atlas=scenery;routeFloor=floor;
   return !!atlas
@@ -191,8 +191,11 @@ function create(geometry,footprint){
   cell,x:x-(cell===1?330:35),y:y+(cell===1?-28:0),width:2250,height:1290
  }));
  const hillside=station(steps,steps.total*.62),lookout=place("falls_overlook");
+ const gateGrove=station(hearth,hearth.total*.18),hearthWood=station(hearth,hearth.total*.51);
  floorPlans.push({cell:2,x:hillside.x-32,y:hillside.y+48,width:2170,height:1290},
-  {cell:3,x:lookout.x+38,y:lookout.y+122,width:2050,height:1260});
+  {cell:3,x:lookout.x+38,y:lookout.y+122,width:2050,height:1260},
+  {cell:4,x:gateGrove.x,y:gateGrove.y+24,width:2230,height:1290},
+  {cell:5,x:hearthWood.x-21,y:hearthWood.y+14,width:2210,height:1290});
  function paintGround(ctx,bounds){
   for(const {cell,x,y,width,height} of plans){
    if(!visible(x,y,Math.max(width,height)*.5,bounds))continue;

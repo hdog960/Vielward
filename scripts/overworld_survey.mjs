@@ -258,7 +258,7 @@ try {
  assert.ok(winter.hollowreachShoreCount >= 3, "The weathered shelves must meet the original river banks");
  assert.equal(winter.woodlandJourney, true, "The woodland journey must decode offline and resolve the source Falls bridge");
  assert.equal(winter.woodlandRouteFloor, true, "The woodland approach paintings must decode offline");
- assert.equal(winter.woodlandRouteGround.length, 4, "All four closer woodland and Falls paintings must load");
+ assert.equal(winter.woodlandRouteGround.length, 6, "All six closer woodland and Falls paintings must load");
  for(const {width,height,sourceWidth,sourceHeight} of winter.woodlandRouteGround)
   assert.ok(Math.max(width/sourceWidth,height/sourceHeight)*cameraScale.zoom<=1.08,
    "The woodland and Falls ground must stay near its native pixel density at game zoom");
