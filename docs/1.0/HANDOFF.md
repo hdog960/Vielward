@@ -44,7 +44,8 @@
 | Falls climb and lookout ground | [R130 f9c5280](https://github.com/hdog960/Vielward/commit/f9c5280141675700b5f7d6470cac872ec67614bb) |
 | Greenwood transit ground | [R131 c3382ad](https://github.com/hdog960/Vielward/commit/c3382ad8df7ee9e18cb3d24e74590757225634d7) |
 | Terrain streaming and native detail | [R132 0257369](https://github.com/hdog960/Vielward/commit/0257369f9b9209d5495912d6484a33016984c83a) |
-| Current development runtime | [R133 546f5fc](https://github.com/hdog960/Vielward/commit/546f5fc2b476204fb714a769e259c00f312b73b5) |
+| Bounded native ground preparation | [R133 546f5fc](https://github.com/hdog960/Vielward/commit/546f5fc2b476204fb714a769e259c00f312b73b5) |
+| Current development runtime | [R134 ebeee30](https://github.com/hdog960/Vielward/commit/ebeee30cbc4d70770473c1bffb65f4dbe568942f) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -141,6 +142,14 @@ The exact R133 browser followed 37,774 world units from Greenwood through the Fa
 
 The R132 hosted regression and browser workflows both passed. Both hosted R133 workflows passed at the exact runtime revision. [Slice regression](https://github.com/hdog960/Vielward/actions/runs/48914048036) · [Browser visual QA](https://github.com/hdog960/Vielward/actions/runs/48914048050) · [Hosted review artifact](https://github.com/hdog960/Vielward/actions/runs/48914048050/artifacts/16590641142)
 
+## R134 Coldpine high pass
+
+Six original close paintings follow the lodge climb, upper shelf, east saddle, wind gap, gorge descent and approach to the Northwatch span. Each uses a native 1,672 × 941 panel at the production zoom. The trail moves laterally within the source corridor and varies with the snow drifts. Matched R133 and R134 captures show the same six positions at 844 × 390 CSS pixels with a 1,688 × 780 game canvas. The gallery also includes four views between panels. [Coldpine gameplay comparison](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#coldpine-pass)
+
+The production mover followed both source roads for 12,068 world units in 76 seconds, arriving at the west landing without a sustained stall. The host recorded a median frame interval of 16.7 ms, a 95th percentile of 18.9 ms, and seven intervals above 100 ms. The gallery includes the uninterrupted walk and its frame timings. The sample comes from desktop Chromium with a phone-sized viewport. Physical iPhone frame pacing remains open.
+
+R134 passed Node.js 22.24.0 syntax and regression, the scene-specific Chromium captures and the 87-view offline survey. The survey replays all 65 roads in both directions and checks all 48 passable source anchors and seven crossings. Desktop WebKit opened Coldpine offline and verified the high-density canvas. The R110 service-worker upgrade restored the existing campaign save and loaded all fourteen art atlases offline. The runtime does not change the protected asset blobs or the authored geography. [Hosted slice regression](https://github.com/hdog960/Vielward/actions/runs/48915563766) · [Hosted visual run](https://github.com/hdog960/Vielward/actions/runs/48915563788)
+
 ## Play the overworld review
 
 From the game, choose **Enter Hollowreach**, then choose **Explore the Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs, four painted cliff faces and landscape walks across Frostbridge and up the Falls stair.
@@ -149,4 +158,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R133 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R134 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.

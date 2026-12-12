@@ -14,7 +14,7 @@
 |---|---|---|
 | Hollowreach | Village, Joren’s approach, workshop frontage, night and phone-sized views | The original cottages sit over a painted forecourt. Three east-lane paintings introduce shelter and exposed ridge ground on the existing route. |
 | Northwatch | Monument plaza, stairs and memorial frontage | A weathered, snow-edged terrace replaces the sharp platform stamp. The original plinth and its passable frontage have an additional view. |
-| Coldpine | Trail lodge and high pass | Blue slate and wind-scoured snow anchor the lodge. Alpine vegetation and the original painted cliff precede the ridge. The pass still has long exposed stretches. |
+| Coldpine | Trail lodge, upper shelf, east saddle, wind gap, gorge descent and Northwatch span approach | Six distinct close paintings carry the trail from the lodge to the span. Snow partly buries the track as it crosses the wind gap. Review the remaining open ground beyond the main pass. |
 | Frostbridge | West landing, second crossing approach and over-water deck views | Snow and worn grit ground the west landing. The gray deck meets the physical bank, with dry approaches and bank cutouts outside the wet span. |
 | Thawline | Upper road and wayside camp | A painted thaw and stone verge introduce the timberline. The original camp shelter and clearing remain part of the route. |
 | Greenwood | Hearth clearing, Hermit refuge and approach from Thawline | Three distinct paintings mark the gate, Hearth and south grove. The Woodland tree atlas places the opaque trunk base at the source root. |
@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R133 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R134 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 | Original issues | Evidence in this build | Still open |
 |---|---|---|
@@ -50,7 +50,7 @@ R118 gives the Worldscar stair foot and the ravine approach their own painted ro
 
 Review terrain paintings, paths and contact points in the running game at the closest supported camera zoom. Capture the equivalent source position in the baseline and the new build at the same viewport and zoom. Use wide ground paintings for substantial land features and tighter native artwork where small detail falls within the camera. The renderer survey checks both dimensions of new close artwork against the actual screen-space placement. It also captures actual gameplay in a high-density phone viewport.
 
-At the normal 0.78 zoom, a 1,500-world-unit chunk occupies 1,170 CSS pixels. R118 rendered the chunk at 375 × 375. R126 rendered it at 750 × 750 and R133 renders it at 1,125 × 1,125. The number of CSS pixels covered by a cached texel fell from 3.12 to 1.56 to 1.04. Each of the thirteen close ground paintings uses 1,672 × 941 original source pixels and stays within its native dimensions at the normal camera. The six route paintings also use 1,672 × 941 source pixels and remain within 1.07 CSS pixels per source texel in that view. The survey records the actual viewport and game build with each group of captures. At a device scale factor of 2, the 844 × 390 landscape view uses a 1,688 × 780 game canvas. The ordinary adventure uses its existing canvas size.
+At the normal 0.78 zoom, a 1,500-world-unit chunk occupies 1,170 CSS pixels. R118 rendered the chunk at 375 × 375. R126 rendered it at 750 × 750 and R133 raised it to 1,125 × 1,125. The number of CSS pixels covered by a cached texel fell from 3.12 to 1.56 to 1.04. All nineteen close ground paintings use 1,672 × 941 original source pixels and stay within their source dimensions in CSS pixels at the normal camera. The six separate Greenwood and Falls route paintings also use 1,672 × 941 source pixels and remain within 1.07 CSS pixels per source texel in that view. The Coldpine paintings follow the existing walkable trail and cover at most 1,670 × 936 CSS pixels along their own axes. At a device scale factor of 2, the 844 × 390 landscape view uses a 1,688 × 780 game canvas. The ordinary adventure uses its existing canvas size.
 
 The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the same samples for water, route, solid and foliage clearance. Three matched 844 × 390 captures before and after the mask change were pixel-identical. Desktop profiling showed the Falls was recomputing the same clip across overlapping layers. The initial scene can still take time to warm, and device frame pacing remains unverified on a physical iPhone.
 
@@ -58,9 +58,9 @@ The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the
 
 | Severity | Reproduction and disposition |
 |---|---|
-| P2 appearance | Coldpine high pass and Worldscar still have sparse stretches between landmarks. Worldscar’s stairs and some long source-backed routes remain visually straight at the gameplay camera scale. |
+| P2 appearance | The terrain beyond the newly painted Coldpine pass still has long exposed stretches. Worldscar’s approaches still have sparse stretches between landmarks, and several flights read as straight from the gameplay camera. |
 | P2 appearance | Frostbridge’s main deck and the Falls span still have relatively straight deck edges. The matched gallery shows the worn stone and the banks on approach. |
-| P2 appearance | The moving phone-sized view still exposes straight portions of the east lane. Long stretches between the painted Coldpine and Heatherwood landmarks remain sparse. The original paintings and matched gameplay frames remain available for comparison. |
+| P2 appearance | The moving phone-sized view still exposes straight portions of the Hollowreach east lane. Long approaches between the painted Heatherwood landmarks remain sparse. The original paintings and matched gameplay frames remain available for comparison. |
 | P2 performance | One desktop Chromium run on R106 took roughly three seconds to warm a cold atlas jump to Greenwood Hearth or the Falls. Warmed frames in that sample were around 17 ms. This measures the local preview runtime at 844 × 390. |
 | Unverified on device | Desktop Chromium covers touch and offline at a phone-sized viewport. Desktop WebKit independently opened the offline game, decoded the Falls painting and opened the atlas in an iPhone-sized landscape viewport. Physical iPhone Home Screen behavior and frame rate require hardware. |
 
@@ -89,6 +89,7 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_northwatch_coldpine_ground.webp` | 3344 × 941. Two native close paintings at the Northwatch plaza and Coldpine ridge. | `0704016ea55206d11b48ab9156c49637dc2ea87b3f849b3eca339a6478c29983` |
 | `assets/veilward_frostbridge_thawline_ground.webp` | 3344 × 941. Two native close paintings at the Frostbridge west bank and upper Thawline. | `5bffa8ea395614ecc14bc990c641a2f6765e12f549601d5e334b55482b995b13` |
 | `assets/veilward_old_crown_ground.webp` | 1672 × 941. One native close painting at the original watchtower approach. | `bc160a12101b722c812570aaf47e6ed46a464ef1dfc76f91b0cb121bf221ea3a` |
+| `assets/veilward_coldpine_pass_ground.webp` | 3344 × 2823. Six original 1672 × 941 paintings for the lodge rise, upper shelf, east saddle, wind gap, gorge descent and Northwatch span approach. Each follows the existing trail. | `698abb7b1edb96f341bc0026db289e6e2be1ffb3b58f32705dbe99dc1c9471ef` |
 | `assets/veilward_greenwood_route_floor.webp` | 3344 × 2823. Six original 1672 × 941 surfaces for the Thawline woodland approach, the three Greenwood trail stretches, the Falls climb and the lookout. | `5bb22aa1d77a6afb83ccaa0df78fbfcf1cdd44c1d00b3a70c2d81cb91a6836a9` |
 | `assets/veilward_ascent_stones.webp` | 896 × 288. Four painted low-relief profiles for the Northwatch, Falls, Old Crown and Worldscar ascents. The lip of each stone faces downhill along the source stair. | `0fcbd1ea6d63713bc2c6e9031312170047645e5719775df894b51eed9cb9c496` |
 | `assets/veilward_shore_setpieces.webp` | 416 × 170. Four bank cutouts follow the river, lake and island edges. Crossings retain their existing clear approaches. | `c508e848bac4e544ebe637c885b977f153fdd9da5107ca24bc6493ee2edfdfcd` |
