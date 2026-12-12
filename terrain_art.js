@@ -53,7 +53,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["heather_path--greenwood_east","./assets/veilward_greenwood_east_road_ground.webp?v=1",[.78,.92]],
  ["bridge_w--bridge_e","./assets/veilward_frostbridge_landings_ground.webp?v=1",[.155,.405,.652,.90]],
  ["bridge_e--thaw_upper","./assets/veilward_frostbridge_thaw_route_ground.webp?v=1",[.155,.49,.825]],
- ["thaw_upper--greenwood_gate","./assets/veilward_thawline_woodland_road_ground.webp?v=1",[.12,.31,.50,.69]]
+ ["thaw_upper--greenwood_gate","./assets/veilward_thawline_woodland_road_ground.webp?v=1",[.12,.31,.50,.69]],
+ ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_return_ground.webp?v=1",[.13,.38,.63,.88]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;

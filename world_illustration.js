@@ -8,6 +8,8 @@
 const V="1.3.32",PI=Math.PI;
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const HABITAT_SCENERY="./assets/veilward_habitat_setpieces.webp?v=2";
+const HIGHLAND_STONES="./assets/veilward_worldscar_waystones.webp?v=1";
+const WAYSTONE_WIDTH=544,WAYSTONE_HEIGHT=528,WAYSTONE_FOOT=502;
 const habitatCells={
  alder:[0,0,152,152],birch:[152,0,118,158],spruce:[270,0,96,174],juniper:[366,0,162,120],
  scree:[0,174,156,98],snowbank:[156,174,162,88],tent:[318,174,150,142],fire:[468,174,127,78],
@@ -17,17 +19,20 @@ const habitatCells={
 // Contacts in the original atlas cells, measured at the visible base of each trunk.
 const treeContacts={alder:[.49,.94],birch:[.50,.94],spruce:[.40,.96],juniper:[.40,.88],
  windpine:[.46,.94],thawBirch:[.45,.94],meadowOak:[.51,.94],uplandLarch:[.46,.94]};
-let habitatAtlas=null,habitatLoad=null;
+let habitatAtlas=null,waystoneAtlas=null,habitatLoad=null;
 function loadHabitat(){
- if(!habitatLoad)habitatLoad=new Promise(resolve=>{
+ function loadSheet(url,width,height){return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
-  image.onload=()=>{
-   if(image.naturalWidth===608&&image.naturalHeight===724)habitatAtlas=image;
-   resolve(!!habitatAtlas)
-  };
-  image.onerror=()=>resolve(false);
-  image.src=HABITAT_SCENERY
- }).catch(()=>false);
+  image.onload=()=>resolve(image.naturalWidth===width&&image.naturalHeight===height?image:null);
+  image.onerror=()=>resolve(null);
+  image.src=url
+ }).catch(()=>null)}
+ if(!habitatLoad)habitatLoad=Promise.all([
+  loadSheet(HABITAT_SCENERY,608,724),loadSheet(HIGHLAND_STONES,WAYSTONE_WIDTH*3,WAYSTONE_HEIGHT)
+ ]).then(([habitat,waystones])=>{
+  habitatAtlas=habitat;waystoneAtlas=waystones;
+  return !!habitatAtlas
+ });
  return habitatLoad
 }
 function stampHabitat(ctx,kind,x,y,width,flip=false){
@@ -214,6 +219,15 @@ function create(model,geometry,options={}){
   return false
  }
  function drawFeature(ctx,o){
+  if(waystoneAtlas&&o.biome==="worldscar"&&(o.kind==="cairn"||o.kind==="ruin")){
+   const variant=o.kind==="ruin"?1:o.variant<.64?0:2;
+   const width=clamp(o.radius*2.16,105,202),scale=width/WAYSTONE_WIDTH;
+   // The painted front foot lands on the same source point as collision.
+   ctx.save();ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(waystoneAtlas,variant*WAYSTONE_WIDTH,0,WAYSTONE_WIDTH,WAYSTONE_HEIGHT,
+    o.x-width*.5,o.y-WAYSTONE_FOOT*scale,width,WAYSTONE_HEIGHT*scale);
+   ctx.restore();return
+  }
   if(raster?.paintWetlandReeds?.(ctx,o)||drawHabitatFeature(ctx,o)||raster?.drawFeature(ctx,o))return;
   // R17: detailed, native-pixel art only on EXISTING Greenwood root objects.
   if(greenwood?.paintFeature(ctx,o))return;
@@ -538,5 +552,6 @@ function create(model,geometry,options={}){
   composedLookout:!!greenwood&&options.composedLookout===true}}
  return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,stats}
 }
-window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get habitatReady(){return !!habitatAtlas}};
+window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get habitatReady(){return !!habitatAtlas},
+ get waystonesReady(){return !!waystoneAtlas}};
 })();

@@ -232,7 +232,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 34, "The regional paintings cover Heatherwood, Frostbridge and the Thawline roads");
+ assert.equal(winter.regionalGround.length, 38, "The regional paintings include the four Worldscar descent surfaces");
  assert.equal(winter.residentGroundSheets, 0, "Distant ground should remain outside the Hollowreach entry view");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
@@ -279,6 +279,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.waterMaterialsReady), true, "Water artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.cliffSceneryReady), true, "Cliff artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardIllustration.habitatReady), true, "Habitat artwork must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardIllustration.waystonesReady), true, "Worldscar cairns must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.paintedReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.woodlandSceneryReady), true);
  await tap("#pauseBtn");
@@ -469,7 +470,11 @@ try {
   ["thawline-snow-rims","thaw_upper--greenwood_gate",.12],
   ["thawline-camp-gravel","thaw_upper--greenwood_gate",.31],
   ["thawline-woodland-loam","thaw_upper--greenwood_gate",.50],
-  ["thawline-woodland-verge","thaw_upper--greenwood_gate",.69]
+  ["thawline-woodland-verge","thaw_upper--greenwood_gate",.69],
+  ["worldscar-descent-upper-flight","worldscar_ring--worldscar_return",.13],
+  ["worldscar-descent-slate-shoulder","worldscar_ring--worldscar_return",.38],
+  ["worldscar-descent-weathered-landing","worldscar_ring--worldscar_return",.63],
+  ["worldscar-descent-scree-rim","worldscar_ring--worldscar_return",.88]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -477,7 +482,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,11,"All eleven regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,12,"All twelve regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await jump("village");
  await page.waitForFunction(()=>window.surveyStream.art.diagnostics().residentGroundSheets===0);
