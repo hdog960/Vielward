@@ -4,7 +4,7 @@ The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, st
 
 **Technical progress verified locally** · 5% of the weighted 1.0 roadmap. Phase 0 is qualified locally. Phase 1 has evidence and working art changes, with its exit still pending.
 
-**Awaiting creator overworld approval.** The private play link serves R226 at `9eb46f9b1760a8a1d5bf30fe305f59cb573a4e29`. The repainted Worldscar east shelf now connects the standing stones to the R225 cliff apron. The exact survey has 595 landscape views across the 12 original regions. The next roadmap phase requires the creator’s explicit appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Appearance review](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/)
+**AWAITING CREATOR OVERWORLD APPROVAL.** The private play link serves R227 at `0521a6e9c28528aaa06c0fe39d60cff2410b4e42`. Heatherwood’s market now has a worn clay approach, distinct ground and mats at the original stalls, and warm light at the existing fire. The exact offline survey has 601 landscape views across the 12 original regions. The next roadmap phase requires explicit creator appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Market comparison](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#heatherwood-trade-yard)
 
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
