@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R168 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R170 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 | Original issues | Evidence in this build | Still open |
 |---|---|---|
@@ -184,6 +184,7 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_falls_mossmere_e_heath.webp` | 1672 × 3764. Four close changes in earth and peat connect the high shelf into Heatherwood. | `fc7596097a8122a808f1e74ae68b077e0efdb38ef5c31d5271c1d3443d9abdb5` |
 | `assets/veilward_falls_mossmere_e_bank.webp` | 1672 × 4705. Five original fine bank and clay panels carry the southern turn to Mossmere’s east landing. | `afa33fd2d773eb2c9cad2845b132578a8b61792386bc9c29833c55cf97592d19` |
 | `assets/veilward_mossmere_east_heath.webp` | 1920 × 480. Three native low ground plants at the source scrub contacts above Mossmere’s east approach. | `279033146216fcdc3b6f935cab1df69339270dcf67ce06122558faffdca25dc8` |
+| `assets/veilward_close_base_floor.webp` | 1536 × 768. Native woodland and meadow base materials at the original world scale and double the prior source density. | `384b827b76ce419d539660f422d7dd80e4f737fe715483535d7ea6ac51990376` |
 | `assets/veilward_ascent_stones.webp` | 896 × 288. Four painted low-relief profiles for the Northwatch, Falls, Old Crown and Worldscar ascents. The lip of each stone faces downhill along the source stair. | `0fcbd1ea6d63713bc2c6e9031312170047645e5719775df894b51eed9cb9c496` |
 | `assets/veilward_shore_setpieces.webp` | 416 × 170. Four bank cutouts follow the river, lake and island edges. Crossings retain their existing clear approaches. | `c508e848bac4e544ebe637c885b977f153fdd9da5107ca24bc6493ee2edfdfcd` |
 | `assets/veilward_water_materials.webp` | 384 × 128. Flowing winter and woodland water and calm lake ripples follow the source river centerline and lake rings. | `0a7f5015d92a7bb1385cc4302087fa7b196396185f1d27c7be1f357467f08b97` |
