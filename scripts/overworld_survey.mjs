@@ -1803,7 +1803,28 @@ try {
   preparedSources.add(source);
   await capture(`northwatch-native-court-${panel}`,{...view,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,145,"All regional ground sheets must decode at the gameplay camera");
+ const mossmereEastRoad="falls_e--mossmere_e";
+ for(const [panel,station] of [["windbank",.727],["runoff",.782],["tawny",.836],["sedge",.897],["junction",.957]]){
+  const point=await routeVisit(mossmereEastRoad,2,false,station);
+  const source=`./assets/veilward_mossmere_east_upland_${panel}.webp?v=1`;
+  const ground=await page.evaluate(source=>{
+   const world=window.surveyStream,{x,y}=world.player;
+   return {loaded:world.art.diagnostics().residentGroundSources.includes(source),
+    safe:!world.blocked(x,y)&&!world.geometry.waterFootprintAt(x,y),
+    road:world.geometry.nearRoad(x,y)?.edge.id,elevation:world.geometry.elevationAt(x,y),
+    zoom:world.framing(innerWidth,innerHeight).zoom};
+  },source);
+  assert.ok(ground.loaded&&ground.safe,"Each new east upland painting must prepare at the original dry footpoint");
+  assert.equal(ground.road,mossmereEastRoad);
+  assert.ok(Math.abs(ground.elevation-(2-station))<.005,"The original Mossmere approach grade follows the source path");
+  assert.equal(ground.zoom,.78);
+  preparedSources.add(source);
+  await capture(`mossmere-east-upland-${panel}`,{...point,backingPixels,deviceScaleFactor:2});
+ }
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("mossmere-east-upland-junction-at-night",{...await routeVisit(mossmereEastRoad,2,false,.957),backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,149,"All regional ground sheets must decode at the gameplay camera");
  for(const [name,x,y] of [
   ["coldpine-open-western-snowfield",8980,7270],
   ["coldpine-open-upper-rim",10001,4886],

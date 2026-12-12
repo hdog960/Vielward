@@ -108,7 +108,12 @@ const REGIONAL_TRAIL_GROUND=[
  ["falls_e--mossmere_e","./assets/veilward_falls_mossmere_e_woods.webp?v=1",[.073,.131,.19,.249],[1940,1090]],
  ["falls_e--mossmere_e","./assets/veilward_falls_mossmere_e_high.webp?v=1",[.306,.365,.424,.481],[1970,1120]],
  ["falls_e--mossmere_e","./assets/veilward_falls_mossmere_e_heath.webp?v=1",[.542,.601,.658,.713],[1960,1120]],
- ["falls_e--mossmere_e","./assets/veilward_falls_mossmere_e_bank.webp?v=1",[.766,.821,.876,.926,.967],[1930,1200,0,0]],
+ // Native strips contain the blended ground already, with one pixel per world unit.
+ ["mossmere_e","./assets/veilward_mossmere_east_upland_windbank.webp?v=1",[0],[2186,1442,-5211,0,180],"trail",[2186,1442]],
+ ["mossmere_e","./assets/veilward_mossmere_east_upland_runoff.webp?v=1",[0],[2591,965,-4007.5,0,655.5],"trail",[2591,965]],
+ ["mossmere_e","./assets/veilward_mossmere_east_upland_tawny.webp?v=1",[0],[2267,1040,-3005,0,1171.5],"trail",[2267,1040]],
+ ["mossmere_e","./assets/veilward_mossmere_east_upland_sedge.webp?v=1",[0],[2457,1115,-1927.5,0,1076.5],"trail",[2457,1115]],
+ ["mossmere_e","./assets/veilward_mossmere_east_upland_junction.webp?v=1",[0],[2359,1516,-612,0,581.5],"trail",[2359,1516]],
  ["mossmere_w--mossmere_s","./assets/veilward_mossmere_southwest_ground.webp?v=1",[.095,.253,.408,.568,.724,.879],[1980,1190,0,0]],
  ["mossmere_s--mossmere_e","./assets/veilward_mossmere_east_loop_peat.webp?v=1",[.038,.115,.192,.269],[2035,1190]],
  ["mossmere_s--mossmere_e","./assets/veilward_mossmere_east_loop_sedge.webp?v=1",[.346,.423,.500,.577],[2035,1190]],
