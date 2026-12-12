@@ -23,7 +23,7 @@ const anchors = {
  greenwood: ["greenwood_hearth", "hermit"],
  greenwood_falls: ["falls_e", "falls_overlook"],
  mossmere: ["island", "mossmere_w"],
- heatherwood: ["commons", "market"],
+ heatherwood: ["commons", "market", "heather_path"],
  old_crown: ["oldroad_tower", "oldroad_w"],
  smugglers: ["ravine_bridge_w", "cave_mouth"],
  worldscar: ["worldscar_ring", "worldscar_stairs"]
@@ -101,7 +101,9 @@ const visitStoneFrontage = (id, node) => page.evaluate(({id, node}) => {
  const bottom = ys ? Math.max(...ys) : plinth.cy + plinth.radius;
  const centerY = ys ? (Math.min(...ys) + bottom) / 2 : plinth.cy;
  world.jumpToNode(node);
- const point = world.footprint.safePoint(centerX, bottom + 92);
+ const point = id === "mossmere_shrine"
+  ? world.footprint.safePoint(centerX - plinth.radius - 94, centerY + 24)
+  : world.footprint.safePoint(centerX, bottom + 92);
  if (!world.blocked(centerX, centerY) || world.blocked(point.x, point.y))
   throw Error(`The ${id} frontage must preserve the original plinth and passable approach`);
  Object.assign(world.player, {...point, moving: false});

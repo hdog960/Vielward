@@ -28,8 +28,8 @@ const PALETTES={
 };
 const MATERIALS=Object.freeze(Object.keys(PALETTES));
 const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=2";
-const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=7";
-const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=4;
+const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=8";
+const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=5;
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
@@ -287,14 +287,17 @@ function create(model,geometry,options={}){
   ["greenwood_hearth",55,70,3330,2870],
   ["falls_overlook",36,-84,2250,1760],
   ["village",80,24,1510,920],
-  ["northwatch_plaza",-315,-290,1990,1670],
+  ["northwatch_plaza",-285,-240,2660,2110],
   ["worldscar_ring",90,180,2770,2980],
-  ["commons",-65,45,2380,1710],
+  ["commons",8,36,3400,2380],
   ["oldroad_tower",220,-135,2480,1960],
-  ["colp_lodge",-155,130,2240,1670],
+  ["colp_lodge",-155,130,3140,2090],
   ["bridge_w",-105,25,2190,1660],
   ["island",85,55,2190,1920],
-  ["cave_mouth",155,140,2350,1830]
+  ["cave_mouth",155,140,2350,1830],
+  ["heather_path",84,65,3360,2370],
+  ["market",98,80,3020,2040],
+  ["colp_ridge",-155,50,3270,2240]
  ].flatMap(([id,dx,dy,width,height],cell)=>{
   const node=model.nodes.find(n=>n.id===id);
   if(!node)return [];

@@ -52,8 +52,11 @@ const crownAscent={material:"limestone",grit:"rgba(103,81,53,.23)",face:"rgba(71
  slabs:["#91846b","#89775c","#a29274","#9a8c71"]};
 const scarAscent={material:"slate",grit:"rgba(100,90,117,.22)",face:"rgba(57,48,69,.68)",rim:"rgba(184,169,190,.38)",
  slabs:["#858194","#706a81","#918899","#7a738b"]};
+const northwatchAscent={material:"limestone",grit:"rgba(99,119,133,.24)",face:"rgba(57,67,81,.64)",rim:"rgba(201,222,235,.42)",
+ slabs:["#a1acb0","#8e9da7","#b1bdc2","#9aa1a6"]};
 const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownAscent],["oldroad_tower--oldroad_e",crownAscent],
- ["worldscar_stairs--worldscar_ring",scarAscent],["worldscar_ring--worldscar_return",scarAscent]]);
+ ["worldscar_stairs--worldscar_ring",scarAscent],["worldscar_ring--worldscar_return",scarAscent],
+ ["northwatch_stairs--northwatch_plaza",northwatchAscent]]);
 function hash(x,y,k=0){let n=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(k|0,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
 function line(ctx,points){ctx.beginPath();for(let i=0;i<points.length;i++)i?ctx.lineTo(points[i][0],points[i][1]):ctx.moveTo(points[i][0],points[i][1])}
 function segment(ctx,a,b,color,width){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
@@ -669,7 +672,7 @@ function create(model,geometry,options={}){
      // balustrade and post silhouettes begin at the source water span.
      for(const [from,to] of [[start,Math.min(end,span.start)],[Math.max(start,span.end),end]]){
       if(snowyApproach){hollowreach.paintCoping(ctx,e,from,to,offset,bounds);continue}
-      if(woodedApproach||lakeApproach){woodland.bridgeCoping(ctx,e,from,to,offset,bounds);continue}
+      if(woodedApproach||lakeApproach){woodland.bridgeCoping(ctx,e,from,to,offset,span,bounds);continue}
       const coping=routeSection(e,from,to,offset);
       if(coping.length<2)continue;
       strokePath(ctx,coping,"rgba(35,43,47,.53)",17);

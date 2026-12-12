@@ -214,19 +214,23 @@ function create(geometry,footprint){
    ctx.restore()
   }
  }
- function bridgeCoping(ctx,route,from,to,offset,bounds){
+ function bridgeCoping(ctx,route,from,to,offset,span,bounds){
   const length=to-from;
   if(length<24)return;
   const count=Math.max(1,Math.round(length/141)),stride=length/count;
   const side=Math.sign(offset);
   for(let i=0;i<count;i++){
-   const p=station(route,from+(i+.5)*stride);
    const weathering=.5+.5*Math.sin(i*2.81+side*1.9);
+   const distance=from+(i+.35+.3*weathering)*stride;
+   const p=station(route,distance);
    const edge=offset+side*weathering*5,x=p.x+p.nx*edge,y=p.y+p.ny*edge;
-   const width=stride*(.76+weathering*.20);
+   const width=stride*(.65+weathering*.34);
    if(!visible(x,y,width,bounds))continue;
-   ctx.save();ctx.globalAlpha=.59+.22*weathering;
-   stamp(ctx,STONES,x,y,width,31+weathering*21,p.angle+side*.055*(weathering-.5),i%2===0);
+   const wetBank=Math.min(Math.abs(distance-span.start),Math.abs(distance-span.end));
+   const wear=Math.max(.16,1-wetBank/860);
+   const rock=i%3===0?[SHELF_WIDTH,1088,SHELF_WIDTH,SHELF_HEIGHT]:STONES;
+   ctx.save();ctx.globalAlpha=.25+.42*wear+weathering*.12;
+   stamp(ctx,rock,x,y,width,23+weathering*24,p.angle+side*.08*(weathering-.5),i%2===0);
    ctx.restore()
   }
  }

@@ -13,7 +13,7 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 // Four original transparent 144px sprites. Never paste the reference painting.
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
-const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=4";
+const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
 const WORKSHOP_SCENERY="./assets/veilward_workshop_setpieces.webp?v=1";
 let workshopScenery=null,workshopSceneryLoad=null;
 function loadWorkshopScenery(){
@@ -26,10 +26,11 @@ const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,
  stall:[480,0,162,136],reeds:[642,0,170,89],memorial:[812,0,138,144],wall:[0,144,240,68],
  worldscar_pillar_n:[0,212,98,196],worldscar_pillar_e:[112,212,138,168],
  worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158],
- mossmere_shrine:[610,212,230,200]};
+ mossmere_shrine:[610,212,230,200],
+ heatherwood_dyer:[0,412,218,172],heatherwood_herbalist:[230,412,230,172]};
 let landmarkScenery=null,landmarkSceneryLoad=null;
 function loadLandmarkScenery(){
- if(!landmarkSceneryLoad)landmarkSceneryLoad=decode(LANDMARK_SCENERY,950,412,"landmark scenery")
+ if(!landmarkSceneryLoad)landmarkSceneryLoad=decode(LANDMARK_SCENERY,950,584,"landmark scenery")
   .then(image=>{landmarkScenery=image;return image})
   .catch(error=>{console.warn("Landmark scenery unavailable; using established art",error);return null});
  return landmarkSceneryLoad
@@ -197,7 +198,10 @@ function create(model,geometry,options={}){
   if(o.kind==="bridge_post"&&o.anchor==="bridge_w"&&hollowreach){
    window.VeilwardHollowreachArt.paintBridgePost(ctx,o.x,o.y,o.r*2.72);return true
   }
-  if(o.kind==="market_stall")return stampLandmark(ctx,"stall",o.x,o.y+o.r*.57,o.r*2.24,o.seed%2===0);
+  if(o.kind==="market_stall"){
+   const kind=o.anchor==="market"?(o.seed===121?"heatherwood_dyer":"heatherwood_herbalist"):"stall";
+   return stampLandmark(ctx,kind,o.x,o.y+o.r*.57,o.r*2.24,kind==="stall"&&o.seed%2===0)
+  }
   if(o.kind==="stone_wall")return stampLandmark(ctx,"wall",o.x,o.y+o.r*.23,o.r*2.4,o.seed%2===0);
   if(o.kind==="obelisk"){
    const kind=regionOfAnchor(o.anchor)==="northwatch"?"memorial":"rune";
