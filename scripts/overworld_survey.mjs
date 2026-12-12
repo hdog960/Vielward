@@ -1032,6 +1032,8 @@ try {
   ["hollowreach-field-upper-snowline",17040,19835],["phone-off-trail-northwatch-frost",32521,11031],
   ["northwatch-open-west-rime",31030,9580],["northwatch-open-north-cairn",32485,8220],
   ["northwatch-open-inner-ledge",34300,11650],["northwatch-open-lower-scree",36470,12720],
+  ["ravine-open-field-rubble",62400,35760],["ravine-open-west-rim",60020,33020],
+  ["ravine-open-east-rim",65350,34330],["ravine-open-scrub",65400,32650],
   ["phone-off-trail-thaw-soil",23700,28040],
   ["thawline-open-west-edge",23180,27900],["thawline-open-field-saplings",24540,28500],
   ["thawline-open-grit-bench",26340,29360],["thawline-open-clay-swale",27850,30480],
@@ -1055,6 +1057,9 @@ try {
   "The native Hollowreach snow, spruces and rock groups must load offline at the original field");
  assert.ok(await page.evaluate(()=>window.VeilwardTerrainArt.thawlineOpenGroundReady&&window.VeilwardIllustration.thawlineFieldTreesReady),
   "The Thawline frost, clay and native field trees must load offline at their source placements");
+ assert.ok(await page.evaluate(()=>window.VeilwardTerrainArt.ravineOpenGroundReady&&
+  window.VeilwardIllustration.ravineRubbleReady),
+  "The native Ravine floor and original source-rooted rubble must load offline");
  assert.ok(await page.evaluate(()=>window.VeilwardTerrainArt.northwatchOpenGroundReady&&
   window.VeilwardIllustration.northwatchBenchStonesReady&&window.VeilwardRasterPilot.landmarkRailsReady),
   "The native Northwatch rime, stones and timber railings must load offline");

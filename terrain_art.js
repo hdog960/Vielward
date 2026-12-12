@@ -398,7 +398,8 @@ const NATIVE_FLOORS={
  mossmere:{url:"./assets/veilward_mossmere_outer_bank.webp?v=1",width:NATIVE_FLOOR_SIZE*3,image:null,loading:null},
  hollowreach:{url:"./assets/veilward_hollowreach_open_snow.webp?v=1",image:null,loading:null},
  thawline:{url:"./assets/veilward_thawline_open_ground.webp?v=1",image:null,loading:null},
- northwatch:{url:"./assets/veilward_northwatch_open_bench.webp?v=1",image:null,loading:null}
+ northwatch:{url:"./assets/veilward_northwatch_open_bench.webp?v=1",image:null,loading:null},
+ smugglers:{url:"./assets/veilward_ravine_open_ground.webp?v=1",image:null,loading:null}
 };
 const CLOSE_WETLAND_GROUND="./assets/veilward_close_wetland_floor.webp?v=1";
 const CLOSE_SCREE_GROUND="./assets/veilward_close_scree_floor.webp?v=1";
@@ -652,20 +653,23 @@ function create(model,geometry,options={}){
  const thawCampY=(model.nodes.find(node=>node.id==="thaw_camp")?.point[1]??Infinity)*unit;
  const thawlineFloor=createNativeFloor("thawline",thawCampY-1800,true);
  const northwatchFloor=createNativeFloor("northwatch",-Infinity,true);
- const nativeFloors=[heatherwoodFloor,coldpineFloor,hollowreachFloor,thawlineFloor,northwatchFloor];
- let winterComposer=null;
- function* paintWinterFloor(ctx,bounds,resolution,floor){
+ const ravineFloor=createNativeFloor("smugglers",-Infinity,true);
+ const nativeFloors=[heatherwoodFloor,coldpineFloor,hollowreachFloor,thawlineFloor,northwatchFloor,ravineFloor];
+ let mixedGroundComposer=null;
+ function* paintMixedGround(ctx,bounds,resolution,floor){
   const image=floor.source.image;
   if(!image||!groundIntersects(bounds,floor.bounds))return;
   const villageSnow=floor===hollowreachFloor,thawMeadow=floor===thawlineFloor,highBench=floor===northwatchFloor;
+  const dryRavine=floor===ravineFloor;
+  if(dryRavine)yield;
   const samples=18,side=bounds[2]-bounds[0],step=side/(samples-2);
-  if(!winterComposer){
+  if(!mixedGroundComposer){
    const surface=factory(),mask=factory();
    mask.width=mask.height=samples;
    const painter=mask.getContext("2d");
-   winterComposer={surface,mask,painter}
+   mixedGroundComposer={surface,mask,painter}
   }
-  const {surface,mask,painter}=winterComposer;
+  const {surface,mask,painter}=mixedGroundComposer;
   // A tile can be interrupted by a foreground rebuild for another tile.
   const fields=[painter.createImageData(samples,samples),painter.createImageData(samples,samples)];
   const [left,top,right,bottom]=bounds;
@@ -675,12 +679,18 @@ function create(model,geometry,options={}){
    const x=left+(col-.5)*step,y=top+(row-.5)*step;
    const pixel=(row*samples+col)*4+3;
    const edge=floor.coverage(x,y);
-   const weather=edge?climate?.sample(x,y):null;
-   const coverage=weather?(thawMeadow ? .94-.24*smoothstep(.44,.65,weather.forest) : smoothstep(.43,.67,weather.snow)):0;
+   const weather=edge&&(!dryRavine||!geometry.waterFootprintAt(x,y,48))?climate?.sample(x,y):null;
+   let coverage=0;
+   if(weather){
+    if(dryRavine)coverage=.94;
+    else if(thawMeadow)coverage=.94-.24*smoothstep(.44,.65,weather.forest);
+    else coverage=smoothstep(.43,.67,weather.snow)
+   }
    const amount=edge*coverage;
    const wind=weather?terrainNoise(x,y,1710,1487)*.49+weather.exposure*.25+weather.rock*.26:0;
    let gravel;
-   if(thawMeadow){
+   if(dryRavine)gravel=amount*smoothstep(.11,.73,wind);
+   else if(thawMeadow){
     const melt=weather?1-smoothstep(.39,.62,weather.snow):0;
     gravel=amount*(.13+.68*melt+.17*wind);
    }else if(highBench)gravel=amount*.69*smoothstep(.25,.66,wind);
@@ -2106,10 +2116,11 @@ function create(model,geometry,options={}){
    ctx.scale(resolution/worldSize,resolution/worldSize);
    ctx.translate(-bounds[0],-bounds[1]);
    drawBase(ctx,bounds);
-   yield* paintWinterFloor(ctx,bounds,resolution,hollowreachFloor);
-   yield* paintWinterFloor(ctx,bounds,resolution,coldpineFloor);
-   yield* paintWinterFloor(ctx,bounds,resolution,thawlineFloor);
-   yield* paintWinterFloor(ctx,bounds,resolution,northwatchFloor);
+   yield* paintMixedGround(ctx,bounds,resolution,hollowreachFloor);
+   yield* paintMixedGround(ctx,bounds,resolution,coldpineFloor);
+   yield* paintMixedGround(ctx,bounds,resolution,thawlineFloor);
+   yield* paintMixedGround(ctx,bounds,resolution,northwatchFloor);
+   yield* paintMixedGround(ctx,bounds,resolution,ravineFloor);
    if(footprint)footprint.draws(ctx,bounds);
    drawSurfaces(ctx,bounds);
    yield;
@@ -2226,7 +2237,7 @@ window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGr
  get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
  get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeGround.forest},get heatherwoodMeadowFloorReady(){return !!NATIVE_FLOORS.heatherwood.image},get coldpineOpenGroundReady(){return !!NATIVE_FLOORS.coldpine.image},
- get closeWetlandGroundReady(){return !!closeGround.wetland},get mossmereOuterBankReady(){return !!NATIVE_FLOORS.mossmere.image},get hollowreachOpenSnowReady(){return !!NATIVE_FLOORS.hollowreach.image},get thawlineOpenGroundReady(){return !!NATIVE_FLOORS.thawline.image},get northwatchOpenGroundReady(){return !!NATIVE_FLOORS.northwatch.image},get closeScreeGroundReady(){return !!closeGround.scree},
+ get closeWetlandGroundReady(){return !!closeGround.wetland},get mossmereOuterBankReady(){return !!NATIVE_FLOORS.mossmere.image},get hollowreachOpenSnowReady(){return !!NATIVE_FLOORS.hollowreach.image},get thawlineOpenGroundReady(){return !!NATIVE_FLOORS.thawline.image},get northwatchOpenGroundReady(){return !!NATIVE_FLOORS.northwatch.image},get ravineOpenGroundReady(){return !!NATIVE_FLOORS.smugglers.image},get closeScreeGroundReady(){return !!closeGround.scree},
  get closeWinterGroundReady(){return !!closeGround.snow},get closeHighlandGroundReady(){return !!closeGround.highland},
  makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};
