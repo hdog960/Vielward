@@ -56,6 +56,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["bridge_e--thaw_upper","./assets/veilward_frostbridge_thaw_route_ground.webp?v=1",[.155,.49,.825]],
  ["thaw_upper--greenwood_gate","./assets/veilward_thawline_woodland_road_ground.webp?v=1",[.12,.31,.50,.69]],
  ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_return_ground.webp?v=1",[.13,.38,.63,.88]],
+ ["worldscar_stairs--worldscar_ring","./assets/veilward_worldscar_stair_landings.webp?v=1",[.15,.49,.833],[2080,1190,0,-.19]],
+ ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_descent_landings.webp?v=1",[.13,.39],[2130,1190,0,1.18]],
  ["falls_w--falls_e","./assets/veilward_falls_landings_ground.webp?v=1",[.08,.45,.81]],
  ["ford_w--falls_w","./assets/veilward_stoneford_falls_river_loam.webp?v=1",[.075,.225,.375],[1910,1120]],
  ["ford_w--falls_w","./assets/veilward_stoneford_falls_river_slate.webp?v=1",[.525,.675,.808],[1925,1130]],
@@ -602,7 +604,6 @@ function create(model,geometry,options={}){
  // near-camera detail continues through the reaches between landmarks.
  for(const [id,placements] of [
   ["worldscar_foothill--worldscar_stairs",[[13,.24,2140,1200],[14,.65,2140,1200]]],
-  ["worldscar_stairs--worldscar_ring",[[15,.20,2140,1200],[19,.46,2140,1200],[16,.73,2140,1200]]],
   ["worldscar_ring--worldscar_outlook",[[17,.23,2140,1200],[20,.52,2140,1200],[18,.80,2140,1200]]]
  ]){
   const reach=roads.find(road=>road.id===id);

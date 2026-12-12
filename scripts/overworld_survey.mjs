@@ -248,6 +248,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.ascentStonesReady), true, "The original painted ascent stones must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.memorialStonesReady), true, "The four memorial tread profiles must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardRoutes.worldscarStonesReady), true, "The original Worldscar tread profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeBaseGroundReady),true,"Native woodland and meadow base terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWetlandGroundReady),true,"Native wetland soil must decode offline");
@@ -257,8 +258,8 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
- assert.equal(winter.gameplayGround.length, 20, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 324, "Native paintings cover the Coldpine lodge, climb, saddle and descent");
+ assert.equal(winter.gameplayGround.length, 17, "The retained full-density ground paintings must decode offline");
+ assert.equal(winter.regionalGround.length, 329, "Native paintings cover the Coldpine pass and Worldscar landings");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -524,27 +525,27 @@ try {
  });
  const preparedSources=new Set();
  for (const [name, id, position, ground] of [
-  ["coldpine-native-lodge-court", "colp_lodge--colp_ridge", .014, "lodge_court"],
-  ["coldpine-lodge-rise", "colp_lodge--colp_ridge", .26, "pass_climb"],
-  ["coldpine-middle-pass", "colp_lodge--colp_ridge", .48, "pass_climb"],
-  ["coldpine-upper-pass", "colp_lodge--colp_ridge", .73, "pass_climb"],
-  ["coldpine-native-saddle-crest", "colp_lodge--colp_ridge", .987, "saddle_crest"],
-  ["coldpine-east-saddle", "colp_ridge--north_bridge_w", .14, "pass_saddle"],
-  ["coldpine-wind-gap", "colp_ridge--north_bridge_w", .38, "pass_saddle"],
-  ["coldpine-gorge-descent", "colp_ridge--north_bridge_w", .62, "pass_lower_shelf"],
-  ["coldpine-span-approach", "colp_ridge--north_bridge_w", .86, "pass_lower_shelf"],
+  ["coldpine-native-lodge-court", "colp_lodge--colp_ridge", .014, "coldpine_lodge_court"],
+  ["coldpine-lodge-rise", "colp_lodge--colp_ridge", .26, "coldpine_pass_climb"],
+  ["coldpine-middle-pass", "colp_lodge--colp_ridge", .48, "coldpine_pass_climb"],
+  ["coldpine-upper-pass", "colp_lodge--colp_ridge", .73, "coldpine_pass_climb"],
+  ["coldpine-native-saddle-crest", "colp_lodge--colp_ridge", .987, "coldpine_saddle_crest"],
+  ["coldpine-east-saddle", "colp_ridge--north_bridge_w", .14, "coldpine_pass_saddle"],
+  ["coldpine-wind-gap", "colp_ridge--north_bridge_w", .38, "coldpine_pass_saddle"],
+  ["coldpine-gorge-descent", "colp_ridge--north_bridge_w", .62, "coldpine_pass_lower_shelf"],
+  ["coldpine-span-approach", "colp_ridge--north_bridge_w", .86, "coldpine_pass_lower_shelf"],
   ["worldscar-lower-foothill", "worldscar_foothill--worldscar_stairs", .22],
   ["worldscar-upper-foothill", "worldscar_foothill--worldscar_stairs", .69],
-  ["worldscar-lower-flight", "worldscar_stairs--worldscar_ring", .24],
-  ["worldscar-stair-landing", "worldscar_stairs--worldscar_ring", .46],
-  ["worldscar-upper-flight", "worldscar_stairs--worldscar_ring", .69],
+  ["worldscar-lower-flight", "worldscar_stairs--worldscar_ring", .24, "worldscar_stair_landings"],
+  ["worldscar-stair-landing", "worldscar_stairs--worldscar_ring", .46, "worldscar_stair_landings"],
+  ["worldscar-upper-flight", "worldscar_stairs--worldscar_ring", .69, "worldscar_stair_landings"],
   ["worldscar-outlook-approach", "worldscar_ring--worldscar_outlook", .34],
   ["worldscar-outlook-transition", "worldscar_ring--worldscar_outlook", .52],
   ["worldscar-outlook-shelf", "worldscar_ring--worldscar_outlook", .70]
  ]) {
   const visit=await routeVisit(id,2,false,position);
   if(ground){
-   const source=`./assets/veilward_coldpine_${ground}.webp?v=1`;
+   const source=`./assets/veilward_${ground}.webp?v=1`;
    const resident=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
    assert.ok(resident.includes(source),`The native ground must be resident at ${name}`);
    preparedSources.add(source);
@@ -849,6 +850,8 @@ try {
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
   assert.ok(sources.length>0, `The regional ground must decode offline at ${name}`);
+  if(name==="worldscar-descent-upper-flight"||name==="worldscar-descent-slate-shoulder")
+   assert.ok(sources.includes("./assets/veilward_worldscar_descent_landings.webp?v=1"),`The original crushed-slate landing must be resident at ${name}`);
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
@@ -1055,7 +1058,7 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("old-crown-native-night",{...oldCrownNight,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,106,"All regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,108,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);
