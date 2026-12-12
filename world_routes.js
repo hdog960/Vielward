@@ -161,11 +161,16 @@ function create(model,geometry,options={}){
   const a=hash(index,seed,salt),b=hash(index+1,seed,salt);
   return a+(b-a)*t*t*(3-2*t)
  }
- const paintedCourts=new Map([["village",[155,215]],["northwatch_plaza",[195,265]],["worldscar_ring",[120,230]]]);
+ const paintedCourts=new Map([["village",[155,215]],["northwatch_plaza",[195,265]],["worldscar_ring",[120,230]],
+  ["commons",[78,290]],["market",[135,240]],["colp_ridge",[115,245]]]);
+ const coldpineTrails=new Set(["colp_lodge--colp_ridge","colp_ridge--north_bridge_w"]);
+ const heathTrails=new Set(["mossmere_e--commons","commons--market","commons--heather_path","heather_path--ravine_w",
+  "heather_path--greenwood_east","market--cave_mouth"]);
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
   const packed=hollowreach?.treatsRoad(road);
   const forest=woodland?.treatsTrail(road);
+  const local=heathTrails.has(road.id)||coldpineTrails.has(road.id);
   const courtEntry=options.composedCourt&&paintedCourts.get(road.from);
   const courtExit=options.composedCourt&&paintedCourts.get(road.to);
   for(const [a,b,prior,len] of road.parts){
@@ -177,9 +182,9 @@ function create(model,geometry,options={}){
     const along=(i/steps)*len,distance=prior+along;
     const atJoin=Math.min(1,along/138,(len-along)/138);
     const lane=hollowreach?.laneProfile(road,distance);
-    const drift=(lane?.drift??((roadNoise(distance,packed||forest?570:330,seed,47)*2-1)*.88))+
+    const drift=(lane?.drift??((roadNoise(distance,packed||forest||local?570:330,seed,47)*2-1)*.88))+
      (roadNoise(distance,packed?185:113,seed,71)*2-1)*.21;
-    const limit=lane ? .88 : forest ? .82 : packed ? .74 : .66;
+    const limit=lane ? .88 : forest||local ? .82 : packed ? .74 : .66;
     const offset=radius*limit*Math.max(-1,Math.min(1,drift))*atJoin;
     const x=a[0]+dx*along-dy*offset,y=a[1]+dy*along+dx*offset;
     // The narrow streets run into one walkable plaza surface. Let their
@@ -187,7 +192,7 @@ function create(model,geometry,options={}){
     const entry=courtEntry?clamp((distance-courtEntry[0])/courtEntry[1],0,1):1;
     const exit=courtExit?clamp((road.total-distance-courtExit[0])/courtExit[1],0,1):1;
     const approach=Math.min(entry,exit);
-    const shoulder=radius*(.28+.33*roadNoise(distance,packed||forest?389:251,seed,63))*approach*approach*(3-2*approach);
+    const shoulder=radius*(.28+.33*roadNoise(distance,packed||forest||local?389:251,seed,63))*approach*approach*(3-2*approach);
     const free=radius-Math.abs(offset)-6;
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
     const right=Math.min(free,shoulder*(.79+.48*roadNoise(distance,172,seed,97)));
@@ -217,6 +222,7 @@ function create(model,geometry,options={}){
   !geometry.waterFootprintAt(x,y,dryBridge.halfWidth+28));
  function paintTread(ctx,e,bounds){
   const full=treads.get(e.id),packed=hollowreach?.treatsRoad(e),forest=woodland?.treatsTrail(e);
+  const cold=coldpineTrails.has(e.id),heath=heathTrails.has(e.id);
   if(!full?.length||!materialTiles||typeof DOMMatrix==="undefined")return false;
   // Keep adjacent samples outside the chunk so the polygon is clipped by
   // the same canvas edge on either side of a streaming seam.
@@ -230,7 +236,7 @@ function create(model,geometry,options={}){
    ranges.push(full.slice(Math.max(0,start-1),i+2))
   }
   const seed=roadSeed(e.id),first=e.path[0],last=e.path[e.path.length-1];
-  const earth=materialPattern(ctx,"earth",first,seed%93,1.14,1.07);
+  const earth=materialPattern(ctx,cold?"slate":"earth",first,seed%93,1.14,1.07);
   if(!earth)return false;
   // Use the same world climate at each shared road endpoint. A route
   // crossing the snow line changes tint along its length and both roads
@@ -243,7 +249,7 @@ function create(model,geometry,options={}){
    const snow=clamp(((climate?.sample(x,y)?.snow??0)-.30)/.47,0,1);
    const winter=snow*snow*(3-2*snow);
    frost.addColorStop(t,"rgba(161,184,206,"+(winter*.41)+")");
-   const rim=[98+17*winter,83+34*winter,64+68*winter].map(Math.round);
+   const rim=cold?[91,116,139]:heath?[138,116,79]:[98+17*winter,83+34*winter,64+68*winter].map(Math.round);
    shoulder.addColorStop(t,"rgba("+rim.join(",")+","+(1-winter*.68)+")")
   }
   ctx.save();
@@ -257,11 +263,11 @@ function create(model,geometry,options={}){
     }
     line(ctx,outline);ctx.closePath();ctx.fillStyle=style;ctx.globalAlpha=alpha;ctx.fill()
    }
-   band(1,shoulder,packed?.09:forest?.10:.125);
-   band(.81,shoulder,packed||forest?.12:.19);
-   band(.69,earth,packed?.16:forest?.24:.31);
-   band(.67,frost,packed||forest?.28:.68);
-   if(!packed)band(.43,"#c0aa8a",forest?.04:.075)
+   band(1,shoulder,packed?.09:forest||cold||heath?.10:.125);
+   band(.81,shoulder,packed||forest||cold||heath?.12:.19);
+   band(.69,earth,cold?.16:heath?.19:packed?.16:forest?.24:.31);
+   band(.67,frost,packed||forest||cold||heath?.28:.68);
+   if(!packed&&!cold)band(.43,"#c0aa8a",forest||heath?.04:.075)
   }
   ctx.restore();
   if(packed)hollowreach.paintWear(ctx,winterWear.get(e.id),bounds,Math.abs(seed)%17);
