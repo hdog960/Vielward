@@ -223,7 +223,7 @@ function create(model,geometry,options={}){
  const meadowWear={material:"earth",shade:"79,68,45",dust:"161,138,91",contrast:.29};
  const ravineWear={material:"earth",shade:"83,57,46",dust:"151,112,87",contrast:.33};
  const ravineRimWear={material:"slate",shade:"87,61,51",dust:"151,122,95",contrast:.35};
- const marketWear={material:"earth",shade:"86,72,50",dust:"171,150,114",contrast:.36};
+ const marketWear={material:"earth",shade:"86,72,50",dust:"164,149,121",contrast:.28};
  const oldRoadWear={material:"earth",shade:"70,60,43",dust:"150,131,101",contrast:.32};
  const crownGradeWear={material:"limestone",shade:"75,60,45",dust:"171,139,99",contrast:.36};
  const crownBypassWear={material:"slate",shade:"72,58,45",dust:"173,149,120",contrast:.29};
@@ -401,7 +401,7 @@ function create(model,geometry,options={}){
   ["heather_path--ravine_w",[ravineWear,[[0,0,.64],[.15,-.83,.77],[.35,.79,.82],[.46,.34,.38],
    [.63,-.72,.74],[.77,.72,.90],[.91,-.47,.59],[1,0,.80]]]],
   ["commons--market",[marketWear,[[0,0,.77],[.15,-.76,.76],[.29,.74,.86],[.39,.45,.66],
-   [.52,-.70,.48],[.66,.78,.77],[.79,-.69,.90],[.91,.56,.76],[1,0,.90]]]],
+   [.52,-.70,.48],[.66,.78,.77],[.79,-.69,.79],[.88,.48,.57],[.95,.72,.32],[1,0,.19]]]],
   ["market--cave_mouth",[ravineWear,[[0,0,.78],[.12,.73,.81],[.26,-.78,.65],[.40,.57,.84],
    [.55,-.72,.51],[.68,.74,.69],[.81,.40,.86],[.92,-.63,.77],[1,0,.75]]]],
   ["heather_path--greenwood_east",[oldRoadWear,[[0,0,.65],[.10,-.72,.74],[.22,.68,.52],[.33,.82,.84],

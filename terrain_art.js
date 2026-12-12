@@ -49,6 +49,13 @@ const REGIONAL_TRAIL_GROUND=[
  ["market--cave_mouth","./assets/veilward_market_cave_shelf_ground.webp?v=1",[.15,.48,.81]],
  ["commons--market","./assets/veilward_heatherwood_market_apron.webp?v=1",[.825,.964],[1860,1160,0,0]],
  ["market--cave_mouth","./assets/veilward_heatherwood_market_clay_exit.webp?v=1",[.109],[1900,1150]],
+ // These single, native-scale paintings join the last road bend to the
+ // two stall footings and the original ramp at the other side of the yard.
+ ["market","./assets/veilward_heatherwood_trade_arrival.webp?v=1",[0],[1672,941,-120,0,-1000],"trail",[1672,941]],
+ ["market","./assets/veilward_heatherwood_trade_yard.webp?v=1",[0],[1672,941,-20,0,-100],"trail",[1672,941]],
+ ["market","./assets/veilward_heatherwood_trade_dyer.webp?v=1",[0],[1672,941,-130,0,-75],"trail",[1672,941]],
+ ["market","./assets/veilward_heatherwood_trade_herbs.webp?v=1",[0],[1672,941,225,0,370],"trail",[1672,941]],
+ ["market","./assets/veilward_heatherwood_trade_exit.webp?v=1",[0],[1672,941,-420,0,750],"trail",[1672,941]],
  ["heather_path--greenwood_east","./assets/veilward_heath_old_road_ground.webp?v=1",[.08,.22,.36]],
  ["heather_path--greenwood_east","./assets/veilward_old_crown_east_ground.webp?v=1",[.50,.64]],
  ["heather_path--greenwood_east","./assets/veilward_greenwood_east_road_ground.webp?v=1",[.78,.92]],

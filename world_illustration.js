@@ -932,7 +932,8 @@ function create(model,geometry,options={}){
  }
  function stats(){return{version:V,sourceAnchors:hubs.length,collisionSource:"existing footprint & geometry",visualTrees:"tiered pixel boughs",reference:"approved in-repository snowy-village/woodland artwork",changesPhysics:false,worldCompositions:!!setpieces,authoredRasterPilot:!!raster,greenwoodAtlasSprites:greenwood?.stats().totalSprites||0,greenwoodOriginalAnchors:!!greenwood,greenwoodSanctuaryIllustration:!!window.VeilwardGreenwoodSanctuary?.ready,greenwoodActorCanopyDepthR33:true,greenwoodLiveSortedDepthR33b:true,fallsNativeForestR34b:true,fallsOriginalLookoutR36:true,
   composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount,eastHearthVergeCount}}
- return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,stats}
+ return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,
+  marketFire:fires.get("heatherwood_market"),stats}
 }
 window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,frostbridgeFirFrame,paintFrostbridgeFir,get mossmereAlderReady(){return !!mossAlders},get worldscarTreesReady(){return !!worldscarTrees},get westWorldscarTreesReady(){return !!westWorldscarTrees},get coldpineLodgeSprucesReady(){return !!coldpineLodgeSpruces},get frostbridgeFirsReady(){return !!frostbridgeFirs},get heatherwoodTrackHabitatReady(){return !!heatherwoodTrackHabitat},get westWorldscarStonesReady(){return !!westWorldscarStones},get northwatchBenchStonesReady(){return !!northwatchBenchStones},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get thawlineFieldTreesReady(){return !!thawFieldTrees},get habitatReady(){return !!habitatAtlas},
  get waystonesReady(){return !!waystoneAtlas},get ravineFeaturesReady(){return !!ravineAtlas},get ravineRubbleReady(){return !!ravineRubble}};

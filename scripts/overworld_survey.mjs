@@ -283,7 +283,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length,370,"Native ground covers the original Mossmere shores, Worldscar’s apron and east shelf, and the regional routes");
+ assert.equal(winter.regionalGround.length,375,"Native ground covers the original shores, landings, and regional routes");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1761,7 +1761,28 @@ try {
   }
   await capture(name,{...view,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,137,"All regional ground sheets must decode at the gameplay camera");
+ const marketFire=await page.evaluate(()=>window.surveyStream.illustration.marketFire);
+ assert.deepEqual(marketFire,{x:63705,y:41691.6},"The market light must use the original source-checked fire");
+ for(const [name,panel,x,y] of [
+  ["arrival","arrival",62940,41284],
+  ["yard","yard",63900,41520],
+  ["dyer-footing","dyer",63820,41402],
+  ["herbalist-footing","herbs",64220,41722],
+  ["clay-exit","exit",65120,40700]
+ ]){
+  const view=await nativeCliffVisit(null,x,y);
+  assert.deepEqual(view,{x,y,zoom:.78},"Trade ground must preserve the walkable contact and camera");
+  const source=`./assets/veilward_heatherwood_trade_${panel}.webp?v=1`;
+  const resident=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
+  assert.ok(resident.includes(source),`The named market painting must decode offline at ${name}`);
+  preparedSources.add(source);
+  await capture(`heatherwood-trade-${name}`,{...view,backingPixels,deviceScaleFactor:2});
+ }
+ const fireside=await nativeCliffVisit(null,63660,41640);
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("heatherwood-trade-fire-at-night",{...fireside,marketFire,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,142,"All regional ground sheets must decode at the gameplay camera");
  for(const [name,x,y] of [
   ["coldpine-open-western-snowfield",8980,7270],
   ["coldpine-open-upper-rim",10001,4886],

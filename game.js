@@ -214,6 +214,8 @@ async function toggleWorldPreview(){
     .flatMap(o=>stream.raster.hollowreachCottageLights?.(o)??
       [{x:o.x,y:o.y-(o.kind==="snow_cottage"?112:72),radius:170}])
   ];
+  const marketFire=stream.illustration.marketFire;
+  if(marketFire)worldPreview.lights.push({x:marketFire.x,y:marketFire.y-19,radius:181});
   save(true);
   worldPreview.enabled=true;worldPreview.lastDt=.016;worldPreview.showcaseIndex=-1;worldPreview.crossingIndex=-1;
   clearJoystick();closeAll();showWorldPreviewStatus(true);
