@@ -321,6 +321,38 @@ try {
  await capture("phone-greenwood-falls", await jump("falls_overlook"));
  await capture("phone-hollowreach", await jump("joren"));
  assert.deepEqual(compareSave(await readSave()), compareSave(save), "The survey must leave the adventure save intact");
+
+ // The same CSS-sized camera must stay crisp on a higher-density screen.
+ const highDensity = await browser.newContext({viewport:{width:844,height:390},deviceScaleFactor:2,hasTouch:true});
+ page = await highDensity.newPage();
+ page.setDefaultTimeout(60000);
+ page.on("pageerror", error => pageErrors.push(error.message));
+ await page.goto(candidate,{waitUntil:"load"});
+ await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+ await highDensity.setOffline(true);
+ await page.reload({waitUntil:"load"});
+ await begin();
+ const canvasPixels = () => page.locator("#game").evaluate(canvas => [canvas.width,canvas.height]);
+ assert.deepEqual(await canvasPixels(),[844,390],"The legacy adventure keeps its original canvas size");
+ await page.evaluate(() => {
+  const create = window.VeilwardWorldStream.create;
+  window.VeilwardWorldStream.create = function (...args) {
+   return window.surveyStream = create.apply(this,args);
+  };
+ });
+ await tap("#pauseBtn");
+ await tap("#worldPreviewBtn");
+ await page.waitForFunction(() => document.querySelector("#game").width===1688);
+ const backingPixels = await canvasPixels();
+ assert.deepEqual(backingPixels,[1688,780]);
+ await capture("phone-high-density-greenwood-falls",{...await jump("falls_e"),backingPixels,deviceScaleFactor:2});
+ await capture("phone-high-density-winter-ridge",{
+  ...await routeVisit("village--bridge_w",2,false,.77),backingPixels,deviceScaleFactor:2
+ });
+ await tap("#pauseBtn");
+ await tap("#worldPreviewBtn");
+ await page.waitForFunction(() => document.querySelector("#game").width===844);
+ await highDensity.close();
  assert.deepEqual(pageErrors, []);
  assert.deepEqual(failedRequests, []);
  await writeFile(join(output, "survey.json"), JSON.stringify({candidate, chromium: browser.version(), counts, routeReplays, screenshots}, null, 2));
