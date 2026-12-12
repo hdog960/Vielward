@@ -258,6 +258,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.worldscarStonesReady), true, "The original Worldscar tread profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeBaseGroundReady),true,"Native woodland and meadow base terrain must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.heatherwoodMeadowFloorReady),false,"Hollowreach entry does not decode the distant Heatherwood floor");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWetlandGroundReady),true,"Native wetland soil must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeScreeGroundReady),true,"Native shale and scree base terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWinterGroundReady),true,"Native snow, frost and thaw soil must decode offline");
@@ -394,6 +395,7 @@ try {
   return {x,y,prepared};
  });
  assert.deepEqual(market,{x:63900,y:41520,prepared:true},"The atlas must prepare the ground before visiting the original market");
+ assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.heatherwoodMeadowFloorReady),true,"The Heatherwood meadow must prepare on actual offline atlas travel");
  const marketDepth=await page.evaluate(()=>{
   const world=window.surveyStream;
   return world.setpieces.objects.filter(stall=>stall.anchor==="market"&&stall.kind==="market_stall").map(stall=>{
@@ -1414,6 +1416,15 @@ try {
  }
  await capture("heatherwood-native-rooted-tree",{...await heatherwoodTrackPoint([56300,37577,"front"]),backingPixels,deviceScaleFactor:2});
  await capture("heatherwood-native-tree-depth",{...await heatherwoodTrackPoint([56300,37577,"behind"]),backingPixels,deviceScaleFactor:2});
+ for(const [name,x,y] of [
+  ["heatherwood-meadow-interior",53622,34088],
+  ["heatherwood-meadow-upland-blend",54366,33402],
+  ["heatherwood-meadow-old-crown-edge",52897,32974]
+ ]){
+  const view=await heatherwoodTrackPoint([x,y,null]);
+  assert.deepEqual([view.x,view.y,view.zoom],[x,y,.78],"The meadow transition must remain walkable at the normal camera");
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
  assert.equal(preparedSources.size,127,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;

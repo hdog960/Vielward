@@ -387,6 +387,8 @@ function loadShoreScenery(){
 }
 const REGION_TILE=384, REGION_CELL=16, REGION_COLUMNS=4, REGION_PERIOD=REGION_TILE/REGION_CELL;
 const CLOSE_BASE_GROUND="./assets/veilward_close_base_floor.webp?v=1";
+const HEATHERWOOD_MEADOW_FLOOR="./assets/veilward_heatherwood_meadow_floor.webp?v=1";
+const HEATHERWOOD_MEADOW_SIZE=1152,HEATHERWOOD_MEADOW_PERIOD=HEATHERWOOD_MEADOW_SIZE/WORLD_CELL;
 const CLOSE_WETLAND_GROUND="./assets/veilward_close_wetland_floor.webp?v=1";
 const CLOSE_SCREE_GROUND="./assets/veilward_close_scree_floor.webp?v=1";
 const CLOSE_WINTER_GROUND="./assets/veilward_close_winter_floor.webp?v=1";
@@ -396,7 +398,7 @@ const closeMaterialColumns={meadow:1,stonework:1,snow:1,frost:2};
 const regionMaterials=["forest","meadow","wetland","scree","highland","thaw","snow","frost"];
 const surfaceMaterials={forest:"forest",moss:"forest",grass:"meadow",wetland:"wetland",cliff:"scree",
  arcane:"highland",ruin:"stonework",frost:"frost",thaw:"thaw",snow:"snow",stone:"stonework",road:"scree",dirt:"scree"};
-let regionAtlas=null,regionAtlasLoad=null,ravinePlate=null,closeGround={};
+let regionAtlas=null,regionAtlasLoad=null,ravinePlate=null,heatherwoodMeadow=null,heatherwoodMeadowLoad=null,closeGround={};
 function loadRegionalGround(){
  if(regionAtlasLoad)return regionAtlasLoad;
  const regional=new Promise(resolve=>{
@@ -441,6 +443,25 @@ function drawRegionalCell(ctx,kind,gx,gy,x,y,size){
  const source=regionMaterials.indexOf(kind==="stonework"?"highland":kind);
  ctx.drawImage(regionAtlas,(source%REGION_COLUMNS)*REGION_TILE+column*REGION_CELL,
   Math.floor(source/REGION_COLUMNS)*REGION_TILE+row*REGION_CELL,REGION_CELL,REGION_CELL,x,y,size,size)
+}
+function drawHeatherwoodMeadow(ctx,c,coverage,variant){
+ const sourceX=((c.gx%HEATHERWOOD_MEADOW_PERIOD+HEATHERWOOD_MEADOW_PERIOD)%HEATHERWOOD_MEADOW_PERIOD)*WORLD_CELL;
+ const sourceY=((c.gy%HEATHERWOOD_MEADOW_PERIOD+HEATHERWOOD_MEADOW_PERIOD)%HEATHERWOOD_MEADOW_PERIOD)*WORLD_CELL;
+ const alpha=ctx.globalAlpha,closeAlpha=alpha*coverage,secondary=closeAlpha*variant;
+ // Keep the meadow's original climate weight after the three source-over passes.
+ if(coverage<1){
+  ctx.globalAlpha=(alpha-closeAlpha)/(1-closeAlpha);
+  drawRegionalCell(ctx,"meadow",c.gx,c.gy,c.x,c.y,WORLD_CELL)
+ }
+ if(variant<1){
+  ctx.globalAlpha=(closeAlpha-secondary)/(1-secondary);
+  ctx.drawImage(heatherwoodMeadow,sourceX,sourceY,WORLD_CELL,WORLD_CELL,c.x,c.y,WORLD_CELL,WORLD_CELL);
+ }
+ if(variant>0){
+  ctx.globalAlpha=secondary;
+  ctx.drawImage(heatherwoodMeadow,HEATHERWOOD_MEADOW_SIZE+sourceX,sourceY,WORLD_CELL,WORLD_CELL,c.x,c.y,WORLD_CELL,WORLD_CELL);
+ }
+ ctx.globalAlpha=alpha
 }
 function smoothstep(a,b,value){
  const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
@@ -579,6 +600,19 @@ function create(model,geometry,options={}){
  const woodland=options.woodland||null;
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
+ const heatherwoodPolygon=model.regions.find(region=>region.id==="heatherwood")?.influencePolygon.map(([x,y])=>[x*unit,y*unit])??[];
+ const heatherwoodBounds=[Math.min(...heatherwoodPolygon.map(p=>p[0])),Math.min(...heatherwoodPolygon.map(p=>p[1])),
+  Math.max(...heatherwoodPolygon.map(p=>p[0])),Math.max(...heatherwoodPolygon.map(p=>p[1]))];
+ function nativeHeatherwoodCoverage(x,y,meadow){
+  if(!heatherwoodMeadow||meadow<=.16||x<heatherwoodBounds[0]||x>heatherwoodBounds[2]||
+   y<heatherwoodBounds[1]||y>heatherwoodBounds[3]||!window.VeilwardGeometry.pointInside([x,y],heatherwoodPolygon))return 0;
+  let edgeDistance=Infinity;
+  for(let i=0;i<heatherwoodPolygon.length;i++){
+   const from=heatherwoodPolygon[i],to=heatherwoodPolygon[(i+1)%heatherwoodPolygon.length];
+   edgeDistance=Math.min(edgeDistance,window.VeilwardGeometry.closest(x,y,from,to).d)
+  }
+  return smoothstep(0,640,edgeDistance)*smoothstep(.16,.36,meadow)
+ }
  const nativeCliffs=new Map();
  for(const solid of solids){
   const art=NATIVE_CLIFFS[solid.id];
@@ -656,10 +690,22 @@ function create(model,geometry,options={}){
   return [{url,layer,rows,areas,bounds,panels:Array(rows),requests:Array(rows),failed:false,whole:false,usedAt:Array(rows).fill(0)}]
  });
  const fordCurrent=regionalGround.find(sheet=>sheet.layer==="ford-current");
+ let heatherwoodFloorRequest=null,awaitedHeatherwoodFloor=false;
  function prepareGround(bounds){
   const now=Date.now();
   const legacy=groundWorkerUnavailable||typeof Worker!=="function";
   let pending;
+  if(!awaitedHeatherwoodFloor&&groundIntersects(bounds,heatherwoodBounds)){
+   if(!heatherwoodMeadowLoad){
+    heatherwoodMeadowLoad=loadShoreSheet(HEATHERWOOD_MEADOW_FLOOR,HEATHERWOOD_MEADOW_SIZE*2,HEATHERWOOD_MEADOW_SIZE)
+     .then(image=>heatherwoodMeadow=image)
+   }
+   heatherwoodFloorRequest??=heatherwoodMeadowLoad.then(image=>{
+    awaitedHeatherwoodFloor=true;
+    if(image)options.onGroundReady?.(heatherwoodBounds)
+   });
+   (pending??=new Set()).add(heatherwoodFloorRequest)
+  }
   for(const cliff of nativeCliffs.values()){
    if(!groundIntersects(bounds,cliff.bounds)){
     if(cliff.image&&now-cliff.lastUsed>6000){cliff.image.close?.();cliff.image=null}
@@ -802,6 +848,8 @@ function create(model,geometry,options={}){
    ["thaw",weather.snow**2*.9]
   ].sort((a,b)=>b[1]-a[1]).slice(0,3).reverse();
   const total=layers.reduce((sum,[,weight])=>sum+weight,0);
+  const nearMeadow=nativeHeatherwoodCoverage(cx,cy,weather.meadow);
+  const meadowBlend=nearMeadow?smoothstep(.28,.74,terrainNoise(cx,cy,1390,2021)):0;
   let beneath=1-warm;
   ctx.save();
   for(const [kind,weight] of layers){
@@ -809,7 +857,8 @@ function create(model,geometry,options={}){
    if(!contribution)continue;
    beneath+=contribution;
    ctx.globalAlpha=contribution/beneath;
-   drawRegionalCell(ctx,kind,c.gx,c.gy,c.x,c.y,WORLD_CELL)
+   if(kind==="meadow"&&nearMeadow)drawHeatherwoodMeadow(ctx,c,nearMeadow,meadowBlend);
+   else drawRegionalCell(ctx,kind,c.gx,c.gy,c.x,c.y,WORLD_CELL);
   }
   ctx.restore();
   return true
@@ -1976,7 +2025,7 @@ window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGr
  get sceneGroundReady(){return !!sceneGround},
  get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
- get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeGround.forest},
+ get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeGround.forest},get heatherwoodMeadowFloorReady(){return !!heatherwoodMeadow},
  get closeWetlandGroundReady(){return !!closeGround.wetland},get closeScreeGroundReady(){return !!closeGround.scree},
  get closeWinterGroundReady(){return !!closeGround.snow},get closeHighlandGroundReady(){return !!closeGround.highland},
  makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
