@@ -69,6 +69,8 @@ const deckTypes={
 };
 const crownAscent={material:"limestone",grit:"rgba(103,81,53,.23)",face:"rgba(71,57,41,.69)",rim:"rgba(190,165,115,.40)",
  slabs:["#91846b","#89775c","#a29274","#9a8c71"],sprite:2,pitch:82,flight:330};
+const crownWestAscent={...crownAscent,embedded:true,grit:"rgba(103,81,53,.17)",pitch:82,
+ flights:[[.026,.144],[.195,.315],[.385,.452],[.545,.680],[.742,.870],[.912,.980]]};
 const scarAscent={material:"slate",grit:"rgba(100,90,117,.29)",face:"rgba(57,48,69,.68)",rim:"rgba(184,169,190,.38)",
  footings:"rgba(61,51,65,.32)",slabs:["#858194","#706a81","#918899","#7a738b"],sprite:3,pitch:64,flight:470};
 const scarDescent={...scarAscent,grit:"rgba(87,64,64,.33)",footings:"rgba(45,33,41,.24)",
@@ -81,7 +83,7 @@ const northwatchLoopSteps={...northwatchAscent,grit:"rgba(106,104,98,.19)",
  flights:[[.029,.145],[.190,.301],[.351,.45],[.518,.629],[.678,.792],[.838,.971]]};
 const fallsAscent={material:"limestone",grit:"rgba(77,84,58,.25)",face:"rgba(57,56,42,.71)",rim:"rgba(189,188,145,.38)",
  slabs:["#969071","#887f67","#a49b7f","#817c61"],sprite:1,pitch:82,flight:495};
-const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownAscent],["oldroad_tower--oldroad_e",crownAscent],
+const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownWestAscent],["oldroad_tower--oldroad_e",crownAscent],
  ["worldscar_stairs--worldscar_ring",scarAscent],["worldscar_ring--worldscar_return",scarDescent],
  ["northwatch_stairs--northwatch_plaza",northwatchAscent],["northwatch_loop--northwatch_stairs",northwatchLoopSteps]]);
 function hash(x,y,k=0){let n=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(k|0,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
@@ -238,6 +240,8 @@ function create(model,geometry,options={}){
    [.39,.82,.84],[.53,.39,.27],[.64,-.77,.77],[.76,.72,.90],[.88,-.71,.68],[1,0,.82]]]],
   ["oldroad_tower--worldscar_foothill",[crownGradeWear,[[0,0,.68],[.14,-.73,.83],[.25,.77,.69],
    [.39,.33,.34],[.53,-.77,.74],[.65,.70,.84],[.81,-.65,.60],[1,0,.69]]]],
+  ["greenwood_east--oldroad_w",[oldRoadWear,[[0,0,.74],[.14,-.70,.79],[.28,.79,.68],
+   [.43,.34,.27],[.54,-.77,.75],[.68,.71,.82],[.85,-.70,.56],[1,0,.76]]]],
   ["oldroad_e--ravine_w",[ravineRimWear,[[0,0,.68],[.12,.71,.70],[.24,-.79,.82],
    [.36,-.22,.36],[.48,.73,.70],[.60,-.68,.79],[.72,-.29,.44],[.85,.78,.82],[1,0,.76]]]],
   ["worldscar_return--ravine_high",[ravineRimWear,[[0,0,.63],[.09,.71,.89],[.19,-.81,.70],[.28,-.28,.35],
@@ -508,6 +512,7 @@ function create(model,geometry,options={}){
       ctx.beginPath();ctx.ellipse(0,height*.08,treadWidth*.53,height*.61,0,0,TAU);ctx.fill()
      }
      ctx.globalAlpha=loopStones ? .36+exposed*.54 : stone.embedded ? .51+wear*.27 : .75+wear*.18;
+     if(stone.flights&&!loopStones)ctx.globalAlpha*=.58+exposed*.42;
      if(hash(i,routeSeed,49)>.5)ctx.scale(-1,1);
      const sprite=loopStones?Math.floor(hash(Math.floor(distance/28),routeSeed,58)*4):stone.sprite;
      ctx.drawImage(stoneSheet,(sprite%2)*STONE_WIDTH,Math.floor(sprite/2)*STONE_HEIGHT,
