@@ -254,6 +254,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.ascentStonesReady), true, "The original painted ascent stones must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardWoodlandArt.fallsFlightsReady),true,"All five native Falls flights must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.memorialStonesReady), true, "The four memorial tread profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.worldscarStonesReady), true, "The original Worldscar tread profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
@@ -269,7 +270,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 352, "Native paintings cover Heatherwood’s north track and both original junctions");
+ assert.equal(winter.regionalGround.length,355,"Native ground follows all three Greenwood Falls grades and the other regional routes");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1425,7 +1426,23 @@ try {
   assert.deepEqual([view.x,view.y,view.zoom],[x,y,.78],"The meadow transition must remain walkable at the normal camera");
   await capture(name,{...view,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,127,"All regional ground sheets must decode at the gameplay camera");
+ const fallsClimbSource="./assets/veilward_falls_native_climb_ground.webp?v=1";
+ for(const [name,at] of [
+  ["falls-native-climb-approach",.06],["falls-native-climb-starter",.152],
+  ["falls-native-climb-lower-flight",.311],["falls-native-climb-middle-flight",.479],
+  ["falls-native-climb-fern-landing",.56],["falls-native-climb-upper-flight",.638],
+  ["falls-native-climb-final-flight",.811],["falls-native-climb-lookout-approach",.93]
+ ]){
+  const view=await routeVisit("falls_e--falls_overlook",2,false,at);
+  const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
+  assert.ok(sources.includes(fallsClimbSource),`The native Falls stair ground must be resident at ${name}`);
+  preparedSources.add(fallsClimbSource);
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("falls-native-climb-night",{...await routeVisit("falls_e--falls_overlook",2,false,.638),backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,128,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);

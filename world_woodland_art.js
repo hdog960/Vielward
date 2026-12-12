@@ -4,6 +4,8 @@
 
 const ATLAS="./assets/veilward_woodland_journey.webp?v=3";
 const ROUTE_FLOOR="./assets/veilward_greenwood_route_floor.webp?v=3";
+const FALLS_FLIGHTS="./assets/veilward_falls_native_flights.webp?v=1";
+const FALLS_FLIGHT_WIDTH=720,FALLS_FLIGHT_HEIGHT=240;
 const FALLS_MASONRY="./assets/veilward_falls_masonry.webp?v=1";
 const MOSS_WEST_TIMBER="./assets/veilward_mossmere_west_timber.webp?v=1";
 const MOSS_WEST_RAIL="./assets/veilward_mossmere_west_rail.webp?v=1";
@@ -20,7 +22,7 @@ const SHELF_WIDTH=250,SHELF_HEIGHT=148;
 const SPAN=[1080,1088,880,196];
 const STONES=[1980,1088,132,90];
 const TERRACE=[1370,1828,430,150];
-let atlas=null,routeFloor=null,fallsMasonry=null,mossmereWestTimber=null,mossmereWestRail=null,mossmereWestShore=null;
+let atlas=null,routeFloor=null,fallsMasonry=null,fallsFlights=null,mossmereWestTimber=null,mossmereWestRail=null,mossmereWestShore=null;
 let mossmereEastStone=null,mossmereEastShore=null,mossmereSouthShore=null,loading=null;
 
 function loadImage(url,width,height){
@@ -40,10 +42,11 @@ function load(){
   loadImage(MOSS_WEST_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT),
   loadImage(MOSS_EAST_STONE,MOSS_DECK_WIDTH,MOSS_DECK_HEIGHT*3),
   loadImage(MOSS_EAST_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT),
-  loadImage(MOSS_SOUTH_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT*2)
- ]).then(([scenery,floor,masonry,westTimber,westRail,westShore,eastStone,eastShore,southShore])=>{
+  loadImage(MOSS_SOUTH_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT*2),
+  loadImage(FALLS_FLIGHTS,FALLS_FLIGHT_WIDTH,FALLS_FLIGHT_HEIGHT*5)
+ ]).then(([scenery,floor,masonry,westTimber,westRail,westShore,eastStone,eastShore,southShore,flights])=>{
   atlas=scenery;
-  fallsMasonry=masonry;
+  fallsMasonry=masonry;fallsFlights=flights;
   mossmereWestTimber=westTimber;
   mossmereWestRail=westRail;
   mossmereWestShore=westShore;mossmereEastStone=eastStone;mossmereEastShore=eastShore;mossmereSouthShore=southShore;
@@ -303,6 +306,8 @@ function create(geometry,footprint){
    }
    ctx.restore()
   }
+ }
+ function paintOverlook(ctx,bounds){
   const [x,y]=nodes.get("falls_overlook");
   if(visible(x,y,395,bounds))stamp(ctx,TERRACE,x+62,y+27,702,385,-.12);
  }
@@ -313,6 +318,22 @@ function create(geometry,footprint){
     width*SHELF_HEIGHT/SHELF_WIDTH,angle,flip)
   }
   mossmere?.paintReeds(ctx,bounds)
+ }
+ const climbFlights=[[.152,275,108,-7,-.025],[.311,345,112,6,.015],[.479,414,124,-3,-.03],
+  [.638,350,114,8,.024],[.811,305,126,-4,-.01]];
+ function paintAscentFlights(ctx,bounds){
+  if(!fallsFlights)return false;
+  for(const [cell,[at,length,width,offset,yaw]] of climbFlights.entries()){
+   const p=station(steps,steps.total*at);
+   const x=p.x+p.nx*offset,y=p.y+p.ny*offset;
+   if(!visible(x,y,length*.62,bounds))continue;
+   ctx.save();ctx.translate(x,y);ctx.rotate(p.angle+yaw);
+   ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(fallsFlights,0,cell*FALLS_FLIGHT_HEIGHT,FALLS_FLIGHT_WIDTH,FALLS_FLIGHT_HEIGHT,
+    -length*.5,-width*.5,length,width);
+   ctx.restore()
+  }
+  return true
  }
  function bridgeDeck(ctx,route,span,bounds){
   const midpoint=station(route,(span.start+span.end)*.5),width=span.end-span.start;
@@ -409,7 +430,7 @@ function create(geometry,footprint){
   }
  }
  const trails=new Set([gate,hearth,south,overlook,paths.get("greenwood_south--greenwood_gate")]);
- return {paintGround,paintVerges,bridgeDeck,bridgeApron,bridgeCoping,mossmereDeck,paintMossmereRail,mossmere,routeFloorReady:!!routeFloor,
+ return {paintGround,paintOverlook,paintVerges,paintAscentFlights,bridgeDeck,bridgeApron,bridgeCoping,mossmereDeck,paintMossmereRail,mossmere,routeFloorReady:!!routeFloor,
   mossmereWestDeckReady:!!mossmereWestTimber,mossmereRailReady:!!mossmereWestRail,mossmereEastDeckReady:!!mossmereEastStone,
   fallsDeckReady:!!fallsMasonry,
   routeFloorPlacements:routeFloor?floorPlans.map(({width,height})=>({
@@ -421,5 +442,5 @@ function create(geometry,footprint){
   vergeCount:verges.length,shelfCount:shelves.length}
 }
 
-window.VeilwardWoodlandArt={load,create,get ready(){return !!atlas}};
+window.VeilwardWoodlandArt={load,create,get ready(){return !!atlas},get fallsFlightsReady(){return !!fallsFlights}};
 })();

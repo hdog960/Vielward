@@ -66,6 +66,7 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_pillar_n","./assets/veilward_worldscar_northern_stone_ground.webp?v=1",[0],[2110,1190,0,.19]],
  ["worldscar_pillar_w","./assets/veilward_worldscar_western_stone_ground.webp?v=1",[0],[2110,1190,0,-.24]],
  ["falls_w--falls_e","./assets/veilward_falls_landings_ground.webp?v=1",[.08,.45,.81]],
+ ["falls_e--falls_overlook","./assets/veilward_falls_native_climb_ground.webp?v=1",[.153,.465,.748],[1910,1110,0,.26],"falls-ascent"],
  ["ford_w--falls_w","./assets/veilward_stoneford_falls_river_loam.webp?v=1",[.075,.225,.375],[1910,1120]],
  ["ford_w--falls_w","./assets/veilward_stoneford_falls_river_slate.webp?v=1",[.525,.675,.808],[1925,1130]],
  ["ford_w--falls_w","./assets/veilward_falls_north_bank_ground.webp?v=1",[.89]],
@@ -690,6 +691,7 @@ function create(model,geometry,options={}){
   return [{url,layer,rows,areas,bounds,panels:Array(rows),requests:Array(rows),failed:false,whole:false,usedAt:Array(rows).fill(0)}]
  });
  const fordCurrent=regionalGround.find(sheet=>sheet.layer==="ford-current");
+ const fallsAscent=regionalGround.find(sheet=>sheet.layer==="falls-ascent");
  let heatherwoodFloorRequest=null,awaitedHeatherwoodFloor=false;
  function prepareGround(bounds){
   const now=Date.now();
@@ -1924,6 +1926,8 @@ function create(model,geometry,options={}){
    woodland?.paintGround(ctx,bounds,drawGroundPainting);
    drawGameplayGround(ctx,bounds,"falls-bank");
    drawGameplayGround(ctx,bounds);
+   if(fallsAscent&&groundIntersects(fallsAscent.bounds,bounds))drawGameplayGround(ctx,bounds,"falls-ascent");
+   woodland?.paintOverlook?.(ctx,bounds);
    paintNativeCliffs(ctx,bounds);
    // R35d: exact-world continuous native river beneath physical paths.
    paintFallsWaterChannel(ctx,bounds);

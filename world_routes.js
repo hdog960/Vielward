@@ -823,7 +823,10 @@ function create(model,geometry,options={}){
 
  function ribbon(ctx,e,bounds){
   if(paintTread(ctx,e,bounds))return;
-  if(woodland?.treatsStair(e)){paintErodedAscent(ctx,e,bounds,fallsAscent);return}
+  if(woodland?.treatsStair(e)){
+   if(!woodland.paintAscentFlights?.(ctx,bounds))paintErodedAscent(ctx,e,bounds,fallsAscent);
+   return
+  }
   if(raster?.paintedRoad(ctx,e,bounds))return;
   const stair=e.kind==="stairs"||e.slope==="stairs",
    steep=e.kind==="switchback"||e.slope==="switchback";
