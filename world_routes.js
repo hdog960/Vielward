@@ -9,13 +9,14 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ROUTE_MATERIAL="./assets/veilward_route_materials.webp?v=1";
 const ASCENT_STONES="./assets/veilward_ascent_stones.webp?v=1";
 const NORTHWATCH_LOOP_STONES="./assets/veilward_northwatch_loop_steps.webp?v=1";
+const RAVINE_DECK="./assets/veilward_ravine_rope_deck.webp?v=1";
 const MATERIAL_PIXELS=128;
-const STONE_WIDTH=448,STONE_HEIGHT=144;
-let materialTiles=null,ascentStones=null,northwatchLoopStones=null,materialLoad=null;
-function loadAscentStones(source){
+const STONE_WIDTH=448,STONE_HEIGHT=144,RAVINE_DECK_WIDTH=1400,RAVINE_DECK_HEIGHT=331;
+let materialTiles=null,ascentStones=null,northwatchLoopStones=null,ravineDeck=null,materialLoad=null;
+function loadRouteSheet(source,width,height){
  return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
-  image.onload=()=>resolve(image.naturalWidth===STONE_WIDTH*2&&image.naturalHeight===STONE_HEIGHT*2?image:null);
+  image.onload=()=>resolve(image.naturalWidth===width&&image.naturalHeight===height?image:null);
   image.onerror=()=>resolve(null);
   image.src=source
  }).catch(()=>null)
@@ -41,9 +42,11 @@ function loadMaterials(){
   image.onerror=()=>resolve(false);
   image.src=ROUTE_MATERIAL
  }).catch(()=>false);
- materialLoad=Promise.all([materials,loadAscentStones(ASCENT_STONES),loadAscentStones(NORTHWATCH_LOOP_STONES)])
-  .then(([ready,stones,loopStones])=>{
-   ascentStones=stones;northwatchLoopStones=loopStones;
+ materialLoad=Promise.all([materials,loadRouteSheet(ASCENT_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
+  loadRouteSheet(NORTHWATCH_LOOP_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
+  loadRouteSheet(RAVINE_DECK,RAVINE_DECK_WIDTH,RAVINE_DECK_HEIGHT)])
+  .then(([ready,stones,loopStones,ropeDeck])=>{
+   ascentStones=stones;northwatchLoopStones=loopStones;ravineDeck=ropeDeck;
    return ready
   });
  return materialLoad
@@ -750,6 +753,7 @@ function create(model,geometry,options={}){
   const woodedApproach=span&&woodland?.treatsBridge(e);
   const lakeApproach=span&&woodland?.treatsMossmere(e);
   const ravineApproach=span&&woodland&&e.crossing==="ravine_ropebridge";
+  const paintedRavine=ravineApproach&&ravineDeck&&deckPath.length===2;
   if(span){
    const ramp=materialPattern(ctx,"slate",first,angle*.27,1.42);
    ctx.save();
@@ -777,7 +781,13 @@ function create(model,geometry,options={}){
   const cap=span?"butt":"round";
   let paintedDeck=false;
   if(woodedApproach)woodland.bridgeDeck(ctx,e,span,bounds);
-  else{
+  else if(paintedRavine){
+   const [a,b]=deckPath,run=Math.hypot(b[0]-a[0],b[1]-a[1]),width=e.halfWidth*2.16;
+   ctx.save();ctx.imageSmoothingEnabled=true;
+   ctx.translate(a[0],a[1]);ctx.rotate(heading);
+   ctx.drawImage(ravineDeck,-3,-width*.5,run+6,width);
+   ctx.restore();paintedDeck=true
+  }else{
    strokePath(ctx,deckPath,"rgba(23,35,47,.65)",e.halfWidth*1.78+19,cap);
    strokePath(ctx,deckPath,style.dark,e.halfWidth*1.73+7,cap);
    const width=e.halfWidth*(surface?1.66:1.53);
@@ -835,7 +845,7 @@ function create(model,geometry,options={}){
      const left=[x-nx*width*.50,y-ny*width*.50],right=[x+nx*width*.56,y+ny*width*.56];
      segment(ctx,left,right,"rgba(169,183,161,.38)",5)
     }
-    if(!woodedApproach&&!northernApproach&&style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
+    if(!woodedApproach&&!northernApproach&&!paintedRavine&&style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
        Math.floor((prior+k)/style.spacing)%3===0){
      for(const side of [-1,1]){
       const px=x+nx*side*e.halfWidth*.87,py=y+ny*side*e.halfWidth*.87;
@@ -864,7 +874,7 @@ function create(model,geometry,options={}){
       strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
      }
     }
-    if(northernApproach||woodedApproach&&woodland.fallsDeckReady)continue;
+    if(northernApproach||paintedRavine||woodedApproach&&woodland.fallsDeckReady)continue;
     const rail=routeSection(e,span?Math.max(start,span.start):start,span?Math.min(end,span.end):end,offset);
     if(rail.length>=2){
      // Layered parapet matches the same collision-center rail in edgeGuard.

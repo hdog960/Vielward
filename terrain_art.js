@@ -64,6 +64,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_return--ravine_high","./assets/veilward_ravine_lower_rim_ground.webp?v=1",[.585,.752,.919]],
  ["ravine_high--ravine_w","./assets/veilward_ravine_west_grade_ground.webp?v=1",[.12,.37,.62,.87],[1940,1090]],
  ["ravine_w--ravine_bridge_w","./assets/veilward_ravine_west_approach_ground.webp?v=1",[.24,.74],[1940,1090]],
+ ["ravine_bridge_w--ravine_bridge_e","./assets/veilward_ravine_crossing_landings.webp?v=1",[.11,.32,.68,.89],[1840,1040]],
+ ["smugglers_chasm","./assets/veilward_ravine_chasm_floor.webp?v=1",[.36,.54],[1820,425],"chasm"],
  ["village--bridge_w","./assets/veilward_hollowreach_east_lane_ground.webp?v=1",[.16,.36,.545]],
  ["north_bridge_w--north_bridge_e","./assets/veilward_northwatch_landings_ground.webp?v=1",[.17,.49,.81]],
  ["north_bridge_e--northwatch_stairs","./assets/veilward_northwatch_stair_approach_ground.webp?v=1",[.51]],
@@ -392,6 +394,31 @@ function create(model,geometry,options={}){
  const woodland=options.woodland||null;
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
+ const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
+ const chasmReach=chasm&&{total:0,parts:[]};
+ const chasmClip=chasm&&typeof Path2D==="function"?new Path2D():null;
+ if(chasmReach){
+  const {line,halfWidth}=chasm;
+  for(let i=1;i<line.length;i++){
+   const a=line[i-1],b=line[i],dx=b[0]-a[0],dy=b[1]-a[1];
+   const length=Math.hypot(dx,dy);
+   if(!length)continue;
+   chasmReach.parts.push([a,b,chasmReach.total,length]);
+   chasmReach.total+=length;
+   if(chasmClip){
+    const nx=-dy*halfWidth/length,ny=dx*halfWidth/length;
+    chasmClip.moveTo(a[0]-nx,a[1]-ny);
+    chasmClip.lineTo(b[0]-nx,b[1]-ny);
+    chasmClip.lineTo(b[0]+nx,b[1]+ny);
+    chasmClip.lineTo(a[0]+nx,a[1]+ny);
+    chasmClip.closePath();
+   }
+  }
+  if(chasmClip)for(const [x,y] of line){
+   chasmClip.moveTo(x+halfWidth,y);
+   chasmClip.arc(x,y,halfWidth,0,TAU);
+  }
+ }
  const lane=roads.find(road=>road.id==="village--bridge_w");
  const ridgeDistance=(lane?.total??0)*.77;
  const ridgePart=lane?.parts.find(([, , prior,length])=>prior+length>=ridgeDistance);
@@ -431,15 +458,15 @@ function create(model,geometry,options={}){
   }
  }
  for(const painting of detailAreas)painting.bounds=paintingBounds(painting);
- const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent])=>{
-  const reach=roads.find(road=>road.id===id);
+ const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent,layer="trail"])=>{
+  const reach=layer==="chasm"?chasmReach:roads.find(road=>road.id===id);
   const [width,height]=extent??[2140,1200];
   const areas=stations.map((at,cell)=>roadPainting(reach,cell,at,width,height)).filter(Boolean);
   if(!areas.length)return [];
   for(const area of areas)area.bounds=paintingBounds(area);
   const bounds=[Math.min(...areas.map(area=>area.bounds[0])),Math.min(...areas.map(area=>area.bounds[1])),
    Math.max(...areas.map(area=>area.bounds[2])),Math.max(...areas.map(area=>area.bounds[3]))];
-  return [{url,rows:stations.length,areas,bounds,panels:null,request:null,failed:false,usedAt:0}]
+  return [{url,layer,rows:stations.length,areas,bounds,panels:null,request:null,failed:false,usedAt:0}]
  });
  function prepareGround(bounds){
   const now=Date.now();
@@ -632,7 +659,6 @@ function create(model,geometry,options={}){
  // Repeat the native terrain plate in world coordinates under the decks.
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
- const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
  function crossingBankMarks(crossingId,{reach,spacing,width,depth,pigment,submerged}){
   const marks=[],crossing=roads.find(road=>road.crossing===crossingId);
   const crossingSpan=routeArt?.crossings?.find(item=>item.id===crossing?.id)?.wetSpan;
@@ -746,6 +772,11 @@ function create(model,geometry,options={}){
    ctx.strokeStyle=color;ctx.stroke()
   }
   ctx.restore()
+  if(chasmClip){
+   ctx.save();ctx.clip(chasmClip);
+   drawGameplayGround(ctx,bounds,"chasm");
+   ctx.restore()
+  }
  }
  function paintMossmere(ctx,bounds){
   if(!lake||!inBounds(lake.polygon,bounds))return;
@@ -1220,7 +1251,7 @@ function create(model,geometry,options={}){
    ctx.restore()
   }
  }
- function drawGameplayGround(ctx,bounds){
+ function drawGameplayGround(ctx,bounds,layer="trail"){
   ctx.save();ctx.imageSmoothingEnabled=true;
   function draw(area,panel,cache){
    if(!panel||!groundIntersects(area.bounds,bounds))return;
@@ -1232,9 +1263,9 @@ function create(model,geometry,options={}){
     ctx.restore()
    }else drawGroundPainting(ctx,panel,x-width*.5,y-height*.5,width,height,cache)
   }
-  for(const area of detailAreas)draw(area,detailGround[area.cell],true);
+  if(layer==="trail")for(const area of detailAreas)draw(area,detailGround[area.cell],true);
   for(const sheet of regionalGround){
-   if(!sheet.panels||!groundIntersects(sheet.bounds,bounds))continue;
+   if(sheet.layer!==layer||!sheet.panels||!groundIntersects(sheet.bounds,bounds))continue;
    for(const area of sheet.areas)draw(area,sheet.panels[area.cell],false)
   }
   ctx.restore()
