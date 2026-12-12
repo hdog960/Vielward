@@ -63,6 +63,11 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_ring","./assets/veilward_worldscar_ceremonial_court.webp?v=1",[0],[2110,1190,0,-.10]],
  ["worldscar_pillar_e","./assets/veilward_worldscar_eastern_stone_ground.webp?v=1",[0],[2080,1175,18,.20]],
  ["worldscar_pillar_s","./assets/veilward_worldscar_southern_court_ground.webp?v=1",[0],[2110,1180,-26,-.19]],
+ ["worldscar_cliff_face","./assets/veilward_worldscar_cliff_apron_west.webp?v=1",[0],[1672,941,1585,0,-800],"worldscar-apron"],
+ ["worldscar_cliff_face","./assets/veilward_worldscar_cliff_apron_foreground.webp?v=1",[0],[1672,941,2260,0,-50],"worldscar-apron"],
+ ["worldscar_cliff_face","./assets/veilward_worldscar_cliff_apron_toe.webp?v=1",[0],[1672,941,1725,0,320],"worldscar-apron"],
+ ["worldscar_cliff_face","./assets/veilward_worldscar_cliff_apron_east.webp?v=1",[0],[1672,941,2005,0,1320],"worldscar-apron"],
+ ["worldscar_cliff_face","./assets/veilward_worldscar_rim_drop.webp?v=1",[0],[1672,941,2105,0,2450],"worldscar-rim"],
  ["worldscar_pillar_n","./assets/veilward_worldscar_northern_stone_ground.webp?v=1",[0],[2110,1190,0,.19]],
  ["worldscar_pillar_w","./assets/veilward_worldscar_western_stone_ground.webp?v=1",[0],[2110,1190,0,-.24]],
  ["falls_w--falls_e","./assets/veilward_falls_landings_ground.webp?v=1",[.08,.45,.81]],
@@ -867,7 +872,7 @@ function create(model,geometry,options={}){
  for(const painting of detailAreas)painting.bounds=paintingBounds(painting);
  const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent,layer="trail",sourceSize])=>{
   const reach=waterPaintingReaches.get(id)??roads.find(road=>road.id===id);
-  const [width,height,shoulder=0,orientation]=extent??[2140,1200];
+  const [width,height,shoulder=0,orientation,offsetX=0]=extent??[2140,1200];
   const areas=reach?stations.map((at,cell)=>roadPainting(reach,cell,at,width,height)).filter(Boolean):[];
   if(!reach&&stations.length===1){
    const node=model.nodes.find(node=>node.id===id);
@@ -880,7 +885,7 @@ function create(model,geometry,options={}){
   }
   if(!areas.length)return [];
   for(const area of areas){
-   area.x-=Math.sin(area.angle)*shoulder;
+   area.x+=offsetX-Math.sin(area.angle)*shoulder;
    area.y+=Math.cos(area.angle)*shoulder;
    area.angle=orientation??area.angle;
    area.bounds=paintingBounds(area)
@@ -2126,7 +2131,8 @@ function create(model,geometry,options={}){
    yield* paintMixedGround(ctx,bounds,resolution,northwatchFloor);
    yield* paintMixedGround(ctx,bounds,resolution,ravineFloor);
    yield* paintMixedGround(ctx,bounds,resolution,crownFloor);
-   if(footprint)footprint.draws(ctx,bounds);
+   drawGameplayGround(ctx,bounds,"worldscar-apron");
+   footprint?.draws(ctx,bounds,()=>drawGameplayGround(ctx,bounds,"worldscar-rim"));
    drawSurfaces(ctx,bounds);
    yield;
    drawSceneGround(ctx,bounds);

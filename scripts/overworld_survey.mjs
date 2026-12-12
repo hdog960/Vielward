@@ -76,7 +76,7 @@ const visitWorkshop = () => page.evaluate(() => {
  return {node: "joren", x, y};
 });
 
-const visitCliff = id => page.evaluate(cliffId => {
+const visitCliff = id => page.evaluate(async cliffId => {
  const world = window.surveyStream;
  const cliff = world.geometry.solids.find(solid => solid.id === cliffId);
  const pts = cliff.polygon;
@@ -90,7 +90,10 @@ const visitCliff = id => page.evaluate(cliffId => {
  const distance = ({point: [x, y]}) => Math.hypot(point.x - x * unit, point.y - y * unit);
  const nearest = world.model.nodes.reduce((best, node) => distance(node) < distance(best) ? node : best);
  world.jumpToNode(nearest.id);
+ await world.prepareGround(point.x, point.y);
  Object.assign(world.player, {...point, moving: false});
+ const {zoom, anchorY, centerX = point.x} = world.framing(innerWidth, innerHeight);
+ Object.assign(world.camera, {x: centerX - innerWidth / (2 * zoom), y: point.y - innerHeight * anchorY / zoom});
  world.warm(point.x, point.y, 2400, 1500);
  return {cliff: cliffId, ...point};
 }, id);
@@ -280,7 +283,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length,359,"Native ground covers the original Mossmere shores and the other regional routes");
+ assert.equal(winter.regionalGround.length,364,"Native ground covers the original Mossmere shores, Worldscar’s cliff apron and the regional routes");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1680,6 +1683,18 @@ try {
   if(!id)return {...point,zoom};
   const cliff=world.art.diagnostics().nativeCliffs.find(cliff=>cliff.id===id);
   if(!cliff)throw Error("The local native wall must decode offline at "+id);
+  if(id==="worldscar_cliff_face"&&x===68730){
+   const apron=world.art.diagnostics().residentGroundSources.filter(url=>url.includes("worldscar_cliff_apron_"));
+   if(apron.length!==4)throw Error("All four original cliff apron paintings must decode offline at the Worldscar toe");
+  }
+  if(id==="worldscar_cliff_face"&&x===70030){
+   const {residentGroundSources}=world.art.diagnostics();
+   if(!residentGroundSources.includes("./assets/veilward_worldscar_rim_drop.webp?v=1"))
+    throw Error("The native Worldscar rim must decode offline at the original east boundary");
+   if(!world.footprint.onLand(point.x,point.y)||world.footprint.onLand(point.x+700,point.y)||
+      !world.blocked(point.x+700,point.y))
+    throw Error("The original east boundary must separate dry footing from the drop");
+  }
   return {...point,zoom,cliff};
  },[id,x,y]);
  for(const [name,id,x,y] of [
@@ -1693,6 +1708,7 @@ try {
   ["worldscar-escarpment-west","worldscar_cliff_face",68210,12555],
   ["worldscar-escarpment-foot","worldscar_cliff_face",68730,12640],
   ["worldscar-escarpment-east","worldscar_cliff_face",69420,12980],
+  ["worldscar-escarpment-rim-drop","worldscar_cliff_face",70030,13290],
   ["ravine-escarpment-east","ravine_cliff_face",60230,39240],
   ["ravine-escarpment-foot","ravine_cliff_face",59700,39400],
   ["ravine-escarpment-west","ravine_cliff_face",58920,39715]

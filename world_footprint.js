@@ -42,6 +42,19 @@ function create(model,geo,source,options={}){
  const clearings=[...source.clearings.map(c=>({x:nodes[c.anchor].point[0]*scale,y:nodes[c.anchor].point[1]*scale,r:Math.min(c.r*scale,315)})),
    ...hubs.map(h=>({x:h.x,y:h.y,r:Math.min(h.r*.34,355)}))];
  const staticSolids=geo.solids;
+ const worldscarToe=staticSolids.find(solid=>solid.id==="worldscar_cliff_face")?.polygon?.[2];
+ let worldscarRim=null;
+ if(worldscarToe){
+  let nearest=Infinity;
+  for(let index=0;index<poly.length;index++){
+   const a=poly[index],b=poly[(index+1)%poly.length];
+   const gap=distance(...worldscarToe,[a,b]);
+   if(gap>=nearest)continue;
+   nearest=gap;
+   const [upper,lower]=a[1]<b[1]?[a,b]:[b,a];
+   worldscarRim={index,upper,lower,left:Math.min(a[0],b[0])-96};
+  }
+ }
 
  // R27: original source-located buildings and entrances remain clear
  // while nearby forest roots can advance toward the original roads.
@@ -433,7 +446,39 @@ function create(model,geo,source,options={}){
    }
   }
  }
- function draws(ctx,bounds){
+ function traceLandOutline(ctx){
+  if(!worldscarRim){polygon(ctx,poly);return}
+  ctx.beginPath();
+  for(let offset=1;offset<=poly.length;offset++){
+   const point=poly[(worldscarRim.index+offset)%poly.length];
+   if(offset===1)ctx.moveTo(...point);else ctx.lineTo(...point);
+  }
+ }
+ function drawWorldscarRim(ctx,bounds,paint){
+  if(!worldscarRim||typeof ctx.createLinearGradient!=="function"||typeof ctx.rect!=="function")return;
+  const [x0,y0,x1,y1]=bounds,{upper,lower,left}=worldscarRim;
+  if(x1<=left||y1<=upper[1]||y0>=lower[1])return;
+  const width=x1-x0,height=y1-y0;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0,upper[1],width,lower[1]-upper[1]);
+  ctx.clip();
+  // The painted drop starts at the physical land edge.
+  polygon(ctx,poly);
+  ctx.rect(x0-1,y0-1,width+2,height+2);
+  ctx.clip("evenodd");
+  const dx=lower[0]-upper[0],dy=lower[1]-upper[1];
+  const depth=660/Math.hypot(dx,dy);
+  const shade=ctx.createLinearGradient(...upper,upper[0]+dy*depth,upper[1]-dx*depth);
+  shade.addColorStop(0,"#514b5d");
+  shade.addColorStop(.52,"#3f3b51");
+  shade.addColorStop(1,"#303b55");
+  ctx.fillStyle=shade;
+  ctx.fillRect(x0,y0,width,height);
+  paint?.();
+  ctx.restore()
+ }
+ function draws(ctx,bounds,paintRim){
   // Dark blue-gray cliff-boundary line follows the exact physical land outline.
   const [x0,y0,x1,y1]=bounds;
   const border=poly.some((p,i)=>{
@@ -443,19 +488,24 @@ function create(model,geo,source,options={}){
   });
   const outside=!onLand((x0+x1)/2,(y0+y1)/2);
   if(border||outside){
-   const step=96;for(let y=Math.floor(y0/step)*step;y<y1;y+=step)for(let x=Math.floor(x0/step)*step;x<x1;x+=step)
-    if(!onLand(x+step/2,y+step/2)){
+   const step=96;for(let y=Math.floor(y0/step)*step;y<y1;y+=step)for(let x=Math.floor(x0/step)*step;x<x1;x+=step){
+    const px=x+step/2,py=y+step/2;
+    const paintedEdge=worldscarRim&&px>=worldscarRim.left&&py>=worldscarRim.upper[1]&&py<=worldscarRim.lower[1];
+    if(!paintedEdge&&!onLand(px,py)){
      fill(ctx,x,y,step,step,"#303b55");
      if(hash(x/step,y/step,seed)>.55)fill(ctx,x+11,y+14,step*.55,9,"#4b5268")
     }
+   }
    if(border){
-    polygon(ctx,poly);ctx.strokeStyle="#505973";ctx.lineWidth=38;ctx.stroke();
-    polygon(ctx,poly);ctx.strokeStyle="#aeb8c0";ctx.lineWidth=12;ctx.stroke()
+    traceLandOutline(ctx);ctx.strokeStyle="#505973";ctx.lineWidth=38;ctx.stroke();
+    traceLandOutline(ctx);ctx.strokeStyle="#aeb8c0";ctx.lineWidth=12;ctx.stroke()
    }
   }
+  drawWorldscarRim(ctx,bounds,paintRim);
   // Altitude contours are visual strata, not new arbitrary barriers.
   // Physics source still governs steep/non-ramped changes.
   for(const contour of model.environment.contours){
+   if(contour.name==="Worldscar stone crown")continue;
    const points=contour.line.map(p=>p.map(v=>v*scale));
    let xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
    if(Math.max(...xs)<x0-250||Math.min(...xs)>x1+250||Math.max(...ys)<y0-250||Math.min(...ys)>y1+250)continue;
