@@ -1133,11 +1133,13 @@ try{
  await page.click("#pauseBtn");
  await page.click("#reviewAtlasBtn");
  await page.locator('.reviewRegion[aria-label="Explore Coldpine Ridge"]').tap();
+ await page.locator("#worldReview").waitFor({state:"hidden"});
  await settle(page);
  await capture(page,"COLDPINE");
  await page.click("#pauseBtn");
  await page.click("#reviewAtlasBtn");
  await page.locator('.reviewRegion[aria-label="Explore Frostbridge River"]').tap();
+ await page.locator("#worldReview").waitFor({state:"hidden"});
  await settle(page);
  await capture(page,"FROSTBRIDGE");
  const state=await page.evaluate(()=>({build:document.querySelector("#buildVersion")?.textContent,
