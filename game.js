@@ -227,15 +227,21 @@ function tickWorldPreview(dt){
  const length=Math.hypot(x,y);if(length>1){x/=length;y/=length}
  s.move(x,y,dt);
  worldTime+=dt;
- const label=$("streamStatus"),state=s.stats();
- if(label)label.textContent="HOLLOWREACH ILLUSTRATED ART PILOT · NOT YET ACCEPTED • "+s.regionName()+
-  " • Altitude "+state.elevation?.toFixed(1)+" • Snow "+Math.round((state.climate?.snow??0)*100)+"% • "+state.material+
-  " • "+state.cachedTiles+" streamed chunks";
- $("location").textContent="OVERWORLD PREVIEW · "+s.regionName();
- const item=s.nearbyInteraction();
- // Keep the scenery unobstructed during free exploration; only display
-  // an interaction cue when the player's boots are close to a real object.
-  setHint(item?"✋ Inspect "+item.name:"");
+ const region=s.regionName();
+ if(worldPreview.debug){
+  const label=$("streamStatus");
+  if(label){
+   const state=s.stats();
+   const status="HOLLOWREACH ILLUSTRATED ART PILOT · NOT YET ACCEPTED • "+region+
+    " • Altitude "+state.elevation?.toFixed(1)+" • Snow "+Math.round((state.climate?.snow??0)*100)+"% • "+state.material+
+    " • "+state.cachedTiles+" streamed chunks";
+   if(label.textContent!==status)label.textContent=status
+  }
+ }
+ const location=$("location"),locationText="OVERWORLD PREVIEW · "+region;
+ if(location.textContent!==locationText)location.textContent=locationText;
+ const item=s.nearbyInteraction(),hintText=item?"✋ Inspect "+item.name:"";
+ if(hint!==hintText)setHint(hintText);
 }
 function drawPreviewNight(view,zoom){
  g.save();g.fillStyle="rgba(13,25,47,.43)";g.fillRect(0,0,vw,vh);
