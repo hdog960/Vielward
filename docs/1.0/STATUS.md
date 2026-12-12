@@ -4,7 +4,7 @@ The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, st
 
 **Technical progress verified locally** · 5% of the weighted 1.0 roadmap. Phase 0 is qualified locally. Phase 1 has evidence and working art changes, with its exit still pending.
 
-**AWAITING CREATOR OVERWORLD APPROVAL.** The private play link serves R227 at `0521a6e9c28528aaa06c0fe39d60cff2410b4e42`. Heatherwood’s market now has a worn clay approach, distinct ground and mats at the original stalls, and warm light at the existing fire. The exact offline survey has 601 landscape views across the 12 original regions. The next roadmap phase requires explicit creator appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Market comparison](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#heatherwood-trade-yard)
+**AWAITING CREATOR OVERWORLD APPROVAL.** The private play link serves R228 at `ce53988a8c3b7a5ec169cb16b576f353139c2170`. Northwatch’s memorial, fork and northern ridge now have distinct close ground. The west road into Heatherwood blends into its dry shoulder. The exact offline survey has 604 landscape views across 12 regions. The next roadmap phase requires explicit creator appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Northwatch comparison](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#northwatch-memorial-terrace)
 
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
