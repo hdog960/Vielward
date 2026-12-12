@@ -15,6 +15,8 @@ const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
 const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
 const WORKSHOP_SCENERY="./assets/veilward_workshop_setpieces.webp?v=1";
+const EAST_RIDGE_CAIRN="./assets/veilward_east_ridge_cairn.webp?v=1";
+const CAIRN_WIDTH=560,CAIRN_HEIGHT=412,CAIRN_FOOT_Y=370;
 let workshopScenery=null,workshopSceneryLoad=null;
 function loadWorkshopScenery(){
  if(!workshopSceneryLoad)workshopSceneryLoad=decode(WORKSHOP_SCENERY,484,296,"Joren's workshop")
@@ -50,7 +52,7 @@ const PAINTED_GROUND_REGIONS=new Set(["hollowreach","northwatch","coldpine","fro
 const PAINTED_MATERIALS=new Set(["snow","frost","stone","cliff","road","dirt","thaw","ruin","moss","grass","wetland"]);
 let winterScenery=null,winterSceneryLoad=null;
 
-let picture=null,detail=null,ground=null,neighborhood=null,environment=null,groundPlates=null,pending=null,error=null;
+let picture=null,detail=null,ground=null,neighborhood=null,environment=null,eastRidgeCairn=null,groundPlates=null,pending=null,error=null;
 const PLATE_CELLS=8,PLATE_CELL=32,PLATE_SIZE=PLATE_CELLS*PLATE_CELL;
 // Hand-selected material variations, used only with the NEW independent
 // authored raster atlas. Never sample, mirror, or tile the reference painting.
@@ -142,9 +144,10 @@ function load(){
   // Keep the original production sprites and gameplay alive even if this
   // optional richer environment asset is blocked by an old iPhone cache.
   decode(ENVIRONMENT,576,144,"R15 independent winter landscape sprites")
-   .catch(e=>{console.warn("R15 art unavailable; retaining established terrain",e);return null})
+   .catch(e=>{console.warn("R15 art unavailable; retaining established terrain",e);return null}),
+  decode(EAST_RIDGE_CAIRN,CAIRN_WIDTH,CAIRN_HEIGHT,"East Ridge cairn").catch(()=>null)
  ]).then(images=>{
-  [picture,detail,ground,neighborhood,environment]=images;
+  [picture,detail,ground,neighborhood,environment,eastRidgeCairn]=images;
   // The material stage is optional ONLY in synthetic test canvases. Normal
   // browsers produce four composited plates from the real source art.
   try{groundPlates=makeGroundPlates(ground)}catch(e){
@@ -260,6 +263,12 @@ function create(model,geometry,options={}){
  function drawFeature(ctx,o){
   if(!o||!coversGround(o.x,o.y))return false;
   const r=o.radius||40,flip=(o.variant??0)>.5;
+  if(eastRidgeCairn&&o.kind==="cairn"&&o.id==="field_93_41"){
+   const width=r*2.45,scale=width/CAIRN_WIDTH;
+   ctx.save();ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(eastRidgeCairn,o.x-width*.5,o.y-CAIRN_FOOT_Y*scale,width,CAIRN_HEIGHT*scale);
+   ctx.restore();return true
+  }
   if(o.kind==="pine"||o.kind==="oak"){
    if(hollowreach&&winter(o.x,o.y)){
     window.VeilwardHollowreachArt.paintWinterTree(ctx,o,hollowreach.canopyScale(o));return true

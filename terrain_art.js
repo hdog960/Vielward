@@ -68,7 +68,9 @@ const REGIONAL_TRAIL_GROUND=[
  ["northwatch_stairs--northwatch_plaza","./assets/veilward_northwatch_ascent_ground.webp?v=1",[.18,.49,.80],[1820,1030]],
  ["northwatch_plaza--northwatch_loop","./assets/veilward_northwatch_ridge_loop_ground.webp?v=1",[.16,.49,.83],[1820,1030]],
  ["northwatch_loop--northwatch_stairs","./assets/veilward_northwatch_loop_upper_ground.webp?v=1",[.075,.285,.50],[1820,1030]],
- ["northwatch_loop--northwatch_stairs","./assets/veilward_northwatch_loop_lower_ground.webp?v=1",[.71,.92],[1820,1030]]
+ ["northwatch_loop--northwatch_stairs","./assets/veilward_northwatch_loop_lower_ground.webp?v=1",[.71,.92],[1820,1030]],
+ ["northwatch_loop--east_ridge","./assets/veilward_east_ridge_snowline_ground.webp?v=1",[.114,.373,.631,.891],[1880,1060]],
+ ["east_ridge--north_woods","./assets/veilward_north_woods_thaw_ground.webp?v=1",[.157,.49,.826],[1820,1030]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;

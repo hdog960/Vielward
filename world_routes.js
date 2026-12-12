@@ -209,6 +209,10 @@ function create(model,geometry,options={}){
    [.34,.28,.21],[.45,-.74,.67],[.59,-.15,.36],[.71,.71,.82],[.83,-.67,.34],[1,0,.64]]]],
   ["northwatch_loop--northwatch_stairs",[frozenWear,[[0,0,.66],[.12,.70,.75],[.23,-.61,.54],
    [.38,-.28,.36],[.51,.64,.64],[.63,-.69,.44],[.75,-.23,.78],[.85,.65,.58],[1,0,.79]]]],
+  ["northwatch_loop--east_ridge",[frozenWear,[[0,0,.62],[.09,-.72,.70],[.22,.79,.75],
+   [.32,.34,.34],[.43,-.76,.62],[.56,.74,.52],[.69,.22,.28],[.83,-.72,.81],[.92,.65,.69],[1,0,.75]]]],
+  ["east_ridge--north_woods",[thawWear,[[0,0,.75],[.15,.72,.76],[.28,-.68,.61],
+   [.42,-.33,.35],[.57,.77,.67],[.71,-.67,.81],[.89,.73,.70],[1,0,.82]]]],
   ["colp_lodge--colp_ridge",[snowWear,[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
    [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]]],
   ["colp_ridge--north_bridge_w",[snowWear,[[0,0,.72],[.10,.78,.88],[.23,-.79,.90],[.35,.72,.38],
@@ -282,8 +286,8 @@ function create(model,geometry,options={}){
   return samples
  }
  function unbuiltTread(e){
-  // The Old Crown grade is a walkable ramp with residual road wear.
-  if(e.slope==="ramp"&&weatheredTrails.has(e.id))return true;
+  // Keep the worn ground on the authored grades and switchbacks.
+  if((e.slope==="ramp"||e.slope==="switchback")&&weatheredTrails.has(e.id))return true;
   return !e.crossing&&e.kind!=="stairs"&&e.slope!=="stairs"&&
    e.kind!=="switchback"&&e.slope!=="switchback"
  }
