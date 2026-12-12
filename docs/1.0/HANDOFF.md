@@ -28,7 +28,12 @@
 | Landmark ground and standing stones | [R114 d7c88ec](https://github.com/hdog960/Vielward/commit/d7c88ec160985d7d1f3a105be5ebd4acc338cac8) |
 | Weathered highland ascents | [R115 ef74a50](https://github.com/hdog960/Vielward/commit/ef74a501cf173e9a42e44cc0bdbee9b82b4447c0) |
 | Mossmere sanctuary and Falls landings | [R116 ac027cc](https://github.com/hdog960/Vielward/commit/ac027cc42d8f1b9026405820bfeb611e6d038a4c) |
-| Current development runtime | [R117 d212cca](https://github.com/hdog960/Vielward/commit/d212cca232b6f7fe2d88a74bd189f674e68bbfae) |
+| Seasonal scenes and Heatherwood market | [R117 d212cca](https://github.com/hdog960/Vielward/commit/d212cca232b6f7fe2d88a74bd189f674e68bbfae) |
+| Ravine and Worldscar approaches | [R118 0639a1e](https://github.com/hdog960/Vielward/commit/0639a1e) |
+| Terrain density and scoped prefetch | [R119 c51ba19](https://github.com/hdog960/Vielward/commit/c51ba19d46b1fe40ab2a8cae12425d2b97fc2117) |
+| Woodland dry-land masks | [R120 2330eec](https://github.com/hdog960/Vielward/commit/2330eec487ffc161dbb1298bda29ce1beaa3f8f9) |
+| Higher-density phone canvas | [R121 c4899a7](https://github.com/hdog960/Vielward/commit/c4899a770cbece386af0e28158003e6a4c525251) |
+| Current development runtime | [R122 eecfc5e](https://github.com/hdog960/Vielward/commit/eecfc5ee31f9178365ab24eeb4f937c5f046a114) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -81,6 +86,18 @@ R117 passed the Chromium overworld survey and the offline update smoke from R110
 GitHub Actions for the exact runtime are recorded here. [Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48903425451) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48903425485)
 Node.js 22.24.0 syntax and full runtime regression passed on R117. The scene-specific Chromium capture suite passed. The 13,271-world-unit winter-to-forest walk reached Greenwood Hearth through three existing connections. The actual climate sample fell from 0.619 snow at the start to 0.096 at the end.
 
+## R122 gameplay camera quality
+
+Hunter asked for artwork with sufficient detail when viewed at the in-game camera. The renderer now retains 750 × 750 terrain chunks and four original close-area source paintings. At 844 × 390 CSS pixels and a device scale factor of 2, the preview canvas uses 1,688 × 780 backing pixels. The canvas returns to the original size when leaving the preview. The gallery compares matched camera views, provides close landscape frames and records the three actual movement routes at game speed.
+
+R122 passed the full Node.js 22.24.0 syntax and regression suite, the Chromium scene-specific capture suite, and the offline overworld survey. The 72 survey captures include four high-density phone views. A separate 2× landscape survey supplies one actual game capture for each of the twelve regions. The mover traversed 65 routes in both directions and checked all 48 source anchors and seven crossings. An R110 installation upgraded offline while preserving the original save and all six updated atlases decoded.
+
+Desktop Chromium and WebKit 27.2 exercised the 844 × 390 landscape layout with a 2× device scale factor on R121. On R122, desktop WebKit retained the 1,688 × 780 canvas cap at an emulated 3× device scale factor, loaded the preview offline and returned to the legacy adventure. A hardware iPhone playtest remains pending. The seven protected art blobs and three accepted geography files still match their locked sources.
+
+The earlier R120 and R121 regression jobs exposed a test that looked for the dry-ground guards inside the old function. The corrected test requires the foreground compositor to use the shared mask and still asserts every original clearance check. R122 passed that corrected suite.
+
+GitHub Actions were queued at the last review check. [R122 regression workflow](https://github.com/hdog960/Vielward/actions/runs/48905944007) · [R122 browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48905944085)
+
 ## Play the overworld review
 
 From the game, choose **Enter Hollowreach**, then choose **Explore the Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs, four painted cliff faces and landscape walks across Frostbridge and up the Falls stair.
@@ -89,4 +106,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R117 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R122 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
