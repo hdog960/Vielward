@@ -46,7 +46,11 @@ const HEATHERWOOD_GROUND=[
  ["mossmere_e--commons","./assets/veilward_mossmere_meadow_ground.webp?v=1",[.16,.49,.82]],
  ["commons--heather_path","./assets/veilward_heatherwood_commons_ground.webp?v=1",[.16,.49,.82]],
  ["heather_path--ravine_w","./assets/veilward_heatherwood_ravine_ground.webp?v=1",[.16,.49,.82]],
- ["commons--market","./assets/veilward_heatherwood_market_road_ground.webp?v=1",[.13,.37,.61,.85]]
+ ["commons--market","./assets/veilward_heatherwood_market_road_ground.webp?v=1",[.13,.37,.61,.85]],
+ ["market--cave_mouth","./assets/veilward_market_cave_shelf_ground.webp?v=1",[.15,.48,.81]],
+ ["heather_path--greenwood_east","./assets/veilward_heath_old_road_ground.webp?v=1",[.08,.22,.36]],
+ ["heather_path--greenwood_east","./assets/veilward_old_crown_east_ground.webp?v=1",[.50,.64]],
+ ["heather_path--greenwood_east","./assets/veilward_greenwood_east_road_ground.webp?v=1",[.78,.92]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -1498,13 +1502,15 @@ function create(model,geometry,options={}){
    ctx.restore()
   }
  }
- function diagnostics(){return{version:VERSION,atlasWidth:atlas.width,atlasHeight:atlas.height,
+ function diagnostics(){
+  const resident=heatherwoodGround.filter(sheet=>sheet.panels);
+  return{version:VERSION,atlasWidth:atlas.width,atlasHeight:atlas.height,
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
   gameplayGround:detailAreas.filter(({cell})=>detailGround[cell])
    .map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})),
   heatherwoodGround:heatherwoodGround.flatMap(sheet=>sheet.areas.map(({width,height})=>
    ({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT}))),
-  residentHeatherwoodSheets:heatherwoodGround.filter(sheet=>sheet.panels).length,
+  residentHeatherwoodSheets:resident.length,residentHeatherwoodSources:resident.map(sheet=>sheet.url),
   groundBitmapCount:groundBitmaps.size,groundBitmapLimit:MAX_GROUND_BITMAPS,
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,

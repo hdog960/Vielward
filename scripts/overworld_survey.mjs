@@ -231,7 +231,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.heatherwoodGround.length, 13, "Thirteen paintings cover the Heatherwood through-route and market road");
+ assert.equal(winter.heatherwoodGround.length, 23, "The twenty-three regional paintings cover the Heatherwood roads and their branches");
  assert.equal(winter.residentHeatherwoodSheets, 0, "The Heatherwood paintings should remain offscreen at Hollowreach entry");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
@@ -296,9 +296,21 @@ try {
  const market = await page.evaluate(() => {
   const world=window.surveyStream;
   const {x,y}=world.player;
-  return {x,y,prepared:world.art.diagnostics().residentHeatherwoodSheets>0};
+  const prepared=world.art.diagnostics().residentHeatherwoodSources.includes("./assets/veilward_heatherwood_market_road_ground.webp?v=1");
+  return {x,y,prepared};
  });
  assert.deepEqual(market,{x:63900,y:41520,prepared:true},"The atlas must prepare the ground before visiting the original market");
+ await tap("#pauseBtn");
+ await tap("#reviewAtlasBtn");
+ await tap(`.reviewRegion[aria-label="Explore Smuggler's Ravine"]`);
+ await page.locator("#worldReview").waitFor({state:"hidden"});
+ const cave = await page.evaluate(() => {
+  const world=window.surveyStream;
+  const {x,y}=world.player;
+  const prepared=world.art.diagnostics().residentHeatherwoodSources.includes("./assets/veilward_market_cave_shelf_ground.webp?v=1");
+  return {x,y,prepared};
+ });
+ assert.deepEqual(cave,{x:66600,y:37320,prepared:true},"The atlas must prepare the approach before visiting the original cave threshold");
 
  for (const [region, nodes] of Object.entries(anchors)) {
   for (const node of nodes) await capture(`${region}-${node}`, await jump(node));
@@ -421,6 +433,7 @@ try {
   ["worldscar-outlook-transition", "worldscar_ring--worldscar_outlook", .52],
   ["worldscar-outlook-shelf", "worldscar_ring--worldscar_outlook", .70]
  ]) await capture(name, {...await routeVisit(id, 2, false, position),backingPixels,deviceScaleFactor:2});
+ const preparedSources=new Set();
  for(const [name,id,position] of [
   ["heatherwood-mossmere-exit","mossmere_e--commons",.16],
   ["heatherwood-wet-meadow","mossmere_e--commons",.49],
@@ -434,13 +447,25 @@ try {
   ["heatherwood-market-commons-edge","commons--market",.13],
   ["heatherwood-market-dry-grit","commons--market",.37],
   ["heatherwood-market-traveled-ground","commons--market",.61],
-  ["heatherwood-market-yard-verge","commons--market",.85]
+  ["heatherwood-market-yard-verge","commons--market",.85],
+  ["market-cave-east-exit","market--cave_mouth",.15],
+  ["market-cave-shelf","market--cave_mouth",.48],
+  ["market-cave-threshold","market--cave_mouth",.81],
+  ["heath-greenwood-heather-edge","heather_path--greenwood_east",.08],
+  ["heath-greenwood-old-turf","heather_path--greenwood_east",.22],
+  ["heath-greenwood-upland-stone","heather_path--greenwood_east",.36],
+  ["heath-greenwood-old-crown","heather_path--greenwood_east",.50],
+  ["heath-greenwood-copper-litter","heather_path--greenwood_east",.64],
+  ["heath-greenwood-fern-loam","heather_path--greenwood_east",.78],
+  ["heath-greenwood-woodland-floor","heather_path--greenwood_east",.92]
  ]){
   const point=await routeVisit(id,2,false,position);
-  const residentSheets=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentHeatherwoodSheets);
-  assert.ok(residentSheets>0, `The Heatherwood ground must decode offline at ${name}`);
-  await capture(name,{...point,residentSheets,backingPixels,deviceScaleFactor:2})
+  const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentHeatherwoodSources);
+  assert.ok(sources.length>0, `The Heatherwood ground must decode offline at ${name}`);
+  for(const url of sources)preparedSources.add(url);
+  await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
+ assert.equal(preparedSources.size,8,"All eight regional ground sheets must decode at the gameplay camera");
  await jump("village");
  await page.waitForFunction(()=>window.surveyStream.art.diagnostics().residentHeatherwoodSheets===0);
  await tap("#pauseBtn");
