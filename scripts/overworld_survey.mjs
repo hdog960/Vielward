@@ -237,7 +237,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 305, "Native ground continues east of Greenwood Hearth");
+ assert.equal(winter.regionalGround.length, 310, "Native ground extends onto the original western Worldscar benches");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -931,7 +931,36 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,95,"All ninety-five regional ground sheets must decode at the gameplay camera");
+ assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeHighlandGroundReady),true,
+  "The close slate and weathered stonework source must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardIllustration.westWorldscarTreesReady),true,
+  "Distinct source-rooted western Worldscar silhouettes must decode offline");
+ for(const [name,x,y,asset] of [
+  ["worldscar-west-lower-ash",56827.47,17251.87,"ash"],
+  ["worldscar-west-mica-wash",57615.27,16997.35,"ash"],
+  ["worldscar-west-sheltered-shale",58418.67,16737.79,"ash"],
+  ["worldscar-west-gravel-bench",59161.18,16329.76,"mica"],
+  ["worldscar-west-silver-scree",59921.68,16084.06,"mica"]
+ ]){
+  const result=await page.evaluate(async ([x,y,asset])=>{
+   const world=window.surveyStream;
+   const point=world.footprint.safePoint(x,y);
+   if(world.blocked(point.x,point.y)||world.geometry.waterFootprintAt(point.x,point.y))
+    throw Error("Expected an original dry upland footpoint");
+   Object.assign(world.player,point,{moving:false});
+   const {zoom,anchorY}=world.framing(innerWidth,innerHeight);
+   Object.assign(world.camera,{x:point.x-innerWidth/(2*zoom),y:point.y-innerHeight*anchorY/zoom});
+   await world.prepareGround(point.x,point.y);
+   world.warm(point.x,point.y,1900,1040);
+   const resident=world.art.diagnostics().residentGroundSources;
+   if(!resident.includes("./assets/veilward_worldscar_west_"+asset+"_ground.webp?v=1"))
+    throw Error("Expected the native shoulder paint at the actual camera");
+   return {...point,resident};
+  },[x,y,asset]);
+  for(const source of result.resident)preparedSources.add(source);
+  await capture(name,{x:result.x,y:result.y,backingPixels,deviceScaleFactor:2});
+ }
+ assert.equal(preparedSources.size,97,"All ninety-seven regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

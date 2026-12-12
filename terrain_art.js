@@ -132,6 +132,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["north_woods--worldscar_foothill","./assets/veilward_worldscar_approach_shoulder.webp?v=1",[.346,.423,.500],[2060,1190]],
  ["north_woods--worldscar_foothill","./assets/veilward_worldscar_approach_scree.webp?v=1",[.577,.654,.731],[2060,1190]],
  ["north_woods--worldscar_foothill","./assets/veilward_worldscar_approach_foothill.webp?v=1",[.808,.885,.962],[2060,1190]],
+ ["worldscar_foothill--worldscar_stairs","./assets/veilward_worldscar_west_ash_ground.webp?v=1",[.102,.304,.510],[1640,1180,-1660]],
+ ["worldscar_foothill--worldscar_stairs","./assets/veilward_worldscar_west_mica_ground.webp?v=1",[.713,.908],[1670,1200,-1820]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_northwatch_high_pass_ground.webp?v=1",[.031,.082,.133,.184],[2010,1130]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_northwatch_white_bench_ground.webp?v=1",[.235,.286,.337],[2010,1130]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_northwatch_upper_snow_ground.webp?v=1",[.386,.437,.488],[2010,1130]],
@@ -347,11 +349,12 @@ const CLOSE_BASE_GROUND="./assets/veilward_close_base_floor.webp?v=1";
 const CLOSE_WETLAND_GROUND="./assets/veilward_close_wetland_floor.webp?v=1";
 const CLOSE_SCREE_GROUND="./assets/veilward_close_scree_floor.webp?v=1";
 const CLOSE_WINTER_GROUND="./assets/veilward_close_winter_floor.webp?v=1";
+const CLOSE_HIGHLAND_GROUND="./assets/veilward_close_highland_floor.webp?v=1";
 const CLOSE_BASE_TILE=768,CLOSE_BASE_CELL=32;
-const closeMaterialColumns={meadow:1,snow:1,frost:2};
+const closeMaterialColumns={meadow:1,stonework:1,snow:1,frost:2};
 const regionMaterials=["forest","meadow","wetland","scree","highland","thaw","snow","frost"];
 const surfaceMaterials={forest:"forest",moss:"forest",grass:"meadow",wetland:"wetland",cliff:"scree",
- arcane:"highland",ruin:"highland",frost:"frost",thaw:"thaw",snow:"snow",stone:"highland",road:"scree",dirt:"scree"};
+ arcane:"highland",ruin:"stonework",frost:"frost",thaw:"thaw",snow:"snow",stone:"stonework",road:"scree",dirt:"scree"};
 let regionAtlas=null,regionAtlasLoad=null,ravinePlate=null,closeGround={};
 function loadRegionalGround(){
  if(regionAtlasLoad)return regionAtlasLoad;
@@ -377,9 +380,10 @@ function loadRegionalGround(){
  const wetland=loadShoreSheet(CLOSE_WETLAND_GROUND,CLOSE_BASE_TILE,CLOSE_BASE_TILE);
  const scree=loadShoreSheet(CLOSE_SCREE_GROUND,CLOSE_BASE_TILE,CLOSE_BASE_TILE);
  const winter=loadShoreSheet(CLOSE_WINTER_GROUND,CLOSE_BASE_TILE*3,CLOSE_BASE_TILE);
- regionAtlasLoad=Promise.all([regional,close,wetland,scree,winter]).then(([ready,woodland,wetGround,stoneGround,frozenGround])=>{
+ const highland=loadShoreSheet(CLOSE_HIGHLAND_GROUND,CLOSE_BASE_TILE*2,CLOSE_BASE_TILE);
+ regionAtlasLoad=Promise.all([regional,close,wetland,scree,winter,highland]).then(([ready,woodland,wetGround,stoneGround,frozenGround,highGround])=>{
   closeGround={forest:woodland,meadow:woodland,wetland:wetGround,scree:stoneGround,
-   thaw:frozenGround,snow:frozenGround,frost:frozenGround};return ready
+   thaw:frozenGround,snow:frozenGround,frost:frozenGround,highland:highGround,stonework:highGround};return ready
  });
  return regionAtlasLoad
 }
@@ -393,7 +397,7 @@ function drawRegionalCell(ctx,kind,gx,gy,x,y,size){
    CLOSE_BASE_CELL,CLOSE_BASE_CELL,x,y,size,size);
   return
  }
- const source=regionMaterials.indexOf(kind);
+ const source=regionMaterials.indexOf(kind==="stonework"?"highland":kind);
  ctx.drawImage(regionAtlas,(source%REGION_COLUMNS)*REGION_TILE+column*REGION_CELL,
   Math.floor(source/REGION_COLUMNS)*REGION_TILE+row*REGION_CELL,REGION_CELL,REGION_CELL,x,y,size,size)
 }
@@ -1874,7 +1878,7 @@ window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGr
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
  get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeGround.forest},
  get closeWetlandGroundReady(){return !!closeGround.wetland},get closeScreeGroundReady(){return !!closeGround.scree},
- get closeWinterGroundReady(){return !!closeGround.snow},
+ get closeWinterGroundReady(){return !!closeGround.snow},get closeHighlandGroundReady(){return !!closeGround.highland},
  makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};
 })();
