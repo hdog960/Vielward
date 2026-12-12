@@ -226,6 +226,8 @@ try {
  await page.getByRole("heading", {name: "Joren the Blacksmith"}).waitFor();
  await page.getByRole("button", {name: "I'll investigate"}).tap();
  assert.equal((await readSave()).quest, 1, "Joren starts the supplies quest offline");
+ assert.equal(await page.locator("#questText").textContent(),"Cross the bridge south of the square to reach Greenwood.",
+  "The first objective directs the player to the original Greenwood exit");
  await page.keyboard.down("KeyD");
  await page.waitForTimeout(500);
  await page.keyboard.up("KeyD");

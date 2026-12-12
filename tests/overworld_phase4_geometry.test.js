@@ -63,6 +63,10 @@ ok(!g.blocked(...marketRoad)&&!g.blocked(...marketVerge),"The western market ver
 ok(g.step(...marketRoad,...marketVerge)&&g.step(...marketVerge,...marketRoad),
  "The existing market approach remains walkable in both directions across its road edge");
 eq(g.elevationAt(...coords("market")),2,"Heatherwood market keeps its original route elevation");
+const coldpineTrail=[16332.1843,14141.5083],coldpineVerge=[16331.0533,14141.9092];
+ok(!g.blocked(...coldpineTrail)&&!g.blocked(...coldpineVerge),"The lower Coldpine approach has a clear dry verge");
+ok(g.step(...coldpineTrail,...coldpineVerge)&&g.step(...coldpineVerge,...coldpineTrail),
+ "The Hollowreach-to-Coldpine ramp blends into its dry verge in both directions");
 ok(g.blocked(58080,22730),"The original Old Crown watchtower foundation remains solid");
 ok(!g.blocked(...coords("village")),"village square safely walkable");
 ok(g.blocked(-10,0)&&g.blocked(map.worldDesign.designWorldUnits[0]+10,1),"world boundaries always block feet");

@@ -628,7 +628,7 @@ $("hp").style.width=clamp(p.hp/p.hpMax*100,0,100)+"%";$("mp").style.width=clamp(
    button.classList.toggle("combat-unavailable",!!cost);
    button.classList.toggle("combat-cooling",!!cooling);
   });
-const q=[["A Cold Welcome","Speak with Joren the village blacksmith."],["The Missing Supplies","Follow the eastern trail into Greenwood."],["The Missing Supplies","Defeat the bandit raider and find Joren's stolen supplies."],["The Missing Supplies","Return the supplies to Joren in Hollowreach."],["A Whisper in the Stone","Investigate the glowing Worldscar in Greenwood."],["The Frontier Awaits","Explore Hollowreach, recover herbs, and uncover the cave's secret."]];
+const q=[["A Cold Welcome","Speak with Joren the village blacksmith."],["The Missing Supplies","Cross the bridge south of the square to reach Greenwood."],["The Missing Supplies","Defeat the bandit raider and find Joren's stolen supplies."],["The Missing Supplies","Return the supplies to Joren in Hollowreach."],["A Whisper in the Stone","Investigate the glowing Worldscar in Greenwood."],["The Frontier Awaits","Explore Hollowreach, recover herbs, and uncover the cave's secret."]];
 const qq=q[clamp(p.quest,0,q.length-1)];
  $("questTitle").textContent=qq[0];
  $("questText").textContent=p.quest===2&&p.caveBanditCleared?
@@ -746,7 +746,7 @@ if(target.interaction==="forge"){
   "By the Skybreak — you found my stolen caravan supplies! You have my thanks.":
   p.quest>=5?"The supplies are restored, and the strange light is quiet. Hollowreach owes you a debt.":
   p.quest===4?"You found the missing supplies. The violet light near Greenwood's old stones may reveal more.":
-  p.quest===1?"My stock was stolen east toward Greenwood. Follow the trail past the bridge.":
+  p.quest===1?"My stock was taken toward Greenwood. Cross the bridge south of the square and follow the trail.":
   p.quest===2?"Find the bandits' cave. Drive back at least one raider and recover my missing crate.":
   "Raiders took my tools and ore. Would you help an old smith?";
  const choices=ready?[
@@ -780,7 +780,7 @@ if(target.interaction==="inn"){
   {text:"Goodbye",action:closeAll}]);return
 }
 if(target.interaction==="hunter"){showDialog("Eldric the Hunter","I lost a friend near the old stones in Greenwood. If you find tracks or clues, bring back word.",[{text:"Tell me about the forest",action:()=>showDialog("Eldric the Hunter","Wolves haunt the eastern groves. There's a strange light near the ruined altar, and a cave the guards won't enter.",[{text:"Thank you",action:closeAll}])},{text:"Farewell",action:closeAll}]);return}
-if(target.interaction==="guard"){showDialog("Warden Hal","Hollowreach is peaceful enough — unless you travel beyond the eastern trail. Keep that blade ready.",[{text:"Where should I explore?",action:()=>showDialog("Warden Hal","The bridge leads east to Greenwood, and a broken tower guards the northern heights. Old stories speak of a fissure in the sky.",[{text:"Understood",action:closeAll}])},{text:"Take care",action:closeAll}]);return}
+if(target.interaction==="guard"){showDialog("Warden Hal","Hollowreach is peaceful enough — unless you travel beyond the eastern trail. Keep that blade ready.",[{text:"Where should I explore?",action:()=>showDialog("Warden Hal","Cross the bridge south of the square for Greenwood. A broken tower guards the northern heights. Old stories speak of a fissure in the sky.",[{text:"Understood",action:closeAll}])},{text:"Take care",action:closeAll}]);return}
 if(target.interaction==="hound"){showDialog("Ash the Village Hound","The gray hound wags his tail curiously.",[{text:"Pet Ash",action:()=>{closeAll();notify("Ash seems pleased.")}},{text:"Continue",action:closeAll}]);return}
 if(target.interaction==="hermit"){showDialog("The Green Hermit","The land remembers what the sky has forgotten. Seek the glowing stones at the old altar. They know your name.",[{text:"I will investigate",action:closeAll}]);return}
 }
@@ -819,7 +819,7 @@ if(invTab==="journal"){
   (progress.scarAttuned?"Attuned":"Not yet attuned")+'</span></div>';
  s+='<p>Enemies defeated: '+p.kills+' · Gold: '+p.gold+'</p>'
 }
-if(invTab==="map"){s='<p>Hollowreach Province — your explored locations</p><div style="width:100%;height:145px;position:relative;border:2px solid #79654b;background:radial-gradient(circle at 45% 45%,#869c8a 0,#425e57 65%,#213a42 100%);overflow:hidden"><div style="position:absolute;left:9%;top:24%;font-size:13px">🏠 Hollowreach</div><div style="position:absolute;left:47%;top:55%;font-size:13px">🌲 Greenwood</div><div style="position:absolute;left:75%;top:13%;font-size:13px">◈ Cave</div><div style="position:absolute;left:58%;top:77%;font-size:11px;color:#ecd7a4">✦ You are in '+p.zone+'</div></div><p style="font-size:11px">Travel east from the village to reach Greenwood. Find the cave in the northeast forest.</p>'}b.innerHTML=s}
+if(invTab==="map"){s='<p>Hollowreach Province — your explored locations</p><div style="width:100%;height:145px;position:relative;border:2px solid #79654b;background:radial-gradient(circle at 45% 45%,#869c8a 0,#425e57 65%,#213a42 100%);overflow:hidden"><div style="position:absolute;left:9%;top:24%;font-size:13px">🏠 Hollowreach</div><div style="position:absolute;left:47%;top:55%;font-size:13px">🌲 Greenwood</div><div style="position:absolute;left:75%;top:13%;font-size:13px">◈ Cave</div><div style="position:absolute;left:58%;top:77%;font-size:11px;color:#ecd7a4">✦ You are in '+p.zone+'</div></div><p style="font-size:11px">Cross the south bridge from the village to reach Greenwood. Find the cave in the northeast forest.</p>'}b.innerHTML=s}
 function bind(){
  const move=$("move"),knob=$("knob");
  const upd=e=>{
