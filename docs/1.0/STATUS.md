@@ -4,7 +4,7 @@ The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, st
 
 **Technical progress verified locally** · 5% of the weighted 1.0 roadmap. Phase 0 is qualified locally. Phase 1 has evidence and working art changes, with its exit still pending.
 
-**Awaiting creator overworld approval.** The private play link serves R224 at `e473162a12900e0ddbeb84d20244f26168f96100`. R224 repaired campaign save isolation and carries the R223 overworld artwork. The exact survey has 589 landscape views across the 12 original regions. The next roadmap phase requires the creator’s explicit appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Appearance review](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/)
+**Awaiting creator overworld approval.** The private play link serves R225 at `6521ed60b7313b8f28125453bb6d69659f8abf81`. R225 repaints the Worldscar cliff foot and its eastern drop on the original terrain. The exact survey has 590 landscape views across the 12 original regions. The next roadmap phase requires the creator’s explicit appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Appearance review](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/)
 
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
