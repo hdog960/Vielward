@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R201 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R202 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -255,6 +255,11 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_thawline_camp_court.webp` | 1672 × 941. Fine clay and compacted silt through the original wayside center. | `fcb2757cc9a6653dc3551de8ee6acb60778990b50be70ce0c7209bfbcfea3661` |
 | `assets/veilward_thawline_camp_snowmelt.webp` | 1672 × 941. Thawing soil and fine gravel on the first original lower track. | `cc72d8218e6d37aeb66b54c4d8d3eb68ac5358ee31ba1899e9e44110bbd90826` |
 | `assets/veilward_thawline_shelter_apron.webp` | 1672 × 941. Worn dry walking ground around the existing canvas shelter. | `0ecec8815ccd1da36ab05123f3244ee1407b551a4744737f3971be91cd16480a` |
+| `assets/veilward_heatherwood_commons_track.webp` | 1672 × 2823. Three original footsteps-scale meadow, turf and heather paintings on the old commons road. | `de9d004815809a9c734aee5c78acc92876b15521e4f6d32cd7fabc52d1f71e55` |
+| `assets/veilward_heatherwood_north_track_junction.webp` | 1672 × 941. Native walkable loam and shale at the original north-track junction. | `fe45fe4d40ad85c928dd69d63c1a2172f7263fcf0d09bd3fb930ae0ca1cd1ad1` |
+| `assets/veilward_heatherwood_ravine_track.webp` | 1672 × 2823. Three original dry trail paintings from upper Heatherwood to the ravine grade. | `8b4f3f386b7d5b3335c680ba9912fb9203922159c2c3dbd67490fe0e8e55787d` |
+| `assets/veilward_heatherwood_ravine_track_junction.webp` | 1672 × 941. Native flat ochre grit at the original west ravine junction. | `fcfcaa0a385ccc186e2e38f5392a101efb585c6860dfbdba54d872976183b94f` |
+| `assets/veilward_heatherwood_track_habitat.webp` | 1920 × 1312. Native hawthorn, rowan and three Calluna profiles at the existing roots and verges. | `b2c0807e27900f98d0b64d69a2451bdb3e86e28534b33b15a6912a9fb964bfcf` |
 | `assets/veilward_frostbridge_native_crossing.webp` | 1696 × 1664. Original native timber deck, rails, stone bridge feet and site-specific ice strips. | `101a09a125429ce1586f480d763ac6299ac3d42760978c999247a7c0428ed60b` |
 | `assets/veilward_frostbridge_bank_footing.webp` | 1672 × 3764. Four original dry walking surfaces on both sides of the original span. | `480f0c78ae899887b0d7b03bddd1eabe1e88238f9ffab5746b725d61807f3393` |
 | `assets/veilward_frostbridge_bridge_current.webp` | 1672 × 1882. Two naturally proportioned current studies clipped to the original wet shape. | `4e479b2e84c68c42c94ce6f7354d2b98cc197308afad4f0f3e6db21c3313e6d8` |
