@@ -80,7 +80,8 @@ function create(model,data){
  const roadShoulder=288;
  const taperedRoads=new Set(roads.filter(road=>
   road.id==="village--village_south"||road.id==="oldroad_w--oldroad_tower"||
-  road.id==="commons--market"||road.id==="village_north--colp_lodge"));
+  road.id==="commons--market"||road.id==="village_north--colp_lodge"||
+  road.id==="heather_path--greenwood_east"));
  const taperedRoadBounds=[...taperedRoads].map(road=>shapeBounds(road.path,road.halfWidth+roadShoulder));
  const hasTaperedShoulder=road=>taperedRoads.has(road);
  const basinOutline=model.regions.find(region=>region.id==="mossmere")?.influencePolygon.map(pt);
@@ -193,13 +194,13 @@ function create(model,data){
   const besideBasin=basinBounds&&overlapsPoint(basinBounds,x,y,0);
   const besideTaperedRoad=taperedRoadBounds.some(bounds=>overlapsPoint(bounds,x,y,0));
   if(!besideBasin&&!besideTaperedRoad)return ground;
-  const shoulder=nearRoad(x,y,besideBasin?isBasinRoad:hasTaperedShoulder,roadShoulder,roadShoulder);
+  const shoulder=nearRoad(x,y,road=>hasTaperedShoulder(road)||(besideBasin&&isBasinRoad(road)),roadShoulder,roadShoulder);
   if(!shoulder)return ground;
   // Continue the source grade across the dry verge. The original path,
   // explicit terraces and solid or water checks keep their existing priority.
   const {edge,distance,t}=shoulder;
   let along=1;
-  if(besideBasin){
+  if(besideBasin&&isBasinRoad(edge)){
    const fromBasin=nodes.get(edge.from).region==="mossmere",toBasin=nodes.get(edge.to).region==="mossmere";
    if(!fromBasin||!toBasin)along=clamp((fromBasin ? .34-t : t-.66)/.16,0,1);
   }
