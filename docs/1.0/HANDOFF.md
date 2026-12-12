@@ -113,7 +113,8 @@
 | Mossmere east causeway | [R205 34f8c32](https://github.com/hdog960/Vielward/commit/34f8c326a815b3418cdbd23bcbe138c14efd8bf8) |
 | Coldpine open snowfields | [R206 f08e643](https://github.com/hdog960/Vielward/commit/f08e643b356a0464a009983c5a2e4418d6485d9c) |
 | Old Crown’s level approach to the ravine | [R207 35ee984](https://github.com/hdog960/Vielward/commit/35ee984e95f3bb8fab50b6922545e388d3fdf440) |
-| Current development runtime | [R208 25abfa0](https://github.com/hdog960/Vielward/commit/25abfa0a6c4960d31819aa2cb69ff4a179658906) |
+| Ground below the Coldpine escarpment | [R208 25abfa0](https://github.com/hdog960/Vielward/commit/25abfa0a6c4960d31819aa2cb69ff4a179658906) |
+| Current development runtime | [R209 61f7a12](https://github.com/hdog960/Vielward/commit/61f7a12edda82a3086a46170be446a3733c763ac) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -513,6 +514,14 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R209 Old Crown’s watchtower descent
+
+Five different limestone flights replace isolated pale strips on the original east descent. Three native paintings carry the walked line past scuffed footing, worn earthen landings and the existing junction with the level ravine road. The transition from the watchtower to the east fork retains its original grades 4 to 3. The lower route continues at grade 3.
+
+The 844 × 390 recording follows the original watchtower path through the east junction and into the ravine. The 10,870-world-unit walk takes 66.645 seconds with p95 19.1 ms, a maximum of 146.7 ms, six intervals over 100 ms and no missing terrain frames. The full 80.12-second video includes the normal launch and Atlas travel. The known pause around (58,921,30,858) appeared again. [Playable review and matched views](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#old-crown-native-east-descent) · [Route and frame data](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r209-old-crown-east-walk.json)
+
+The exact local Chromium survey covers 541 views, 357 regional paintings on 129 sheets, 48 anchors, all 65 routes in both directions and seven crossings. The local Node suite passed. The PWA update restored the R110 campaign offline and checked 209 art URLs. A 932 × 430 desktop WebKit run saw the same grade and all five flights. Both desktop engines sought the exact published clip. [Hosted Node run](https://github.com/hdog960/Vielward/actions/runs/48991033182) · [Successful hosted visual artifact](https://github.com/hdog960/Vielward/actions/runs/48991033224/artifacts/16624033740)
+
 ## R208 Ground below the Coldpine escarpment
 
 The original two illustrated limestone faces sit inside the source wall. The outer paint now fades within 108 world units of the actual edge, allowing the native gravel and snow to show underneath the boot point on the walkable foot. At the original solid center, the image remains fully opaque. At the passable point at (10,020,7,060), cliff opacity fell from 53 to 0 on an eight-bit alpha scale. Source collision and the original forest positions retain their existing coordinates.
@@ -819,4 +828,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R208 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R209 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.

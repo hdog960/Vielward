@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R208 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R209 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -72,6 +72,8 @@ The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the
 The [issue register](../overworld/ISSUE_REGISTER.md) retains the original IDs and counts. These observations track the current review revision. Creator art acceptance remains pending.
 
 ## Asset provenance
+
+The east descent uses independent native paintings `e3cee8d5-e9a6-4632-b997-87af7551a85c`, `1b2a3b61-f718-4d8a-9528-84dcfecaa4dc` and `2240a95a-0b44-49b8-86d0-486f562c7636` in a 1,672 × 2,823 WebP with SHA-256 `b1ae8218437f180045206f11590759f789c017d853dbcbbfdc2d799a85eda2ee`. The five limestone flights use original output `7b25e127-f75a-45db-b204-ed90c6faf613` in a 720 × 1,180 WebP with SHA-256 `c04990562ccc071dc6b229f36ff512b783eb5ab4f6b057a17922588371e98fa3`.
 
 R208 reuses R186’s two original limestone faces. Its 2,440 × 1,956 Coldpine escarpment WebP uses the exact wall polygon to feather the outer apron and has SHA-256 `7bcd7014631a86690b7fcae84918762d0f850e2f5dc726f95a1cd33949c1e97e`.
 
