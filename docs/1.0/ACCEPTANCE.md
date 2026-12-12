@@ -95,6 +95,8 @@ R217 uses `78fa18ec-e7bc-4611-8915-6391a8095988` and `896b16c6-f2b7-4213-83d6-e7
 
 R218 uses `90a4e779-4c31-4957-8531-54e3ba2f5f87` and `81dcfac5-6da0-4573-9856-2e39d87892ba` for the native Ravine loam and shale. The four low masonry fragments use `7421578b-140c-4ebb-8aaf-7e8ed09e14ed` with measured ground pivots on existing ruin contacts.
 
+R219 uses `9d00434c-b760-49cd-9137-787b12d6ec2f` and `85ffb4db-6c30-4228-84d4-256a46b0e113` for the native limestone soil and deeper loam around Old Crown. Their original 1024-pixel crops share a 2048 × 1024 atlas. The foothill and western stair paintings reuse their existing originals with shorter feathered shoulders along the same source paths.
+
 The new sprites were generated specifically for Veilward in this session with OpenAI ImageGen from original text descriptions. No reference image, game screenshot, third-party pack or downloaded asset was used as input. The delivery files are WebP sprites and edge-blended surface or scene paintings at the documented native resolutions. They are project artwork, with no separate third-party asset licensor or stock license. Existing asset provenance stays in the protected manifest and source art records.
 
 | Asset | Native layout and source anchors | SHA-256 |
@@ -173,10 +175,10 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_ravine_east_grade_ground.webp` | 1672 × 2823. Three native paintings rising from red clay into slate and the eastern rim. | `89292ed29fee3682e4e79ae7dfe18392f58b625f5b3331146301c29151667c47` |
 | `assets/veilward_ravine_scrub.webp` | 1920 × 480. Three arid scrub shapes measured at the original ground contact. | `a95b440f10c464acb10004cd36a6340526b28ae54ae7b2c163188cf934d446a2` |
 | `assets/veilward_ravine_junipers.webp` | 1920 × 480. Three weathered junipers, each with its opaque trunk at the existing planting anchor. | `92bfc68e2a1e8714627a98571a77272dd36851c398a1edfc9bd3ba5ab3fb1620` |
-| `assets/veilward_crown_foothill_ground.webp` | 1672 × 2823. Three close paintings carry the watchtower trail from pale limestone into Worldscar slate. | `7c08ca83dbfc1c7c55ee7d754da72215e2fd3cd0e7b37519864d87d94c4ef7ac` |
+| `assets/veilward_crown_foothill_ground.webp` | 1672 × 2823. Three original foothill paintings with feathered dry shoulders. | `28b87675aecee8f3c6979c5100688c2e966d4f497f4f0db82a026c0e81e3b716` |
 | `assets/veilward_crown_ravine_crossroad_ground.webp` | 1672 × 3764. Four close paintings from the east Old Crown junction through clay and weathered shale to the Ravine. | `f897c4aa645c1dd30e3b645cebdd1bbae20a798e9d5c215813f500e4d9a7a01a` |
 | `assets/veilward_crown_woodland_exit_ground.webp` | 1672 × 2823. Three close paintings follow the eastern Greenwood lane through fir duff and worn loam to the west fork. | `7b6087d76102ac34af3e1367a6f00720dbbfefbd4bee29a288696137f6b6d5e8` |
-| `assets/veilward_crown_watch_stairs_ground.webp` | 1672 × 2823. Three close paintings bed the six original stair flights into ochre and weathered limestone between the west fork and watchtower. | `989a40e12688d19821e60ce8eb2b114e986d87c1415c7f110f88082c2abdb8f0` |
+| `assets/veilward_crown_watch_stairs_ground.webp` | 1672 × 2823. Three original western stair paintings with feathered dry shoulders. | `1a44e1c9664458a7e0de5f0d158d20a2744180b23c38a7c6437835b5d61706b0` |
 | `assets/veilward_crown_bypass_ground.webp` | 1672 × 4705. Five close paintings cover the limestone, shallow grass and iron-stained slate on the original bypass. | `4c258065ca5a6d91ac3a8a01acf4db2c17f73eb8749bed37ddff01a4837d08c3` |
 | `assets/veilward_crown_east_switchback_ground.webp` | 1672 × 2823. Three close paintings follow the switchback from the watchtower to the east junction. | `c75d72bd0aca5075a1b9d544d4c95974316ade3a34faa1de7a5a258952aa6a47` |
 | `assets/veilward_crown_east_steps.webp` | 896 × 288. Four weathered limestone step silhouettes positioned in five short flights on the source grade. | `a15d9f38b7fefb602145b9532e5db95f85d5eaf2308f1528b53aacd73adf2a85` |
@@ -230,6 +232,7 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_worldscar_approach_foothill.webp` | 1672 × 2823. Three fine rock paintings below the existing monument climbs. | `fe8cd4903a540d6c1d32e9f5c9ee556b008806e916ac98f73df15ef3e2d54a6e` |
 | `assets/veilward_worldscar_approach_trees.webp` | 2304 × 832. Two pine silhouettes and a rowan rooted at original foothill tree contacts. | `4b2b00da0e1acad70f0b97504cd2ba41d7847ea6a88ffd1a77f75a166daa92ae` |
 | `assets/veilward_close_winter_floor.webp` | 2304 × 768. Separate native snow, exposed frost and thawed soil at twice the prior source density. | `3ea72ec57d1f2dc0d68b09bfa8953f146847f6cc1b1a30b6a445074cdf55ac0d` |
+| `assets/veilward_crown_native_open_ground.webp` | 2048 × 1024. Original weathered limestone soil and dry upland loam at native scale. | `447e14399405b4700f9e7d1216cf9ee1035a3a4f142989da83a255006a7a527d` |
 | `assets/veilward_thawline_open_ground.webp` | 2304 × 1152. Native fine frost and thawed clay on both dry Thawline banks. | `7f9bfe6c2d107317467f71b4b280080621d0a351d3f714d58a2fe4ade69426a8` |
 | `assets/veilward_thawline_field_trees.webp` | 960 × 1080. Four original bare tree profiles using existing field roots. | `48931f1b99b9cfe58459b40e2a23fc221fda21573d4e5ad7e901aae664b67963` |
 | `assets/veilward_northwatch_open_bench.webp` | 2304 × 1152. Native rime and exposed slate across the Northwatch bench. | `6adb8aef3c4819ed9d7ff348859ef253d321d2c789fd35c2cd9fcfd573f069fb` |

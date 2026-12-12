@@ -1191,6 +1191,16 @@ try {
   for(const url of view.sources)preparedSources.add(url);
   await capture(name,{...view,backingPixels,deviceScaleFactor:2});
  }
+ assert.ok(await page.evaluate(()=>window.VeilwardTerrainArt.crownOpenGroundReady),
+  "The native Old Crown open ground must load offline");
+ for(const [name,x,y] of [
+  ["old-crown-open-rear-east",58390,21970],["old-crown-open-rear-west",57375,21890],
+  ["old-crown-open-western-limestone",55020,23780],["old-crown-open-lower-loam",58000,26830]
+ ]){
+  const view=await visitOldCrown([x,y]);
+  assert.deepEqual([view.x,view.y,view.zoom],[x,y,.78],`Expected the original walkable phone-scale shoulder at ${name}`);
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
  const oldCrownNight=await visitOldCrown([58050,23372],true);
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("old-crown-native-night",{...oldCrownNight,backingPixels,deviceScaleFactor:2});
