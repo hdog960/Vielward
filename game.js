@@ -12,6 +12,7 @@ const C={village:{ground:"#8293a0",pale:"#c0ccdd",dark:"#4d6879",path:"#a4aab1",
 forge:{ground:"#493e3f",pale:"#ae9383",dark:"#292630",path:"#817078",label:"Hollowreach · Joren's Forge"}};
 const APP_VERSION="1.3.36";
 const SAVE="veilward-hollowreach-v01";
+let savedJourney=null;
 const Q=window.VeilwardQuest;
 const DEFAULT={zone:"village",x:925,y:620,artVersion:2,navVersion:4,sceneVersion:6,hp:100,mp:70,st:100,hpMax:100,mpMax:70,lv:1,xp:0,gold:26,quest:0,kills:0,herbs:0,supplies:false,loot:false,weapon:"Worn Steel Sword",armor:"Traveler's Mantle",potions:3,herbHarvested:[],defeatedEnemies:[],suppliesRecovered:false,suppliesDelivered:false,caveBanditCleared:false,scarAttuned:false,questVersion:1,skills:{blade:1,sorcery:1,survival:1},lastSave:0};
 let pendingTravel=null,travelCooldown=0,arrivalPulse=0,lastCombatNotice=-100;
@@ -147,9 +148,14 @@ function showWorldPreviewStatus(show){
  }
  const option=$("worldPreviewBtn");
  if(option)option.textContent=show?"Return to Hollowreach Adventure":"Explore the Overworld Preview";
+ $("saveBtn").style.display=show?"none":"";
+ $("resetBtn").style.display=show?"none":"";
 }
 async function toggleWorldPreview(){
  if(worldPreview.enabled){
+  try{
+   if(localStorage.getItem(SAVE)!==savedJourney){location.reload();return}
+  }catch(error){}
   worldPreview.enabled=false;worldPreview.stream=null;worldPreview.review=null;
   clearJoystick();closeAll();showWorldPreviewStatus(false);
   $("location").textContent=C[p.zone].label;
@@ -208,7 +214,8 @@ async function toggleWorldPreview(){
     .flatMap(o=>stream.raster.hollowreachCottageLights?.(o)??
       [{x:o.x,y:o.y-(o.kind==="snow_cottage"?112:72),radius:170}])
   ];
-   worldPreview.enabled=true;worldPreview.lastDt=.016;worldPreview.showcaseIndex=-1;worldPreview.crossingIndex=-1;
+  save(true);
+  worldPreview.enabled=true;worldPreview.lastDt=.016;worldPreview.showcaseIndex=-1;worldPreview.crossingIndex=-1;
   clearJoystick();closeAll();showWorldPreviewStatus(true);
   $("location").textContent="STREAMING PREVIEW · "+stream.regionName();
   notify("Opened the overworld review");
@@ -302,11 +309,34 @@ function resize(){vw=innerWidth;vh=innerHeight;sizeGameCanvas()}
 addEventListener("resize",resize);resize();
 function notify(s){$("toast").textContent=s;$("toast").style.display="block";toastTime=2.7}
 function setHint(s){hint=s;$("hint").textContent=s;$("hint").style.display=s?"block":"none"}
-function save(silent=false){try{p.lastSave=Date.now();localStorage.setItem(SAVE,JSON.stringify(p));if(!silent)notify("Journey saved at Hollowreach")}catch(e){if(!silent)notify("Saving is unavailable in this browser")}}
-function load(){try{let v=JSON.parse(localStorage.getItem(SAVE));if(v&&v.zone&&C[v.zone])p={...JSON.parse(JSON.stringify(DEFAULT)),...v,skills:{...DEFAULT.skills,...(v.skills||{})}}}catch(e){}}
+function save(silent=false){
+ if(worldPreview.enabled)return;
+ try{
+  const stored=localStorage.getItem(SAVE);
+  if(stored!==savedJourney){
+   if(!silent)notify("Journey saved in another tab. Reload to continue from that save.");
+   return
+  }
+  if(JSON.stringify(p)!==stored){
+   const lastSave=Date.now();
+   const updated=JSON.stringify({...p,lastSave});
+   localStorage.setItem(SAVE,updated);
+   p.lastSave=lastSave;
+   savedJourney=updated;
+  }
+  if(!silent)notify("Journey saved at Hollowreach")
+ }catch(error){if(!silent)notify("Saving is unavailable in this browser")}
+}
+function load(){
+ try{
+  savedJourney=localStorage.getItem(SAVE);
+  const v=JSON.parse(savedJourney);
+  if(v&&v.zone&&C[v.zone])p={...JSON.parse(JSON.stringify(DEFAULT)),...v,skills:{...DEFAULT.skills,...(v.skills||{})}}
+ }catch(error){}
+}
 function reset(){
- if(worldPreview.enabled){worldPreview.enabled=false;worldPreview.stream=null;worldPreview.review=null;showWorldPreviewStatus(false)}
- localStorage.removeItem(SAVE);p=Q.migrate(JSON.parse(JSON.stringify(DEFAULT)));
+ if(worldPreview.enabled)return;
+ localStorage.removeItem(SAVE);savedJourney=null;p=Q.migrate(JSON.parse(JSON.stringify(DEFAULT)));
  pendingTravel=null;travelCooldown=0;arrivalPulse=0;clearJoystick();
  projectiles=[];particles=[];effects=[];enemies={village:[],wilds:[],cave:[],forge:[]};
  setup();closeAll();

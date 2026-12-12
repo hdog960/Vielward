@@ -50,7 +50,8 @@ async function waitForServer() {
 
 const begin = () => page.getByRole("button", {name: "ENTER HOLLOWREACH"}).tap({timeout: 60000});
 const tap = selector => page.locator(selector).tap();
-const readSave = () => page.evaluate(() => JSON.parse(localStorage.getItem("veilward-hollowreach-v01")));
+const readSaveText = tab => tab.evaluate(() => localStorage.getItem("veilward-hollowreach-v01"));
+const readSave = async () => JSON.parse(await readSaveText(page));
 const compareSave = ({lastSave, ...save}) => save;
 const jump = id => page.evaluate(async node => {
  await window.surveyStream.prepareNodeGround(node);
@@ -246,6 +247,7 @@ try {
  await tap("#pauseBtn");
  await tap("#worldPreviewBtn");
  await page.locator("#pause").waitFor({state: "hidden"});
+ const previewEntrySave = await readSaveText(page);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.winterSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.landmarkSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.watchtowerNativeReady), true, "Both native Old Crown masonry paintings must decode offline");
@@ -499,7 +501,24 @@ try {
  await page.setViewportSize({width: 844, height: 390});
  await capture("phone-greenwood-falls", await jump("falls_overlook"));
  await capture("phone-hollowreach", await jump("joren"));
- assert.deepEqual(compareSave(await readSave()), compareSave(save), "The survey must leave the adventure save intact");
+ assert.equal(await readSaveText(page), previewEntrySave, "The survey must leave the adventure save byte-identical");
+
+ const adventure = await context.newPage();
+ adventure.on("pageerror", error => pageErrors.push(error.message));
+ await adventure.goto(candidate, {waitUntil: "load"});
+ await adventure.getByRole("button", {name: "ENTER HOLLOWREACH"}).tap();
+ await adventure.keyboard.down("KeyS");
+ await adventure.waitForTimeout(450);
+ await adventure.keyboard.up("KeyS");
+ await adventure.locator("#pauseBtn").tap();
+ await adventure.locator("#saveBtn").tap();
+ const advancedSave = await readSaveText(adventure);
+ assert.ok(JSON.parse(advancedSave).y > JSON.parse(previewEntrySave).y,
+  "The second tab must save a new position offline");
+ await page.goto("about:blank", {waitUntil: "load"});
+ assert.equal(await readSaveText(adventure), advancedSave,
+  "Leaving an older preview tab must preserve the second tab's newer campaign bytes");
+ await context.close();
 
  // The same CSS-sized camera must stay crisp on a higher-density screen.
  const highDensity = await browser.newContext({viewport:{width:844,height:390},deviceScaleFactor:2,hasTouch:true});
@@ -1736,7 +1755,7 @@ try {
  assert.deepEqual(pageErrors, []);
  assert.deepEqual(failedRequests, []);
  await writeFile(join(output, "survey.json"), JSON.stringify({candidate, chromium: browser.version(), counts, routeReplays, screenshots}, null, 2));
- console.log("Overworld survey PASS: offline adventure, movement, save/reload, in-game atlas, 65 bidirectional routes, and all 48 passable camera anchors");
+ console.log("Overworld survey PASS: offline adventure, movement, save/reload, two-tab save isolation, in-game atlas, 65 bidirectional routes, and all 48 passable camera anchors");
 } finally {
  await browser?.close();
  server?.kill();
