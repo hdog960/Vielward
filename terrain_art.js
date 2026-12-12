@@ -101,6 +101,10 @@ const REGIONAL_TRAIL_GROUND=[
  ["ravine_bridge_e--ravine_high","./assets/veilward_ravine_east_grade_ground.webp?v=1",[.15,.49,.83],[1840,1040]],
  ["smugglers_chasm","./assets/veilward_ravine_chasm_floor.webp?v=1",[.36,.54],[1820,425],"chasm"],
  ["village--bridge_w","./assets/veilward_hollowreach_east_lane_ground.webp?v=1",[.16,.36,.545]],
+ ["village--village_south","./assets/veilward_hollowreach_south_snow.webp?v=1",[.072,.225,.379,.531],[2000,1190,0,0]],
+ ["village--village_south","./assets/veilward_hollowreach_south_frost.webp?v=1",[.687,.840,.955],[2000,1190,0,0]],
+ ["village_south--thaw_camp","./assets/veilward_hollowreach_south_thawline.webp?v=1",[.070,.210,.350,.490],[2010,1170]],
+ ["village_south--thaw_camp","./assets/veilward_thawline_camp_upper_ground.webp?v=1",[.630,.772,.911],[2020,1170]],
  ["north_bridge_w--north_bridge_e","./assets/veilward_northwatch_landings_ground.webp?v=1",[.17,.49,.81]],
  ["north_bridge_e--northwatch_stairs","./assets/veilward_northwatch_stair_approach_ground.webp?v=1",[.51]],
  ["northwatch_stairs--northwatch_plaza","./assets/veilward_northwatch_ascent_ground.webp?v=1",[.18,.49,.80],[1820,1030]],
@@ -322,7 +326,9 @@ const REGION_TILE=384, REGION_CELL=16, REGION_COLUMNS=4, REGION_PERIOD=REGION_TI
 const CLOSE_BASE_GROUND="./assets/veilward_close_base_floor.webp?v=1";
 const CLOSE_WETLAND_GROUND="./assets/veilward_close_wetland_floor.webp?v=1";
 const CLOSE_SCREE_GROUND="./assets/veilward_close_scree_floor.webp?v=1";
+const CLOSE_WINTER_GROUND="./assets/veilward_close_winter_floor.webp?v=1";
 const CLOSE_BASE_TILE=768,CLOSE_BASE_CELL=32;
+const closeMaterialColumns={meadow:1,snow:1,frost:2};
 const regionMaterials=["forest","meadow","wetland","scree","highland","thaw","snow","frost"];
 const surfaceMaterials={forest:"forest",moss:"forest",grass:"meadow",wetland:"wetland",cliff:"scree",
  arcane:"highland",ruin:"highland",frost:"frost",thaw:"thaw",snow:"snow",stone:"highland",road:"scree",dirt:"scree"};
@@ -350,8 +356,10 @@ function loadRegionalGround(){
  const close=loadShoreSheet(CLOSE_BASE_GROUND,CLOSE_BASE_TILE*2,CLOSE_BASE_TILE);
  const wetland=loadShoreSheet(CLOSE_WETLAND_GROUND,CLOSE_BASE_TILE,CLOSE_BASE_TILE);
  const scree=loadShoreSheet(CLOSE_SCREE_GROUND,CLOSE_BASE_TILE,CLOSE_BASE_TILE);
- regionAtlasLoad=Promise.all([regional,close,wetland,scree]).then(([ready,woodland,wetGround,stoneGround])=>{
-  closeGround={forest:woodland,meadow:woodland,wetland:wetGround,scree:stoneGround};return ready
+ const winter=loadShoreSheet(CLOSE_WINTER_GROUND,CLOSE_BASE_TILE*3,CLOSE_BASE_TILE);
+ regionAtlasLoad=Promise.all([regional,close,wetland,scree,winter]).then(([ready,woodland,wetGround,stoneGround,frozenGround])=>{
+  closeGround={forest:woodland,meadow:woodland,wetland:wetGround,scree:stoneGround,
+   thaw:frozenGround,snow:frozenGround,frost:frozenGround};return ready
  });
  return regionAtlasLoad
 }
@@ -360,7 +368,7 @@ function drawRegionalCell(ctx,kind,gx,gy,x,y,size){
  const row=(gy%REGION_PERIOD+REGION_PERIOD)%REGION_PERIOD;
  const close=closeGround[kind];
  if(close){
-  const offset=kind==="meadow"?CLOSE_BASE_TILE:0;
+  const offset=(closeMaterialColumns[kind]??0)*CLOSE_BASE_TILE;
   ctx.drawImage(close,offset+column*CLOSE_BASE_CELL,row*CLOSE_BASE_CELL,
    CLOSE_BASE_CELL,CLOSE_BASE_CELL,x,y,size,size);
   return
@@ -1816,6 +1824,7 @@ window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGr
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
  get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeGround.forest},
  get closeWetlandGroundReady(){return !!closeGround.wetland},get closeScreeGroundReady(){return !!closeGround.scree},
+ get closeWinterGroundReady(){return !!closeGround.snow},
  makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};
 })();

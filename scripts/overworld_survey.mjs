@@ -231,12 +231,13 @@ try {
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeBaseGroundReady),true,"Native woodland and meadow base terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWetlandGroundReady),true,"Native wetland soil must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeScreeGroundReady),true,"Native shale and scree base terrain must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWinterGroundReady),true,"Native snow, frost and thaw soil must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 247, "Native terrain follows the southern Mossmere loop and approach to Worldscar");
+ assert.equal(winter.regionalGround.length, 261, "Native terrain follows the southern winter road from Hollowreach to the Thawline camp");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -690,6 +691,20 @@ try {
   ["worldscar-approach-lower-skarn","north_woods--worldscar_foothill",.808],
   ["worldscar-approach-cool-bench","north_woods--worldscar_foothill",.885],
   ["worldscar-approach-foothill","north_woods--worldscar_foothill",.962],
+  ["hollowreach-south-village-outlet","village--village_south",.072],
+  ["hollowreach-south-fir-glade","village--village_south",.225],
+  ["hollowreach-south-windswept-snow","village--village_south",.379],
+  ["hollowreach-south-drift-bench","village--village_south",.531],
+  ["hollowreach-south-frost-shelf","village--village_south",.687],
+  ["hollowreach-south-winter-stubble","village--village_south",.840],
+  ["hollowreach-south-thaw-fork","village--village_south",.955],
+  ["upper-thaw-drift-bend","village_south--thaw_camp",.070],
+  ["upper-thaw-frostbridge-shade","village_south--thaw_camp",.210],
+  ["upper-thaw-larch-frost","village_south--thaw_camp",.350],
+  ["upper-thaw-iron-silt","village_south--thaw_camp",.490],
+  ["upper-thaw-wet-shale","village_south--thaw_camp",.630],
+  ["upper-thaw-camp-clay","village_south--thaw_camp",.772],
+  ["upper-thaw-camp-outskirts","village_south--thaw_camp",.911],
   ["falls-mossmere-deep-loam","falls_w--mossmere_w",.36],
   ["falls-mossmere-slate-bend","falls_w--mossmere_w",.50],
   ["falls-mossmere-fern-glade","falls_w--mossmere_w",.64],
@@ -758,7 +773,9 @@ try {
 
  for(const [name,x,y] of [
   ["phone-off-trail-greenwood",42180,31120],["phone-off-trail-falls",43100,36260],
-  ["phone-off-trail-mossmere",50500,38600],["phone-off-trail-heatherwood",57420,45950]
+  ["phone-off-trail-mossmere",50500,38600],["phone-off-trail-heatherwood",57420,45950],
+  ["phone-off-trail-hollowreach-snow",15170,20940],["phone-off-trail-northwatch-frost",32521,11031],
+  ["phone-off-trail-thaw-soil",23700,28040]
  ]){
   const point=await page.evaluate(async ([x,y])=>{
    const world=window.surveyStream,point=world.footprint.safePoint(x,y);
@@ -799,7 +816,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,77,"All seventy-seven regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,81,"All eighty-one regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

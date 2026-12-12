@@ -222,12 +222,23 @@ function create(model,geometry,options={}){
  const mossmereWetWear={material:"earth",shade:"54,51,38",dust:"139,117,83",contrast:.27};
  const mossmereEastWear={material:"earth",shade:"51,48,37",dust:"153,128,93",contrast:.31};
  const worldscarApproachWear={material:"slate",shade:"52,48,46",dust:"157,139,114",contrast:.29};
+ const southHollowreachWear={material:"slate",shade:"83,100,116",dust:"176,179,176",contrast:.22};
+ const upperThawWear={material:"earth",shade:"69,72,73",dust:"152,146,127",contrast:.25};
  const lowerThawWear={material:"earth",shade:"71,60,53",dust:"168,147,123",contrast:.28};
  const thawFordWear={material:"slate",shade:"65,56,52",dust:"161,142,112",contrast:.32};
  const fordWear={material:"slate",shade:"61,57,52",dust:"162,143,115",contrast:.31};
  const southGreenwoodWear={material:"earth",shade:"57,52,43",dust:"153,129,91",contrast:.29};
  const hearthWoodlandWear={material:"earth",shade:"54,56,43",dust:"169,137,99",contrast:.30};
  const weatheredTrails=new Map([
+  ["village--village_south",[southHollowreachWear,[[0,0,.62],[.050,.61,.66],[.109,-.68,.62],
+   [.166,-.28,.22],[.229,.76,.65],[.290,-.69,.61],[.349,-.18,.17],[.410,.74,.62],
+   [.465,-.71,.61],[.525,.27,.25],[.585,.72,.67],[.643,-.68,.56],[.699,-.20,.16],
+   [.753,.72,.65],[.815,-.73,.55],[.871,.68,.66],[.936,.20,.32],[1,0,.64]]]],
+  ["village_south--thaw_camp",[upperThawWear,[[0,0,.67],[.034,-.69,.61],[.078,.62,.65],
+   [.116,.19,.20],[.155,-.72,.64],[.201,.72,.62],[.239,.27,.23],[.284,-.70,.70],
+   [.328,.64,.68],[.372,-.69,.56],[.417,-.22,.23],[.461,.74,.64],[.502,.69,.71],
+   [.546,-.66,.55],[.589,.17,.19],[.636,.65,.71],[.678,-.70,.64],[.719,-.24,.30],
+   [.763,.70,.63],[.806,-.70,.61],[.849,-.13,.25],[.890,.74,.69],[.938,-.65,.68],[1,0,.69]]]],
   ["thaw_camp--thaw_lower",[lowerThawWear,[[0,0,.70],[.092,-.70,.76],[.17,.62,.57],
    [.239,.16,.27],[.30,-.78,.72],[.391,.75,.65],[.46,.18,.19],[.547,-.67,.81],
    [.631,.77,.66],[.705,.35,.25],[.792,-.74,.66],[.87,-.30,.52],[.938,.64,.79],[1,0,.76]]]],
