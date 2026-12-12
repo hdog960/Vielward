@@ -33,6 +33,7 @@ const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=6;
 const DETAIL_GROUND="./assets/veilward_gameplay_ground.webp?v=1";
 const DETAIL_MIDLAND="./assets/veilward_mossmere_heatherwood_ground.webp?v=1";
 const DETAIL_SETTLEMENT="./assets/veilward_hollowreach_greenwood_ground.webp?v=1";
+const DETAIL_LANDMARK="./assets/veilward_ravine_worldscar_ground.webp?v=1";
 const DETAIL_WIDTH=1672,DETAIL_HEIGHT=941;
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -50,7 +51,7 @@ function loadSceneGround(){
 }
 let detailGround=[],detailGroundLoad=null;
 function loadDetailGround(){
- if(!detailGroundLoad)detailGroundLoad=Promise.all([DETAIL_GROUND,DETAIL_MIDLAND,DETAIL_SETTLEMENT].map(url=>new Promise(resolve=>{
+ if(!detailGroundLoad)detailGroundLoad=Promise.all([DETAIL_GROUND,DETAIL_MIDLAND,DETAIL_SETTLEMENT,DETAIL_LANDMARK].map(url=>new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>resolve(image.naturalWidth===2*DETAIL_WIDTH&&image.naturalHeight===DETAIL_HEIGHT?image:null);
   image.onerror=()=>resolve(null);
@@ -313,7 +314,8 @@ function create(model,geometry,options={}){
   detailAreas.push({cell:1,x:x*unit-116,y:y*unit+72,width:1710,height:1100})
  }
  for(const [id,cell,dx,dy,width,height,opacity] of [["island",2,311,230,1680,1040,1],["market",3,16,60,1720,1070,1],
-  ["village",4,0,62,1720,1070,.73],["greenwood_hearth",5,56,-11,1730,1070,.90]]){
+  ["village",4,0,62,1720,1070,.73],["greenwood_hearth",5,56,-11,1730,1070,.90],
+  ["cave_mouth",6,100,77,1700,1070,.89],["worldscar_ring",7,68,90,1710,1050,.85]]){
   const point=model.nodes.find(node=>node.id===id)?.point;
   if(point)detailAreas.push({cell,x:point[0]*unit+dx,y:point[1]*unit+dy,width,height,opacity})
  }
