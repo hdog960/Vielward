@@ -54,6 +54,11 @@ for(const [x,y] of [[17330,21900],[17195,22200],[17360,22200],[17415,22800],[174
  ok(g.step(x,y,x+5,y)&&g.step(x+5,y,x,y),"the Hollowreach south road verge is continuous in either direction");
 }
 eq(g.elevationAt(...coords("village_south")),4,"Hollowreach south road keeps its original grade");
+const crownStairToe=[53039.75,24568.25],crownStairVerge=[53038.25,24569.75];
+ok(!g.blocked(...crownStairToe)&&!g.blocked(...crownStairVerge),"Both original Old Crown footpoints are dry and clear");
+ok(g.step(...crownStairToe,...crownStairVerge)&&g.step(...crownStairVerge,...crownStairToe),
+ "The ordinary mover can step both ways between the Old Crown stairs and the dry shoulder");
+ok(g.blocked(58080,22730),"The original Old Crown watchtower foundation remains solid");
 ok(!g.blocked(...coords("village")),"village square safely walkable");
 ok(g.blocked(-10,0)&&g.blocked(map.worldDesign.designWorldUnits[0]+10,1),"world boundaries always block feet");
 const requiredMaterials=["bridge-timber","stone-stairs","fordstone","packed-snow"];
@@ -73,6 +78,10 @@ function atRoad(e,t){
  }
  return e.path[e.path.length-1]
 }
+const crownStairs=g.roads.find(road=>road.id==="oldroad_w--oldroad_tower");
+for(const fraction of [.1,.25,.5,.75,.9])
+ ok(Math.abs(g.elevationAt(...atRoad(crownStairs,fraction))-(3+fraction))<.001,
+  "Old Crown’s original stair centerline keeps its grade");
 let covered=0,stepCount=0;
 for(const e of g.roads){
  let previous=e.path[0];

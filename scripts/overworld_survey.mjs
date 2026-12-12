@@ -1201,6 +1201,16 @@ try {
   assert.deepEqual([view.x,view.y,view.zoom],[x,y,.78],`Expected the original walkable phone-scale shoulder at ${name}`);
   await capture(name,{...view,backingPixels,deviceScaleFactor:2});
  }
+ const toe=await page.evaluate(()=>{
+  const world=window.surveyStream;
+  const a=[53039.75,24568.25],b=[53038.25,24569.75];
+  if(world.blocked(...a)||world.blocked(...b)||!world.geometry.step(...a,...b)||!world.geometry.step(...b,...a))
+   throw Error("The dry Old Crown stair shoulder must permit the measured step in both directions");
+  return b;
+ });
+ await capture("old-crown-stair-shoulder-contact",{
+  ...await visitOldCrown(toe),backingPixels,deviceScaleFactor:2
+ });
  const oldCrownNight=await visitOldCrown([58050,23372],true);
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("old-crown-native-night",{...oldCrownNight,backingPixels,deviceScaleFactor:2});

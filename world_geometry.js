@@ -78,9 +78,10 @@ function create(model,data){
   nodes.get(road.from).region==="mossmere"||nodes.get(road.to).region==="mossmere"));
  const isBasinRoad=road=>basinRoads.has(road);
  const roadShoulder=288;
- const isHollowreachSouthRoad=edge=>edge.id==="village--village_south";
- const hollowreachSouthRoad=roads.find(isHollowreachSouthRoad);
- const hollowreachShoulderBounds=hollowreachSouthRoad&&shapeBounds(hollowreachSouthRoad.path,hollowreachSouthRoad.halfWidth+roadShoulder);
+ const taperedRoads=new Set(roads.filter(road=>
+  road.id==="village--village_south"||road.id==="oldroad_w--oldroad_tower"));
+ const taperedRoadBounds=[...taperedRoads].map(road=>shapeBounds(road.path,road.halfWidth+roadShoulder));
+ const hasTaperedShoulder=road=>taperedRoads.has(road);
  const basinOutline=model.regions.find(region=>region.id==="mossmere")?.influencePolygon.map(pt);
  const basinBounds=basinOutline?.length?shapeBounds(basinOutline,960):null;
  const solids=data.solids.map(s=>({...s,
@@ -189,9 +190,9 @@ function create(model,data){
   let a=0,b=0;for(const q of close){const weight=1/(18+q.d)**2;a+=weight*q.r.elevationBand;b+=weight}
   const ground=b?a/b:3;
   const besideBasin=basinBounds&&overlapsPoint(basinBounds,x,y,0);
-  const besideHollowreach=hollowreachShoulderBounds&&overlapsPoint(hollowreachShoulderBounds,x,y,0);
-  if(!besideBasin&&!besideHollowreach)return ground;
-  const shoulder=nearRoad(x,y,besideBasin?isBasinRoad:isHollowreachSouthRoad,roadShoulder,roadShoulder);
+  const besideTaperedRoad=taperedRoadBounds.some(bounds=>overlapsPoint(bounds,x,y,0));
+  if(!besideBasin&&!besideTaperedRoad)return ground;
+  const shoulder=nearRoad(x,y,besideBasin?isBasinRoad:hasTaperedShoulder,roadShoulder,roadShoulder);
   if(!shoulder)return ground;
   // Continue the source grade across the dry verge. The original path,
   // explicit terraces and solid or water checks keep their existing priority.
