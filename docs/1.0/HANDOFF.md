@@ -71,7 +71,8 @@
 | Old Crown foothill and Ravine links | [R157 6c743d1](https://github.com/hdog960/Vielward/commit/6c743d1e8644afa5139fa3d8c87379e51bfddb1f) |
 | Greenwood and western Old Crown stairs | [R158 37d9cac](https://github.com/hdog960/Vielward/commit/37d9cac5bba71607daf6ac58fee0421498d5dde1) |
 | Eastern Old Crown bypass and switchback | [R159 0072964](https://github.com/hdog960/Vielward/commit/0072964756a71b19641c0ab709d370898867a5f5) |
-| Current development runtime | [R160 69f0231](https://github.com/hdog960/Vielward/commit/69f0231fe0738f3215c2433735f506b8ebdaf0c5) |
+| Greenwood Falls currents and banks | [R160 69f0231](https://github.com/hdog960/Vielward/commit/69f0231fe0738f3215c2433735f506b8ebdaf0c5) |
+| Current development runtime | [R161 d3c09b6](https://github.com/hdog960/Vielward/commit/d3c09b6f9eb1dd3d951db7b9300e1dc1b8168948) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -358,6 +359,23 @@ The 244-view survey exercises 149 paintings in 51 sheets, 65 routes in both dire
 
 The instrumented Old Crown repeat attributed 144–297 ms to ground-paint draws in four of its longer pauses. Forcing image decode left five intervals above 100 ms, the same count as the instrumented baseline. Bulk cropped bitmaps shifted the pauses into preparation and increased the worst interval to 834 ms. Both experiments remain scratch builds. [Sequential terrain experiments](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r159-native-terrain-paint-trials.json)
 
+## R161 Mossmere west bridge and sanctuary approach
+
+The original west footbridge has two individually painted oak sections. Its 3,325-unit wet span still uses the original centerline and rail offsets. Moss and watermarks differ across the boards, and the original rope clearance is visible through the post and rope cutouts. Two separate water paintings stay inside the lake polygon. Three native terrain paintings cover the original west landing, island loam and sanctuary approach. Eleven dry and wet shoreline contacts use three new cutouts. [West bridge gameplay and comparisons](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#mossmere-west-span) · [West bridge at night](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r161-survey/night-mossmere-west-timber.jpg)
+
+The exact offline recording starts at the island atlas arrival, crosses the footbridge west, and returns to the same sanctuary point. The actual mover covered 10,451 world units in 65 seconds with no missing terrain. The recorded desktop Chromium run had a 22.2 ms 95th percentile and fifteen intervals over 100 ms during concurrent checks, with a maximum of 251 ms. [Journey timings](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r161-mossmere-west.json)
+
+The 251-view Chromium survey exercised 154 paintings in 53 sheets, all 65 roads in both directions, seven crossings and 48 anchors. Desktop WebKit rendered the bridge offline at 844 × 390 CSS pixels with a 1,688 × 780 backing canvas. Both desktop engines loaded and sought the published clip. The R110 worker update restored the existing campaign save and confirmed 85 offline art files. [Exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r161-survey/survey.json) · [Hosted regression](https://github.com/hdog960/Vielward/actions/runs/48943093925) · [Hosted visual job](https://github.com/hdog960/Vielward/actions/runs/48943093971)
+
+Reproduce the recorded route from this revision using Playwright and the regular Atlas entry.
+
+```sh
+node scripts/overworld_journey.mjs --atlas 'Mossmere Basin' \
+  --edge reverse:mossmere_w--island --edge mossmere_w--island --record
+```
+
+The journey tool uses the real runtime movement frames and writes the recording and frame measurements to `artifacts/journey/` by default. Omit `--record` to measure the same walk without video.
+
 ## Play the overworld review
 
 From the game, choose **Enter Hollowreach**, then choose **Explore the Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs, four painted cliff faces and landscape walks across Frostbridge and up the Falls stair.
@@ -366,4 +384,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R160 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R161 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
