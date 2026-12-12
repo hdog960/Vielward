@@ -104,7 +104,8 @@
 | Meltwater wayside camp | [R196 b55f214](https://github.com/hdog960/Vielward/commit/b55f2144ec300240bad7e57742354f60c63bcc3e) |
 | Smuggler’s Hollow exterior | [R197 771ebd5](https://github.com/hdog960/Vielward/commit/771ebd5da72a310d89ef1e35e85054819060a7eb) |
 | Coldpine trail lodge | [R198 93289da](https://github.com/hdog960/Vielward/commit/93289da6f1ad7c8d497ef6d5cfebf36d754b69ae) |
-| Current development runtime | [R199 7624da7](https://github.com/hdog960/Vielward/commit/7624da7dcfe26a7b405bfc1a5dc4d017a0f68b6b) |
+| Hollowreach winter square | [R199 7624da7](https://github.com/hdog960/Vielward/commit/7624da7dcfe26a7b405bfc1a5dc4d017a0f68b6b) |
+| Current development runtime | [R200 053e5c1](https://github.com/hdog960/Vielward/commit/053e5c13f75183f7111b1ff78826dfa7e9b6a958) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -504,6 +505,14 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R200 Coldpine ridge footing
+
+The long loop around Coldpine replaces a repeated blue drift with three original close paintings for windswept gravel, flat exposed granite and snow pockets that blend around the original turn. The native spruce art reaches the existing roots along the main rise. The lodge’s own snow and footings still blend into the lower ridge at the original anchors.
+
+Two isolated 844 × 390 walks repeated the same 6,564-world-unit route. The recorded 40.219-second walk had p95 18.1 ms and a maximum of 197 ms. The 40.314-second repeat had p95 18.4 ms and a maximum of 305.6 ms. Each had three frame intervals over 100 ms and zero missing terrain frames. The longest intervals occurred at different positions. The review keeps both timing logs. [Playable clip, matching phone views and both timing logs](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#coldpine-wind-shelves)
+
+The 490-view survey covers 344 regional paintings on 123 sheets, all 65 routes in both directions, 48 anchors and seven crossings. The older R110 installation updated and restored the campaign offline with 196 checked art URLs. The wider 932 × 430 WebKit view decoded five nearby sheets offline. Chromium and desktop WebKit played and sought the exact private 844 × 390 recording. [Hosted regression](https://github.com/hdog960/Vielward/actions/runs/48977955738) · [Hosted visual QA](https://github.com/hdog960/Vielward/actions/runs/48977955784) · [Capture artifact](https://github.com/hdog960/Vielward/actions/runs/48977955784/artifacts/16618582032)
+
 ## R199 Hollowreach winter square
 
 The overworld’s starting square has two independent snowy cottages and a distinct small annex at Joren’s lane. The native stone walls and rooted shelterbelt follow the two original wall segments and four physical tree bases. Two paintings supply the compacted yard and worn flagstones. The phone-scale framing fits the Wanderer below the HUD on arrival, then lets the player see the roof and the doorstep on approach. Painted window locations supply the nighttime light. The existing campaign scene, original geography, source paths, storefront interactions and save key remain protected.
@@ -738,4 +747,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R199 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R200 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
