@@ -288,7 +288,8 @@ function create(model,geometry,options={}){
  const winter=(x,y)=>footprint.regionAt(x,y)?.id===region;
  const nodes=new Map(model.nodes.map(n=>[n.id,n]));
  const frostbridgeWest=nodes.get("bridge_w")?.point.map(value=>value*model.worldDesign.worldUnitScale);
- const openFieldY=(nodes.get("village")?.point[1]??Infinity)*model.worldDesign.worldUnitScale+1440;
+ const villagePoint=nodes.get("village")?.point;
+ const openFieldY=villagePoint&&model.worldDesign?villagePoint[1]*model.worldDesign.worldUnitScale+1440:Infinity;
  function frostbridgeWestFir(o){
   if(o.kind!=="pine"||!frostbridgeWest||Math.hypot(o.x-frostbridgeWest[0],o.y-frostbridgeWest[1])>=900)return null;
   return window.VeilwardIllustration?.frostbridgeFirFrame?.(o)
