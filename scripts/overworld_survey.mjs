@@ -94,7 +94,7 @@ const visitCliff = id => page.evaluate(cliffId => {
  return {cliff: cliffId, ...point};
 }, id);
 
-const visitStoneFrontage = (id, node) => page.evaluate(({id, node}) => {
+const visitStoneFrontage = (id, node) => page.evaluate(async ({id, node}) => {
  const world = window.surveyStream;
  const plinth = world.geometry.solids.find(solid => solid.id === id);
  const xs = plinth.polygon?.map(point => point[0]), ys = plinth.polygon?.map(point => point[1]);
@@ -108,7 +108,12 @@ const visitStoneFrontage = (id, node) => page.evaluate(({id, node}) => {
  if (!world.blocked(centerX, centerY) || world.blocked(point.x, point.y))
   throw Error(`The ${id} frontage must preserve the original plinth and passable approach`);
  Object.assign(world.player, {...point, moving: false});
- world.warm(point.x, point.y, 2400, 1500);
+ const {zoom,anchorY,centerX:cameraCenterX=point.x}=world.framing(innerWidth,innerHeight);
+ const width=innerWidth/zoom,height=innerHeight/zoom;
+ const cameraCenterY=point.y+height*(.5-anchorY);
+ await world.prepareGround(cameraCenterX,cameraCenterY,width+400,height+400);
+ Object.assign(world.camera,{x:cameraCenterX-width*.5,y:cameraCenterY-height*.5});
+ world.warm(cameraCenterX,cameraCenterY,width+200,height+200);
  return {node, solid: id, ...point};
 }, {id, node});
 

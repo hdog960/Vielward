@@ -624,8 +624,13 @@ function create(model,geometry,options={}){
    },
    prepare(area){
     if(ready||!groundIntersects(area,bounds))return null;
-    source.loading??=loadShoreSheet(source.url,NATIVE_FLOOR_SIZE*2,NATIVE_FLOOR_SIZE)
-     .then(image=>source.image=image);
+    source.loading??=loadRegionalSheet(source.url,1,[0],NATIVE_FLOOR_SIZE*2,NATIVE_FLOOR_SIZE)
+     .then(async result=>{
+      const image=result?.panels[0]?.image;
+      // Older browsers load the whole sheet as an image. Decode it before the first terrain draw.
+      if(result?.whole&&typeof image?.decode==="function")await image.decode().catch(()=>{});
+      return source.image=image??null
+     });
     request??=source.loading.then(image=>{
      ready=true;
      if(image)options.onGroundReady?.(bounds)
@@ -637,7 +642,7 @@ function create(model,geometry,options={}){
  const heatherwoodFloor=createNativeFloor("heatherwood"),coldpineFloor=createNativeFloor("coldpine");
  const nativeFloors=[heatherwoodFloor,coldpineFloor];
  let coldpineComposer=null;
- function paintColdpineFloor(ctx,bounds,resolution){
+ function* paintColdpineFloor(ctx,bounds,resolution){
   const image=coldpineFloor.source.image;
   if(!image||!groundIntersects(bounds,coldpineFloor.bounds))return;
   const samples=18,side=bounds[2]-bounds[0],step=side/(samples-2);
@@ -645,11 +650,13 @@ function create(model,geometry,options={}){
    const surface=factory(),mask=factory();
    mask.width=mask.height=samples;
    const painter=mask.getContext("2d");
-   coldpineComposer={surface,mask,painter,fields:[painter.createImageData(samples,samples),painter.createImageData(samples,samples)]}
+   coldpineComposer={surface,mask,painter}
   }
-  const {surface,mask,painter,fields}=coldpineComposer;
+  const {surface,mask,painter}=coldpineComposer;
+  // A tile can be interrupted by a foreground rebuild for another tile.
+  const fields=[painter.createImageData(samples,samples),painter.createImageData(samples,samples)];
   const [left,top,right,bottom]=bounds;
-  let snowHere=false,gravelHere=false;
+  let snowHere=false,gravelHere=false,solidSnow=true;
   for(let row=0;row<samples;row++)for(let col=0;col<samples;col++){
    // Neighboring chunks share sample positions along their padded mask edges.
    const x=left+(col-.5)*step,y=top+(row-.5)*step;
@@ -662,27 +669,39 @@ function create(model,geometry,options={}){
    fields[0].data[pixel]=Math.round((amount-gravel)/(1-gravel)*255);
    fields[1].data[pixel]=Math.round(gravel*255);
    snowHere||=fields[0].data[pixel]>0;
+   solidSnow&&=fields[0].data[pixel]===255;
    gravelHere||=fields[1].data[pixel]>0
   }
   if(!snowHere&&!gravelHere)return;
-  if(surface.width!==resolution||surface.height!==resolution)surface.width=surface.height=resolution;
-  const layer=surface.getContext("2d");
   const scale=resolution/side,period=NATIVE_FLOOR_SIZE;
   const tileX=Math.floor(left/period)*period,tileY=Math.floor(top/period)*period;
+  function drawMaterial(layer,cell){
+   for(let y=tileY;y<bottom;y+=period)for(let x=tileX;x<right;x+=period)
+    layer.drawImage(image,cell*period,0,period,period,x,y,period,period)
+  }
   for(const [cell,field] of fields.entries()){
    if(cell===0&&!snowHere||cell===1&&!gravelHere)continue;
+   yield;
+   if(cell===0&&solidSnow){
+    ctx.save();ctx.imageSmoothingEnabled=true;
+    drawMaterial(ctx,0);
+    ctx.restore();
+    continue
+   }
+   if(surface.width!==resolution||surface.height!==resolution)surface.width=surface.height=resolution;
+   const layer=surface.getContext("2d");
    painter.putImageData(field,0,0);
    layer.setTransform(1,0,0,1,0,0);
    layer.globalCompositeOperation="source-over";
    layer.clearRect(0,0,resolution,resolution);
    layer.setTransform(scale,0,0,scale,-left*scale,-top*scale);
    layer.imageSmoothingEnabled=true;
-   for(let y=tileY;y<bottom;y+=period)for(let x=tileX;x<right;x+=period)
-    layer.drawImage(image,cell*period,0,period,period,x,y,period,period);
+   drawMaterial(layer,cell);
    layer.globalCompositeOperation="destination-in";
    layer.drawImage(mask,left-step,top-step,side+2*step,side+2*step);
    ctx.drawImage(surface,left,top,side,side)
   }
+  yield;
  }
  const nativeCliffs=new Map();
  for(const solid of solids){
@@ -1980,7 +1999,7 @@ function create(model,geometry,options={}){
    ctx.scale(resolution/worldSize,resolution/worldSize);
    ctx.translate(-bounds[0],-bounds[1]);
    drawBase(ctx,bounds);
-   paintColdpineFloor(ctx,bounds,resolution);
+   yield* paintColdpineFloor(ctx,bounds,resolution);
    if(footprint)footprint.draws(ctx,bounds);
    drawSurfaces(ctx,bounds);
    yield;
