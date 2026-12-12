@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R174 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R175 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 | Original issues | Evidence in this build | Still open |
 |---|---|---|
@@ -50,7 +50,7 @@ R118 gives the Worldscar stair foot and the ravine approach their own painted ro
 
 Review terrain paintings, paths and contact points in the running game at the closest supported camera zoom. Capture the equivalent source position in the baseline and the new build at the same viewport and zoom. Use wide ground paintings for substantial land features and tighter native artwork where small detail falls within the camera. The renderer survey checks both dimensions of new close artwork against the actual screen-space placement. It also captures actual gameplay in a high-density phone viewport.
 
-At the normal 0.78 zoom, a 1,500-world-unit chunk occupies 1,170 CSS pixels. R118 rendered the chunk at 375 × 375. R126 rendered it at 750 × 750 and R133 raised it to 1,125 × 1,125. The number of CSS pixels covered by a cached texel fell from 3.12 to 1.56 to 1.04. The twenty-seven eagerly decoded close ground paintings and two hundred and sixty-one regional paintings use 1,672 × 941 source pixels and stay within their source dimensions in CSS pixels at the normal camera. The six separate Greenwood and Falls route paintings also use 1,672 × 941 source pixels and remain within 1.07 CSS pixels per source texel in that view. At a device scale factor of 2, the 844 × 390 landscape view uses a 1,688 × 780 game canvas. Frostbridge’s 1,672 × 337 timber artwork covers about 1,092 × 220 pixels in that backing canvas. The ordinary adventure uses its existing canvas size.
+At the normal 0.78 zoom, a 1,500-world-unit chunk occupies 1,170 CSS pixels. R118 rendered the chunk at 375 × 375. R126 rendered it at 750 × 750 and R133 raised it to 1,125 × 1,125. The number of CSS pixels covered by a cached texel fell from 3.12 to 1.56 to 1.04. The twenty-seven eagerly decoded close ground paintings and two hundred and seventy-three regional paintings use 1,672 × 941 source pixels and stay within their source dimensions in CSS pixels at the normal camera. The six separate Greenwood and Falls route paintings also use 1,672 × 941 source pixels and remain within 1.07 CSS pixels per source texel in that view. At a device scale factor of 2, the 844 × 390 landscape view uses a 1,688 × 780 game canvas. Frostbridge’s 1,672 × 337 timber artwork covers about 1,092 × 220 pixels in that backing canvas. The ordinary adventure uses its existing canvas size.
 
 The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the same samples for water, route, solid and foliage clearance. Three matched 844 × 390 captures before and after the mask change were pixel-identical. Desktop profiling showed the Falls was recomputing the same clip across overlapping layers. The initial scene can still take time to warm, and device frame pacing remains unverified on a physical iPhone.
 
@@ -207,6 +207,10 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_hollowreach_south_frost.webp` | 1672 × 2823. Three original close panels from exposed frost to the southern fork. | `668cc270fac98e6001a7ed80ee0b1fce61c9db4796acc2c7ce005420a9f10311` |
 | `assets/veilward_hollowreach_south_thawline.webp` | 1672 × 3764. Four original shade and late frost panels along the upper Thawline. | `26b34d314cdf1e33828f3c550d7fa37d4c1769859a9d495cc21b3b012b957563` |
 | `assets/veilward_thawline_camp_upper_ground.webp` | 1672 × 2823. Three fine thawed shale and clay paintings leading into the original camp. | `6d25fd299bd502ec6402ac48c46736164b6ce55cffee0bf081cb84f00bebd796` |
+| `assets/veilward_greenwood_south_gate_loam.webp` | 1672 × 3764. Four Greenwood loam and gravel paintings below the gate. | `fa54f2e8ed4b026f8a0b382dd795ff53488530cb9e8c26ed6462193c1ea98a46` |
+| `assets/veilward_greenwood_south_gate_shelf.webp` | 1672 × 2823. Three fine forest-floor paintings approaching the gate’s upper shelf. | `03a30bc0b1360d80de83d0525ec919a92cfed5dae3f4edbee4d8617dd70ce98c` |
+| `assets/veilward_greenwood_gate_hearth_moss.webp` | 1672 × 2823. Three native woodland surfaces along the old road from the gate. | `57b5abe654ddf15256a1dbdac4e321c5350580a60165701c2c1675c4c57db9b6` |
+| `assets/veilward_greenwood_gate_hearth_landing.webp` | 1672 × 1882. Two native clay and lichen panels following the road into Greenwood Hearth. | `ff1091bad36860597fe803f86e43ff69379c3c633f41ffa582fb8de1398c4738` |
 | `assets/veilward_ascent_stones.webp` | 896 × 288. Four painted low-relief profiles for the Northwatch, Falls, Old Crown and Worldscar ascents. The lip of each stone faces downhill along the source stair. | `0fcbd1ea6d63713bc2c6e9031312170047645e5719775df894b51eed9cb9c496` |
 | `assets/veilward_shore_setpieces.webp` | 416 × 170. Four bank cutouts follow the river, lake and island edges. Crossings retain their existing clear approaches. | `c508e848bac4e544ebe637c885b977f153fdd9da5107ca24bc6493ee2edfdfcd` |
 | `assets/veilward_water_materials.webp` | 384 × 128. Flowing winter and woodland water and calm lake ripples follow the source river centerline and lake rings. | `0a7f5015d92a7bb1385cc4302087fa7b196396185f1d27c7be1f357467f08b97` |
