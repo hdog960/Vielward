@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R204 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R205 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -63,7 +63,7 @@ The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the
 | Severity | Reproduction and disposition |
 |---|---|
 | P2 appearance | The Coldpine lodge-to-span routes have native ground along the full walk. Some of the exposed terrain away from both routes still uses the shared winter materials. The Old Crown bypass and watchtower switchback have close ground. Some of the surrounding hillside and roads away from the main routes still use enlarged base textures. |
-| P2 appearance | The Falls span, both banks and nearby channel have close artwork. Some leaf shapes in the northeast painting still look large beside the Wanderer. Long outer sections of the river and portions of the trail to Mossmere still return to older terrain. The east Mossmere causeway still uses the older deck and enlarged shoreline material. Some of the outer shoreline still reads as a straight edge beside the new west bridge artwork. |
+| P2 appearance | The Falls span, both banks and nearby channel have close artwork. Some leaf shapes in the northeast painting still look large beside the Wanderer. Long outer sections of the river and portions of the trail to Mossmere still return to older terrain. The rebuilt east Mossmere causeway rests on two native landings with distinct shore contacts. Sections of the lake farther from the two crossings still have sharply defined shoreline edges. |
 | P2 appearance | Snow on the Hollowreach east lane interrupts the old continuous tread. Ground outside the painted corridors and on some secondary village roads still shows enlarged color and texture. |
 | P2 appearance | The original Northwatch to Worldscar connection has close paintings along its full length. Broad soft terrain still returns away from the painted routes. The Ravine loop now has close paintings along both rim trails and the bridge. Enlarged ground still returns along the exposed sides of the ravine and beyond the repainted corridors. |
 | P2 performance | The full ridge repeat without video on R152 still reported twenty-eight desktop Chromium intervals above 100 ms, with a maximum of 992 ms. Other local browser checks overlapped this run. The unrecorded Ravine crossing on R155 reported seventeen intervals above 100 ms, with a 1,345 ms maximum during concurrent desktop checks. Earlier Falls profiling found a median warm terrain chunk paint and readback of 55.5 ms. The unrecorded R160 Falls walk reported seven desktop intervals over 100 ms, with an 811 ms maximum. Six of those intervals coincided with a terrain tile build. Physical iPhone memory and frame pacing remain open. R162 reduced the longest matched desktop Falls interval to 197 ms and still has intermittent pauses. The independent desktop WebKit and Chromium checks exercised worker decoding, and Chromium covered the offline fallback. |
@@ -72,6 +72,8 @@ The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the
 The [issue register](../overworld/ISSUE_REGISTER.md) retains the original IDs and counts. These observations track the current review revision. Creator art acceptance remains pending.
 
 ## Asset provenance
+
+The Mossmere east deck uses source `a9692d12-bfac-4697-87ba-088b1d2c66d4` in a 1,480 × 900 WebP with SHA-256 `76c028633564dde80e3645d9bb5f4b0fa1b96832e8d2743645e9d17d4b99bd7c`. The five shore contacts from `d2175fe5-20b8-4e0e-ad86-09a9ebe87be6` use a 1,536 × 320 atlas with SHA-256 `34354dc9fe0e5fff094f84104481eed7cbaf1142859bb744249498aadf0808a9`. Two distinct bank paintings from `bb341eec-211e-433c-8f05-a54429aa949a` and `c430013b-dd4b-46d8-a970-151d864e26e5` pack into a 1,672 × 1,882 WebP with SHA-256 `eece50dc3ad1a84cf09131b516c0bbc13447c000db305af6ed464d545a3f9676`.
 
 The Falls climb packs three original 1,672 × 941 terrain paintings in a 1,672 × 2,823 WebP with SHA-256 `3c372d98954a6f22abc2a5b9f5619ff4fb7feaaf9a0f7eb14e9a0472e9a16ab0`. Their source IDs are `d079060c-8a09-4d87-9bf1-ac40cdafa8cb`, `8648e7da-b049-4a1d-af8c-c66778a00a63` and `e3d5077f-5c83-4160-9cee-8044a6fba666`. The five overhead slate flights came from original output `d4cd35ed-eceb-4703-993c-2f98343ca753` and pack into a 720 × 1,200 WebP with SHA-256 `f56198b3657f8053f968f155d70209b051e63e88188c4d22d5f4c34c5a50376c`.
 
