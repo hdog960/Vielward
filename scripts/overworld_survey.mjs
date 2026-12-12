@@ -939,6 +939,9 @@ try {
    return {point,residentGroundSources,paintedFallsBanks};
   },[x,y]);
   assert.ok(result.paintedFallsBanks>=4,"The native bank sprites must sit at source-cleared positions");
+  const side=name.includes("west")?"west":"east";
+  assert.ok(result.residentGroundSources.includes(`./assets/veilward_falls_${side}_grove_ground.webp?v=2`),
+   `The correctly scaled river shelf ground must decode offline at ${name}`);
   assert.ok(result.residentGroundSources.includes("./assets/veilward_falls_current.webp?v=1"),"The distinct stream paintings must decode offline");
   for(const url of result.residentGroundSources)preparedSources.add(url);
   await capture(name,{...result.point,backingPixels,deviceScaleFactor:2});
