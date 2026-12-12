@@ -42,7 +42,9 @@
 | Winter spruce contact | [R128 d1297f5](https://github.com/hdog960/Vielward/commit/d1297f57cd743cc8a7193f2b5b2c8d8897cba732) |
 | Original weathered stair art | [R129 0f18a7a](https://github.com/hdog960/Vielward/commit/0f18a7a9253c90d403d9ea1f2156e70aee5ffc57) |
 | Falls climb and lookout ground | [R130 f9c5280](https://github.com/hdog960/Vielward/commit/f9c5280141675700b5f7d6470cac872ec67614bb) |
-| Current development runtime | [R131 c3382ad](https://github.com/hdog960/Vielward/commit/c3382ad8df7ee9e18cb3d24e74590757225634d7) |
+| Greenwood transit ground | [R131 c3382ad](https://github.com/hdog960/Vielward/commit/c3382ad8df7ee9e18cb3d24e74590757225634d7) |
+| Terrain streaming and native detail | [R132 0257369](https://github.com/hdog960/Vielward/commit/0257369f9b9209d5495912d6484a33016984c83a) |
+| Current development runtime | [R133 546f5fc](https://github.com/hdog960/Vielward/commit/546f5fc2b476204fb714a769e259c00f312b73b5) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -129,6 +131,16 @@ On R128, the same ground cache and source geography completed a 21-minute offlin
 
 The exact R131 GitHub Actions jobs were queued at the review check. [Regression](https://github.com/hdog960/Vielward/actions/runs/48911455946) · [Browser visual QA](https://github.com/hdog960/Vielward/actions/runs/48911455908)
 
+## R133 terrain streaming and camera review
+
+R133 passed the complete Node.js 22.24.0 syntax and regression suite, the Chromium visual capture suite and the 81-view offline overworld survey. The survey checks the original 48 passable anchors, seven crossings and 65 bidirectional routes. The separate mobile gallery captures every region at 844 × 390 CSS pixels on a 1,688 × 780 canvas. Desktop WebKit 27.2 verified offline entry, the high-density cap and the return to the ordinary adventure. The browser joystick moved the Wanderer along the original east lane and stopped on release. The R110 offline upgrade kept the original save and decoded all thirteen updated artwork atlases.
+
+The same normal-speed Greenwood gate to Hearth route built 23 chunks on R131 and 16 chunks on R133. Intervals above 100 ms fell from 11 to 9 in that comparison. A one-session Chromium memory sample at the village measured roughly 724 MiB proportional browser memory for R132 and 573 MiB for R133. The time from menu selection to the playable view changed from 4.0 seconds to 1.45 seconds in that sample. The new preparation cache keeps at most five cropped paintings and retains the source for direct drawing. Chromium also exercised the direct-atlas drawing fallback with the bitmap API disabled. Physical iPhone performance remains pending.
+
+The exact R133 browser followed 37,774 world units from Greenwood through the Falls to Mossmere in 4.1 minutes without a movement stall or missing terrain frame. It built 70 terrain chunks and retained at most seven. The host recorded 87 frame intervals above 100 ms while the other browser checks were active. The previous 21-minute offline walk covered all twelve regions on R128. R133 also replays every road in both directions in the full survey.
+
+The R132 hosted regression and browser workflows both passed. Both hosted R133 workflows passed at the exact runtime revision. [Slice regression](https://github.com/hdog960/Vielward/actions/runs/48914048036) · [Browser visual QA](https://github.com/hdog960/Vielward/actions/runs/48914048050) · [Hosted review artifact](https://github.com/hdog960/Vielward/actions/runs/48914048050/artifacts/16590641142)
+
 ## Play the overworld review
 
 From the game, choose **Enter Hollowreach**, then choose **Explore the Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs, four painted cliff faces and landscape walks across Frostbridge and up the Falls stair.
@@ -137,4 +149,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R131 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R133 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
