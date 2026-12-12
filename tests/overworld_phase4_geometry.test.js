@@ -71,6 +71,11 @@ const heathRoad=[55127.1868,35127.0364],heathVerge=[55126.2616,35127.8006];
 ok(!g.blocked(...heathRoad)&&!g.blocked(...heathVerge),"The eastern Heatherwood ramp shares a dry verge");
 ok(g.step(...heathRoad,...heathVerge)&&g.step(...heathVerge,...heathRoad),
  "The east ramp keeps its shallow shoulder at the edge of the Mossmere influence");
+const fallsSouthRamp=[40044.6082,33410.5891],fallsSouthVerge=[40045.7113,33410.2638];
+ok(!g.blocked(...fallsSouthRamp)&&!g.blocked(...fallsSouthVerge),"The southern Falls shoulder has dry ground and no blockers");
+ok(g.step(...fallsSouthRamp,...fallsSouthVerge)&&g.step(...fallsSouthVerge,...fallsSouthRamp),
+ "The southern Falls ramp blends into its dry shoulder in both directions");
+ok(Math.abs(g.elevationAt(39972,33432)-2.4)<.000001,"The original southern Falls ramp grade remains 2.4 at mid approach");
 ok(g.blocked(58080,22730),"The original Old Crown watchtower foundation remains solid");
 ok(!g.blocked(...coords("village")),"village square safely walkable");
 ok(g.blocked(-10,0)&&g.blocked(map.worldDesign.designWorldUnits[0]+10,1),"world boundaries always block feet");

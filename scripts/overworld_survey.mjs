@@ -285,7 +285,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length,381,"Native ground covers the original shores, landings, and regional routes");
+ assert.equal(winter.regionalGround.length,385,"Native ground covers the original shores, landings, and regional routes");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1619,6 +1619,22 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("falls-native-climb-night",{...await routeVisit("falls_e--falls_overlook",2,false,.638),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ for(const [name,at,part] of [
+  ["litter-approach",.287,"litter"],["slate-footing",.448,"slate"],
+  ["loam-descent",.572,"loam"],["rooted-verge",.668,"loam"],
+  ["woodland-duff",.809,"duff"],["southern-release",.868,"duff"]
+ ]){
+  const view=await routeVisit("falls_overlook--greenwood_south",2,false,at);
+  const scene=await page.evaluate(()=>{
+   const world=window.surveyStream;
+   return {zoom:world.framing(innerWidth,innerHeight).zoom,sources:world.art.diagnostics().residentGroundSources};
+  });
+  const url=`./assets/veilward_falls_south_trail_${part}.webp?v=1`;
+  assert.ok(scene.sources.includes(url),`The southern Falls painting should be resident at ${name}`);
+  assert.equal(scene.zoom,.78,"The south trail must remain at the normal landscape zoom");
+  preparedSources.add(url);
+  await capture(`falls-south-trail-${name}`,{...view,...scene,backingPixels,deviceScaleFactor:2});
+ }
  const causewayEdge="island--mossmere_e";
  const causewayBankSource="./assets/veilward_mossmere_causeway_native_banks.webp?v=1";
  for(const [name,at,bank] of [
@@ -1838,7 +1854,7 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("mossmere-east-upland-junction-at-night",{...await routeVisit(mossmereEastRoad,2,false,.957),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,152,"All regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,156,"All regional ground sheets must decode at the gameplay camera");
  for(const [name,x,y] of [
   ["coldpine-open-western-snowfield",8980,7270],
   ["coldpine-open-upper-rim",10001,4886],

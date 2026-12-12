@@ -81,7 +81,8 @@ function create(model,data){
  const taperedRoads=new Set(roads.filter(road=>
   road.id==="village--village_south"||road.id==="oldroad_w--oldroad_tower"||
   road.id==="commons--market"||road.id==="village_north--colp_lodge"||
-  road.id==="heather_path--greenwood_east"));
+  road.id==="heather_path--greenwood_east"||
+  road.id==="falls_overlook--greenwood_south"));
  const taperedRoadBounds=[...taperedRoads].map(road=>shapeBounds(road.path,road.halfWidth+roadShoulder));
  const hasTaperedShoulder=road=>taperedRoads.has(road);
  const basinOutline=model.regions.find(region=>region.id==="mossmere")?.influencePolygon.map(pt);

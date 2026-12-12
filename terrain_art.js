@@ -203,6 +203,11 @@ const REGIONAL_TRAIL_GROUND=[
  ["northwatch_plaza","./assets/veilward_northwatch_native_court_frontage.webp?v=1",[0],[1672,941,-361,0,-750],"trail",[1672,941]],
  ["northwatch_plaza","./assets/veilward_northwatch_native_court_fork.webp?v=1",[0],[1672,941,-29,0,-41],"trail",[1672,941]],
  ["northwatch_plaza","./assets/veilward_northwatch_native_court_shoulder.webp?v=1",[0],[1672,941,-284,0,756],"trail",[1672,941]],
+ // Native woodland soil on the original lookout-to-Greenwood grade.
+ ["falls_overlook","./assets/veilward_falls_south_trail_duff.webp?v=1",[0],[1828,988,-3694,0,-997],"trail",[1828,988]],
+ ["falls_overlook","./assets/veilward_falls_south_trail_loam.webp?v=1",[0],[1968,746,-2827,0,-748],"trail",[1968,746]],
+ ["falls_overlook","./assets/veilward_falls_south_trail_slate.webp?v=1",[0],[2072,714,-2097,0,-629],"trail",[2072,714]],
+ ["falls_overlook","./assets/veilward_falls_south_trail_litter.webp?v=1",[0],[1696,913,-1283.5,0,-385],"trail",[1696,913]],
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
