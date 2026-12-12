@@ -37,7 +37,12 @@
 | Local source clearance filters | [R123 750f5f0](https://github.com/hdog960/Vielward/commit/750f5f00e9c6c7f32bc8b4c2603b13af35e64d70) |
 | Hollowreach and Greenwood Hearth close art | [R124 7289880](https://github.com/hdog960/Vielward/commit/728988041c6c89c249261052119019376953791d) |
 | Ravine and Worldscar close art | [R125 fd64783](https://github.com/hdog960/Vielward/commit/fd64783c49c1dcc28ef40027d90737c854f17866) |
-| Current development runtime | [R126 2b78526](https://github.com/hdog960/Vielward/commit/2b78526d0181ad287e89a6ae4085187bbe3db9ae) |
+| Twelve-region camera ground | [R126 2b78526](https://github.com/hdog960/Vielward/commit/2b78526d0181ad287e89a6ae4085187bbe3db9ae) |
+| Sharper streaming and woodland ground | [R127 9d23ae3](https://github.com/hdog960/Vielward/commit/9d23ae36dfdb0e27418fe51e644a28daae469dec) |
+| Winter spruce contact | [R128 d1297f5](https://github.com/hdog960/Vielward/commit/d1297f57cd743cc8a7193f2b5b2c8d8897cba732) |
+| Original weathered stair art | [R129 0f18a7a](https://github.com/hdog960/Vielward/commit/0f18a7a9253c90d403d9ea1f2156e70aee5ffc57) |
+| Falls climb and lookout ground | [R130 f9c5280](https://github.com/hdog960/Vielward/commit/f9c5280141675700b5f7d6470cac872ec67614bb) |
+| Current development runtime | [R131 c3382ad](https://github.com/hdog960/Vielward/commit/c3382ad8df7ee9e18cb3d24e74590757225634d7) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -110,7 +115,19 @@ The thirteen original 1,672 × 941 terrain paintings were checked at their proje
 
 A browser installed on R110 upgraded to the exact R126 service worker, kept its existing save, entered the overworld offline and decoded all eleven updated artwork atlases. Desktop WebKit 27.2 verified offline play, terrain detail and the ordinary adventure return at an emulated 3× density, with the landscape canvas capped at 1,688 × 780 pixels. Physical iPhone verification is pending.
 
-The exact R126 hosted jobs were queued at this check. [Regression](https://github.com/hdog960/Vielward/actions/runs/48907753953) · [Browser visual QA](https://github.com/hdog960/Vielward/actions/runs/48907754042)
+The R126 hosted jobs were superseded while still queued. [Regression](https://github.com/hdog960/Vielward/actions/runs/48907753953) · [Browser visual QA](https://github.com/hdog960/Vielward/actions/runs/48907754042)
+
+## R131 in-game terrain and traversal review
+
+R131 passed the full Node.js 22.24.0 syntax and regression suite, scene-specific Chromium visual QA and the offline overworld survey. The survey records 81 views and replays all 65 roads in both directions, including seven source crossings. A separate browser review captures all twelve regions at 844 × 390 CSS pixels and a 1,688 × 780 backing canvas. The matched photos use the same game positions at the same zoom. Regular gameplay still opens in the original Hollowreach adventure.
+
+The review measures 1.04 CSS pixels per cached texel at the default 0.78 zoom. It checks the thirteen close landmark paintings at or below their native source dimensions, plus the six Greenwood and Falls route paintings within 1.07 CSS pixels per source texel. The typical streamed cache holds seven 1,125 × 1,125 canvases. The survey confirms painted root contact for all five winter spruce variants in both orientations. The smaller scene review also places the Wanderer on both sides of the same existing Greenwood oak.
+
+The offline browser upgrade from R110 keeps the original save and decodes all thirteen versioned artwork atlases, including the new stair sheets. Desktop WebKit 27.2 exercises the same 844 × 390 landscape view at an emulated 3× density, with the backing canvas capped at 1,688 × 780 pixels, and returns to the ordinary adventure. The Chromium landscape joystick moved 185 world units along the east lane, stopped on release and kept the player on passable ground. Physical iPhone verification is pending.
+
+On R128, the same ground cache and source geography completed a 21-minute offline browser walk through all twelve regions, from Hollowreach to the Worldscar ring. The Wanderer covered 202,506 world units without a movement stall or a missing terrain frame. The cache peaked at seven tiles. The test host recorded 284 frame intervals above 100 ms while other verification was active. The per-leg 95th percentile ranged from 17.2 to 37.3 ms. R131 replays all source roads and includes three exact gameplay recordings. The published recordings load and seek in desktop Chromium and WebKit.
+
+The exact R131 GitHub Actions jobs were queued at the review check. [Regression](https://github.com/hdog960/Vielward/actions/runs/48911455946) · [Browser visual QA](https://github.com/hdog960/Vielward/actions/runs/48911455908)
 
 ## Play the overworld review
 
@@ -120,4 +137,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R126 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R131 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
