@@ -105,7 +105,8 @@
 | Smuggler’s Hollow exterior | [R197 771ebd5](https://github.com/hdog960/Vielward/commit/771ebd5da72a310d89ef1e35e85054819060a7eb) |
 | Coldpine trail lodge | [R198 93289da](https://github.com/hdog960/Vielward/commit/93289da6f1ad7c8d497ef6d5cfebf36d754b69ae) |
 | Hollowreach winter square | [R199 7624da7](https://github.com/hdog960/Vielward/commit/7624da7dcfe26a7b405bfc1a5dc4d017a0f68b6b) |
-| Current development runtime | [R200 053e5c1](https://github.com/hdog960/Vielward/commit/053e5c13f75183f7111b1ff78826dfa7e9b6a958) |
+| Coldpine ridge footing | [R200 053e5c1](https://github.com/hdog960/Vielward/commit/053e5c13f75183f7111b1ff78826dfa7e9b6a958) |
+| Current development runtime | [R201 20c2903](https://github.com/hdog960/Vielward/commit/20c2903deaaa5a319a7155dfdd0816c7ed025d63) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -505,6 +506,14 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R201 Frostbridge crossing
+
+Frostbridge now has individually painted timber, two weathered rails, different stone bridge feet, native frozen banks and a dark glacial current. Four ground paintings replace the water-like footing on the dry approaches. The ice contacts sit at the original wet edge, and the native firs are tied to existing root positions on the banks. The original deck and banks retain their source centerline, playable width and rail boundaries. The nearer rail covers the Wanderer’s boots where the player steps behind it.
+
+The original 844 × 390 route runs from the west Atlas arrival to the east bank, then crosses back via the nearest rail and reaches the original arrival. The 63.466-second walk covers 10,450 world units with p95 17.4 ms, a maximum of 117.6 ms, 2 intervals over 100 ms and no missing terrain. The full 78.12-second capture includes launch and Atlas navigation. [Playable crossing, matched game frames and timing](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#frostbridge-native-crossing)
+
+The exact 498-view survey covers 350 regional paintings on 125 sheets, 65 routes in both directions, 48 anchors and seven crossings. The local Node suite and historical visual capture passed. An older R110 installation recovered its existing save offline and fetched 200 checked art URLs. Wider 932 × 430 WebKit rendered the bridge offline. Browser media checks played and sought the exact published 844 × 390 recording in Chromium and desktop WebKit. [Hosted regression](https://github.com/hdog960/Vielward/actions/runs/48979582829) · [Hosted visual QA](https://github.com/hdog960/Vielward/actions/runs/48979582872) · [Capture artifact](https://github.com/hdog960/Vielward/actions/runs/48979582872/artifacts/16619258887)
+
 ## R200 Coldpine ridge footing
 
 The long loop around Coldpine replaces a repeated blue drift with three original close paintings for windswept gravel, flat exposed granite and snow pockets that blend around the original turn. The native spruce art reaches the existing roots along the main rise. The lodge’s own snow and footings still blend into the lower ridge at the original anchors.
@@ -747,4 +756,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R200 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R201 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.

@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R200 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R201 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -255,6 +255,10 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_thawline_camp_court.webp` | 1672 × 941. Fine clay and compacted silt through the original wayside center. | `fcb2757cc9a6653dc3551de8ee6acb60778990b50be70ce0c7209bfbcfea3661` |
 | `assets/veilward_thawline_camp_snowmelt.webp` | 1672 × 941. Thawing soil and fine gravel on the first original lower track. | `cc72d8218e6d37aeb66b54c4d8d3eb68ac5358ee31ba1899e9e44110bbd90826` |
 | `assets/veilward_thawline_shelter_apron.webp` | 1672 × 941. Worn dry walking ground around the existing canvas shelter. | `0ecec8815ccd1da36ab05123f3244ee1407b551a4744737f3971be91cd16480a` |
+| `assets/veilward_frostbridge_native_crossing.webp` | 1696 × 1664. Original native timber deck, rails, stone bridge feet and site-specific ice strips. | `101a09a125429ce1586f480d763ac6299ac3d42760978c999247a7c0428ed60b` |
+| `assets/veilward_frostbridge_bank_footing.webp` | 1672 × 3764. Four original dry walking surfaces on both sides of the original span. | `480f0c78ae899887b0d7b03bddd1eabe1e88238f9ffab5746b725d61807f3393` |
+| `assets/veilward_frostbridge_bridge_current.webp` | 1672 × 1882. Two naturally proportioned current studies clipped to the original wet shape. | `4e479b2e84c68c42c94ce6f7354d2b98cc197308afad4f0f3e6db21c3313e6d8` |
+| `assets/veilward_frostbridge_riverside_firs.webp` | 1536 × 832. Two independent spruce silhouettes seated at the original riverbank roots. | `c7a547cb37b439a9db3b88e09388900e8b6e08c167b6e0fd6b2601670d8c6fd5` |
 | `assets/veilward_coldpine_ridge_wind_shelves.webp` | 1672 × 2823. Three original close ridge paintings along the original route between the Coldpine lodge and the alpine pass. | `f2b96bf1475ba626cc60b57f3ea6092ab4a061b9e36d594fcc0de49f3eab93c4` |
 | `assets/veilward_hollowreach_square_cottages.webp` | 3708 × 1129. Two original cottages and the annex at the existing setpiece footprints. | `2a87028787bafde47b134ea27fcd4af96f569a2c51c6def0cd4f8144b2fe8d7b` |
 | `assets/veilward_hollowreach_square_flagstones.webp` | 1672 × 941. Native worn stone paving and exposed joints in the original square. | `791d7ab9ce94f3f3be859ea9467850e36c7a6b95204906682725e10e9d817c65` |
