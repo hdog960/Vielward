@@ -591,10 +591,14 @@ const WOODLAND_SCENERY="./assets/veilward_greenwood_setpieces.webp?v=1";
 const SOUTHERN_TREES="./assets/veilward_greenwood_south_rooted_trees.webp?v=1";
 const SOUTH_TREE_WIDTH=768,SOUTH_TREE_HEIGHT=832,SOUTH_TREE_FOOT=708;
 const SOUTH_TREE_EXTENTS=[[398,472],[535,583],[328,718],[400,659]];
+const HERMIT_TREES="./assets/veilward_hermit_rooted_trees.webp?v=1";
+const HERMIT_TREE_WIDTH=960,HERMIT_TREE_HEIGHT=1088,HERMIT_TREE_FOOT=1008;
+const HERMIT_TREE_EXTENTS=[[872,873],[856,867],[627,973],[715,992]];
+const hermitTrails=new Set(["greenwood_hearth--hermit","north_woods--hermit"]);
 const WOODLAND_CELLS={oak:[0,0,184,192],pine:[184,0,118,192],
  shale:[302,0,184,82],roots:[486,0,175,82]};
 const WOODLAND_FEET={oak:[.50,187/192],pine:[56/118,188/192]};
-let woodlandScenery=null,southernTrees=null,woodlandSceneryLoad=null;
+let woodlandScenery=null,southernTrees=null,hermitTrees=null,woodlandSceneryLoad=null;
 function loadWoodlandScenery(){
  function loadSheet(path,width,height){
   return new Promise(resolve=>{
@@ -605,8 +609,11 @@ function loadWoodlandScenery(){
   })
  }
  if(!woodlandSceneryLoad)woodlandSceneryLoad=Promise.all([
-  loadSheet(WOODLAND_SCENERY,661,192),loadSheet(SOUTHERN_TREES,SOUTH_TREE_WIDTH*2,SOUTH_TREE_HEIGHT*2)
- ]).then(([scenery,trees])=>{woodlandScenery=scenery;southernTrees=trees;return !!scenery});
+  loadSheet(WOODLAND_SCENERY,661,192),loadSheet(SOUTHERN_TREES,SOUTH_TREE_WIDTH*2,SOUTH_TREE_HEIGHT*2),
+  loadSheet(HERMIT_TREES,HERMIT_TREE_WIDTH*2,HERMIT_TREE_HEIGHT*2)
+ ]).then(([scenery,trees,hermit])=>{
+  woodlandScenery=scenery;southernTrees=trees;hermitTrees=hermit;return !!scenery
+ });
  return woodlandSceneryLoad
 }
 function drawWoodlandScenery(ctx,kind,x,y,width,height,flip=false){
@@ -796,16 +803,22 @@ function create({footprint,geometry,model,composedLookout=false}={}){
   const trail=geometry.nearRoad(o.x,o.y,road=>road.id==="ford_e--greenwood_south"||road.id==="greenwood_south--greenwood_hearth",490);
   return !!trail&&(trail.edge.from!=="greenwood_south"||trail.t<.91)
  }
- function paintSouthernTree(ctx,o,maxWidth,maxHeight){
-  if(!nearSouthernTrail(o))return false;
+ const hermitTreeRoots=new Map();
+ function nearHermitTrail(o){
+  if(!hermitTrees||!o.solid||o.x<40100||o.x>47700||o.y<18500||o.y>25500)return false;
+  if(!hermitTreeRoots.has(o.id))
+   hermitTreeRoots.set(o.id,!!geometry.nearRoad(o.x,o.y,road=>hermitTrails.has(road.id),670));
+  return hermitTreeRoots.get(o.id)
+ }
+ function paintNativeTree(ctx,o,maxWidth,maxHeight,atlas,extents,sourceWidth,sourceHeight,foot){
   const variation=hash(Math.round(o.x),Math.round(o.y),761);
   const column=Math.floor(variation*4)%2,row=o.kind==="pine"?1:0;
-  const [paintedWidth,paintedHeight]=SOUTH_TREE_EXTENTS[row*2+column];
+  const [paintedWidth,paintedHeight]=extents[row*2+column];
   const scale=Math.min(maxWidth/paintedWidth,maxHeight/paintedHeight)*(.88+variation*.12);
-  const width=SOUTH_TREE_WIDTH*scale,height=SOUTH_TREE_HEIGHT*scale;
+  const width=sourceWidth*scale,height=sourceHeight*scale;
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(o.x,o.y);ctx.scale(variation<.5?-1:1,1);
-  ctx.drawImage(southernTrees,column*SOUTH_TREE_WIDTH,row*SOUTH_TREE_HEIGHT,
-   SOUTH_TREE_WIDTH,SOUTH_TREE_HEIGHT,-width*.5,-SOUTH_TREE_FOOT*scale,width,height);
+  ctx.drawImage(atlas,column*sourceWidth,row*sourceHeight,sourceWidth,sourceHeight,
+   -width*.5,-foot*scale,width,height);
   ctx.restore();return true
  }
  function paintFeature(ctx,o){
@@ -829,7 +842,10 @@ function create({footprint,geometry,model,composedLookout=false}={}){
    const elder=o.authoredGrove?(o.kind==="oak"?1.20:1.08):1;
    const w=r*(o.kind==="oak"?5.4:4.6)*elder,
     h=r*(o.kind==="oak"?7.0:7.6)*elder;
-   if(paintSouthernTree(ctx,o,w,h))return true;
+   if(nearHermitTrail(o))return paintNativeTree(ctx,o,w,h,hermitTrees,HERMIT_TREE_EXTENTS,
+    HERMIT_TREE_WIDTH,HERMIT_TREE_HEIGHT,HERMIT_TREE_FOOT);
+   if(nearSouthernTrail(o))return paintNativeTree(ctx,o,w,h,southernTrees,SOUTH_TREE_EXTENTS,
+    SOUTH_TREE_WIDTH,SOUTH_TREE_HEIGHT,SOUTH_TREE_FOOT);
    if(woodlandScenery){
     const [, , sourceWidth,sourceHeight]=WOODLAND_CELLS[o.kind];
     if(drawWoodlandScenery(ctx,o.kind,o.x,o.y,w,Math.min(h,w*sourceHeight/sourceWidth),n%2===0))return true
@@ -1307,7 +1323,7 @@ function create({footprint,geometry,model,composedLookout=false}={}){
  function paintCanopyLinks(ctx,bounds,roots){
   if(!painted||!ctx?.drawImage||!Array.isArray(roots))return 0;
   const trees=roots.filter(o=>["oak","pine"].includes(o.kind)&&
-   forest(o.x,o.y)&&!geometry.waterAt(o.x,o.y,15))
+   forest(o.x,o.y)&&!nearHermitTrail(o)&&!geometry.waterAt(o.x,o.y,15))
    .sort((a,b)=>a.y-b.y||a.x-b.x);
   const linked=new Set();let count=0;
   for(let i=0;i<trees.length&&count<20;i++){
@@ -3334,10 +3350,10 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   namedHabitatAnchors:habitatAnchors.map(h=>h.id),
   paintedAssetReady:!!painted,paintedAssetPixels:PAINTED_SIZE,
   paintedAssetKinds:4,paintedAssetError:paintedError}}
- return{load,stamp,paintFeature,paintForestFloor,paintRootedForestEdge,paintRoadVerges,paintRootedUnderstory,paintLandmarkHabitat,paintCanopyLinks,paintHearthEdgeBoughs,paintHearthUpperForest,paintForegroundCanopy,paintFallsRiverBanks,paintFallsOverlook,paintFallsRootedGorge,paintFallsCanopyBoughs,paintFallsComposedGround,paintFallsEscarpmentFloor,paintFallsRiverNativeLedges,fallsRockCandidates,fallsBankSources:()=>sourceFallsBanks().map(o=>({...o})),stats}
+ return{load,stamp,paintFeature,usesHermitTree:nearHermitTrail,paintForestFloor,paintRootedForestEdge,paintRoadVerges,paintRootedUnderstory,paintLandmarkHabitat,paintCanopyLinks,paintHearthEdgeBoughs,paintHearthUpperForest,paintForegroundCanopy,paintFallsRiverBanks,paintFallsOverlook,paintFallsRootedGorge,paintFallsCanopyBoughs,paintFallsComposedGround,paintFallsEscarpmentFloor,paintFallsRiverNativeLedges,fallsRockCandidates,fallsBankSources:()=>sourceFallsBanks().map(o=>({...o})),stats}
 }
 window.VeilwardGreenwoodArt={version:V,load,loadPainted,loadWoodlandScenery,
- get woodlandSceneryReady(){return !!woodlandScenery},get southernTreesReady(){return !!southernTrees},create,drawWoodlandScenery,
+ get woodlandSceneryReady(){return !!woodlandScenery},get southernTreesReady(){return !!southernTrees},get hermitTreesReady(){return !!hermitTrees},create,drawWoodlandScenery,
  get paintedReady(){return !!painted},
  get paintedSource(){return painted},
  get paintedError(){return paintedError}};

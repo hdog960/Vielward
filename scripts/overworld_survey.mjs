@@ -237,7 +237,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 286, "Native winter ground connects Hollowreach north to Coldpine and Northwatch");
+ assert.equal(winter.regionalGround.length, 300, "Native ground follows the Hermit paths and the western Falls river road");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -752,6 +752,20 @@ try {
   ["coldpine-lodge-trail-schist","village_north--colp_lodge",.47],
   ["coldpine-lodge-trail-apron","village_north--colp_lodge",.66],
   ["coldpine-lodge-trail-landing","village_north--colp_lodge",.85],
+  ["stoneford-falls-woodland-bank","ford_w--falls_w",.075],
+  ["stoneford-falls-river-loam","ford_w--falls_w",.225],
+  ["stoneford-falls-river-grit","ford_w--falls_w",.375],
+  ["stoneford-falls-oak-lichen","ford_w--falls_w",.525],
+  ["stoneford-falls-river-shoulder","ford_w--falls_w",.675],
+  ["stoneford-falls-north-silt","ford_w--falls_w",.808],
+  ["hermit-hearth-lichen-floor","greenwood_hearth--hermit",.12],
+  ["hermit-hearth-ash-loam","greenwood_hearth--hermit",.37],
+  ["hermit-hearth-worn-grit","greenwood_hearth--hermit",.62],
+  ["hermit-hearth-root-bed","greenwood_hearth--hermit",.88],
+  ["hermit-north-woods-fern-loam","north_woods--hermit",.105],
+  ["hermit-north-woods-fine-scree","north_woods--hermit",.356],
+  ["hermit-north-woods-moss-glade","north_woods--hermit",.607],
+  ["hermit-north-woods-landing","north_woods--hermit",.858],
   ["greenwood-south-gate-fordwood","greenwood_south--greenwood_gate",.063],
   ["greenwood-south-gate-root-loam","greenwood_south--greenwood_gate",.205],
   ["greenwood-south-gate-fern-margin","greenwood_south--greenwood_gate",.348],
@@ -828,6 +842,33 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  assert.equal(await page.evaluate(()=>window.VeilwardIllustration.thawSaplingsReady),true,"The local four rooted saplings must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardGreenwoodArt.southernTreesReady),true,"The four rooted southern Greenwood trees must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardGreenwoodArt.hermitTreesReady),true,"The four rooted Hermit approach trees must decode offline");
+ for(const [name,id,offset] of [
+  ["falls-original-west-lantern","falls_lantern_w",-200],
+  ["falls-original-east-lantern","falls_lantern_e",200]
+ ]){
+  const point=await page.evaluate(async ([id,offset])=>{
+   const world=window.surveyStream;
+   const lamp=world.geometry.solids.find(solid=>solid.id===id);
+   if(!world.blocked(lamp.cx,lamp.cy))throw Error("The original lantern must remain solid");
+   const probe=document.createElement("canvas");
+   probe.width=390;probe.height=390;
+   const ctx=probe.getContext("2d");
+   ctx.translate(195-lamp.cx,310-lamp.cy);
+   if(!world.raster.paintLandmarkSolid(ctx,lamp)||ctx.getImageData(195,310,1,1).data[3]<160)
+    throw Error("The artwork foot must cover the original lantern root");
+   const point=world.footprint.safePoint(lamp.cx+offset,lamp.cy-35);
+   if(world.blocked(point.x,point.y))throw Error("The original lantern approach must remain passable");
+   Object.assign(world.player,point,{moving:false});
+   const {zoom,anchorY}=world.framing(innerWidth,innerHeight);
+   Object.assign(world.camera,{x:point.x-innerWidth/(2*zoom),y:point.y-innerHeight*anchorY/zoom});
+   await world.prepareGround(point.x,point.y);
+   world.warm(point.x,point.y,1900,1040);
+   return {...point,lantern:[lamp.cx,lamp.cy]};
+  },[id,offset]);
+  await capture(name,{...point,backingPixels,deviceScaleFactor:2});
+ }
+
  assert.equal(await page.evaluate(()=>window.VeilwardIllustration.mossmereHeathReady),true,"Native Mossmere heath must decode offline");
 
  for(const [name,x,y] of [
@@ -877,7 +918,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,89,"All eighty-nine regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,93,"All ninety-three regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

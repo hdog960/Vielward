@@ -681,15 +681,17 @@ function create(model,geometry,options={}){
      h=tree.radius*(tree.kind==="oak"?7.0:7.6)*elder;
    if(tree.x+w*.5<bounds[0]-35||tree.x-w*.5>bounds[2]+35||
       tree.y<bounds[1]-35||tree.y-h>bounds[3]+35)continue;
-   const inLeaves=front&&Math.abs(tree.x-player.x)<w*.48+23&&
-    player.y-95<tree.y-h*.30&&player.y>tree.y-h-5;
+   const hermitTree=greenwood.usesHermitTree(tree);
+   const inLeaves=front&&(hermitTree?
+    Math.abs(tree.x-player.x)<w*.50+44&&player.y-100<tree.y-32&&player.y>tree.y-h-15:
+    Math.abs(tree.x-player.x)<w*.48+23&&player.y-95<tree.y-h*.30&&player.y>tree.y-h-5);
    ctx.save();
    // Unlike a static background tree, this entire real tree can fade
    // while the Wanderer walks *under* its branches. The original
    // walkable ground now genuinely remains visible under the sprite.
    if(inLeaves){
     const region=footprint.regionAt(tree.x,tree.y)?.id;
-    const opacity=(region==="greenwood"||region==="greenwood_falls") ? .24 : .56;
+    const opacity=hermitTree ? .44 : ((region==="greenwood"||region==="greenwood_falls") ? .24 : .56);
     ctx.globalAlpha=(typeof ctx.globalAlpha==="number"?ctx.globalAlpha:1)*opacity
    }
    drawFeature(ctx,tree);

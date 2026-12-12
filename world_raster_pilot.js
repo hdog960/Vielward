@@ -20,6 +20,10 @@ const HIGH_PASS_ROCKS="./assets/veilward_northwatch_worldscar_rocks.webp?v=1";
 const RAVINE_LAMPS="./assets/veilward_ravine_bridge_lamps.webp?v=1";
 const RAVINE_LAMP_WIDTH=416,RAVINE_LAMP_HEIGHT=704,RAVINE_LAMP_FOOT_Y=659;
 const RAVINE_LAMP_CELLS=new Map([["ravine_lamp_w",0],["ravine_lamp_e",1]]);
+const FALLS_LAMPS="./assets/veilward_falls_trail_lanterns.webp?v=1";
+const FALLS_LAMP_WIDTH=432,FALLS_LAMP_HEIGHT=960,FALLS_LAMP_FOOT_Y=875;
+const FALLS_LAMP_CELLS=new Map([["falls_lantern_w",0],["falls_lantern_e",1]]);
+
 const PASS_STONE_WIDTH=560,PASS_STONE_HEIGHT=412,PASS_STONE_FOOT_Y=370,PASS_STONE_COLUMNS=3;
 const PASS_CAIRN_CELLS=new Map([
  ["field_93_41",0],["field_92_40",1],["field_91_41",2],
@@ -69,7 +73,7 @@ const PAINTED_GROUND_REGIONS=new Set(["hollowreach","northwatch","coldpine","fro
 const PAINTED_MATERIALS=new Set(["snow","frost","stone","cliff","road","dirt","thaw","ruin","moss","grass","wetland"]);
 let winterScenery=null,winterSceneryLoad=null;
 
-let picture=null,detail=null,ground=null,neighborhood=null,environment=null,passCairns=null,passRocks=null,ravineLamps=null;
+let picture=null,detail=null,ground=null,neighborhood=null,environment=null,passCairns=null,passRocks=null,ravineLamps=null,fallsLamps=null;
 let groundPlates=null,pending=null,error=null;
 const PLATE_CELLS=8,PLATE_CELL=32,PLATE_SIZE=PLATE_CELLS*PLATE_CELL;
 // Hand-selected material variations, used only with the NEW independent
@@ -165,9 +169,10 @@ function load(){
    .catch(e=>{console.warn("R15 art unavailable; retaining established terrain",e);return null}),
   decode(EAST_RIDGE_CAIRN,PASS_STONE_WIDTH*PASS_STONE_COLUMNS,PASS_STONE_HEIGHT,"winter cairns").catch(()=>null),
   decode(HIGH_PASS_ROCKS,PASS_STONE_WIDTH*PASS_STONE_COLUMNS,PASS_STONE_HEIGHT*2,"high pass rocks").catch(()=>null),
-  decode(RAVINE_LAMPS,RAVINE_LAMP_WIDTH*RAVINE_LAMP_CELLS.size,RAVINE_LAMP_HEIGHT,"Ravine bridge lamps").catch(()=>null)
+  decode(RAVINE_LAMPS,RAVINE_LAMP_WIDTH*RAVINE_LAMP_CELLS.size,RAVINE_LAMP_HEIGHT,"Ravine bridge lamps").catch(()=>null),
+  decode(FALLS_LAMPS,FALLS_LAMP_WIDTH*FALLS_LAMP_CELLS.size,FALLS_LAMP_HEIGHT,"Falls trail lanterns").catch(()=>null)
  ]).then(images=>{
-  [picture,detail,ground,neighborhood,environment,passCairns,passRocks,ravineLamps]=images;
+  [picture,detail,ground,neighborhood,environment,passCairns,passRocks,ravineLamps,fallsLamps]=images;
   // The material stage is optional ONLY in synthetic test canvases. Normal
   // browsers produce four composited plates from the real source art.
   try{groundPlates=makeGroundPlates(ground)}catch(e){
@@ -421,12 +426,31 @@ function create(model,geometry,options={}){
   return row*4+(n%4)
  }
  function paintLandmarkSolid(ctx,solid){
-  const lamp=RAVINE_LAMP_CELLS.get(solid.id);
-  if(ravineLamps&&lamp!==undefined){
+  const ravineLamp=RAVINE_LAMP_CELLS.get(solid.id);
+  const fallsLamp=FALLS_LAMP_CELLS.get(solid.id);
+  if(ravineLamps&&ravineLamp!==undefined){
    const {cx,cy,radius}=solid,width=radius*1.78,height=radius*2.7;
    ctx.save();ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(ravineLamps,lamp*RAVINE_LAMP_WIDTH,0,RAVINE_LAMP_WIDTH,RAVINE_LAMP_HEIGHT,
+   ctx.drawImage(ravineLamps,ravineLamp*RAVINE_LAMP_WIDTH,0,RAVINE_LAMP_WIDTH,RAVINE_LAMP_HEIGHT,
     cx-width*.5,cy-height*RAVINE_LAMP_FOOT_Y/RAVINE_LAMP_HEIGHT,width,height);
+   ctx.restore();return true
+  }
+  if(fallsLamps&&fallsLamp!==undefined){
+   const {cx,cy,radius}=solid;
+   const scale=radius*3.2/FALLS_LAMP_HEIGHT;
+   const width=FALLS_LAMP_WIDTH*scale,height=FALLS_LAMP_HEIGHT*scale;
+   ctx.save();
+   if(typeof ctx.createRadialGradient==="function"){
+    ctx.translate(cx,cy);ctx.scale(radius*.89,radius*.34);
+    const contact=ctx.createRadialGradient(0,0,.12,0,0,1);
+    contact.addColorStop(0,"rgba(28,25,23,.63)");
+    contact.addColorStop(1,"rgba(28,25,23,0)");
+    ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);
+    ctx.restore();ctx.save()
+   }
+   ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(fallsLamps,fallsLamp*FALLS_LAMP_WIDTH,0,FALLS_LAMP_WIDTH,FALLS_LAMP_HEIGHT,
+    cx-width*.5,cy-FALLS_LAMP_FOOT_Y*scale,width,height);
    ctx.restore();return true
   }
   if(!landmarkScenery)return false;
