@@ -93,7 +93,8 @@
 | Western Worldscar benches | [R181 b3ca385](https://github.com/hdog960/Vielward/commit/b3ca38565647ab0d713c0a886bb29c1c809e94f1) |
 | Western Worldscar rocks and terrain preparation | [R183 fb42e1b](https://github.com/hdog960/Vielward/commit/fb42e1b0804cf11eb78451a527ec03e97afd9507) |
 | Heatherwood market and Northwatch memorial | [R185 06d19d5](https://github.com/hdog960/Vielward/commit/06d19d53b28dc44a89cbec6b3dff819951b34e14) |
-| Current development runtime | [R186 216654f](https://github.com/hdog960/Vielward/commit/216654fd6b1637ea5b2e2b00e9aa1aaf02f062fd) |
+| Coldpine escarpment | [R186 216654f](https://github.com/hdog960/Vielward/commit/216654fd6b1637ea5b2e2b00e9aa1aaf02f062fd) |
+| Current development runtime | [R187 5ef7348](https://github.com/hdog960/Vielward/commit/5ef73489c36404118596c264938c844b90f7ff1b) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -493,6 +494,24 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R187 The escarpments below Northwatch, Worldscar and the Ravine
+
+Three original wall paintings replace the stretched 192-pixel legacy cells at their existing physical escarpments. Snow and limestone settle into the Frostbridge snowfield. Layered violet schist meets fine gray mineral grit at Worldscar. Iron-stained rock breaks into olive grass and weathered soil along the Ravine. Worldscar’s existing boulders and tree footprints use distinct grounded silhouettes near the lower face. The paired approaches remain passable, and all four original cliff polygons still block movement. [Actual landscapes and recorded walks](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#regional-escarpments)
+
+The existing terrain worker prepares a native cliff as the camera approaches its region. The browser releases decoded wall images after six seconds outside their area. Chromium measured two remote images released after returning to Hollowreach and matched a complete 1,125 × 1,125 Coldpine tile byte-for-byte before and after the loading change. WebKit rendered all four walls offline with and without the worker. [Camera, decoder and fallback evidence](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#regional-escarpments)
+
+Three isolated desktop Chromium recordings used the normal mover and 844 × 390 game camera from the actual Atlas arrivals.
+
+| Walk | World units | Duration | 95th percentile | Intervals over 100 ms | Worst interval | Missing terrain frames |
+|---|---:|---:|---:|---:|---:|---:|
+| Northwatch to the Frostbridge wall | 9,676 | 58.9 s | 17.6 ms | 1 | 114 ms | 0 |
+| Worldscar ring to the escarpment | 6,389 | 39.2 s | 17.1 ms | 1 | 405 ms | 0 |
+| Heatherwood market to the Ravine wall | 5,809 | 35.4 s | 17.7 ms | 0 | 92 ms | 0 |
+
+The exact desktop survey covers 433 captures, 314 regional ground paintings on 100 sheets, all 65 source roads in both directions, 48 anchors and seven crossings. The local Node and legacy environment captures passed. The offline worker update restored the R110 campaign save and retrieved 162 checked art assets. The wider WebKit capture ran offline with a 932 × 430 CSS view and 1,864 × 860 canvas. Both desktop engines loaded and sought the three recordings. [Exact game survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r187-survey/survey.json) · [Wider WebKit view](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r187-worldscar-escarpment.png)
+
+The hosted checks also passed. [Regression](https://github.com/hdog960/Vielward/actions/runs/48964649530) · [Visual artifact](https://github.com/hdog960/Vielward/actions/runs/48964649572/artifacts/16612493079)
+
 ## R186 Coldpine escarpment
 
 The prior cliff face stretched a 192 × 192 source over more than 2,000 world units of wall. Two independent 1,024 × 1,536 limestone paintings form the new 2,440 × 1,956 plate, aligned to the original cliff, with the weathered stone and snow apron drawn beneath existing roots. The solid face still blocks movement, and the original places to stand around the wall remain passable. Day and night views show the same dry footholds and adjacent snowfield. [Matched game views](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#coldpine-escarpment)
@@ -601,4 +620,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R186 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R187 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.

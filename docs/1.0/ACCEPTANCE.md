@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R186 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R187 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -240,6 +240,9 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_northwatch_memorial_landing.webp` | 1672 × 941. A wind-cut limestone and rime painting at the memorial stair arrival. | `ba677cfb8a9533bc895be281e3cd330db64f14b5ff28a2b1d377aaa37b0e3161` |
 | `assets/veilward_northwatch_memorial_treads.webp` | 1536 × 480. Four individual weathered limestone tread profiles used on the original Northwatch memorial flight. | `70a57b18963ceba6eb823c12e84711c8395ff23454eae644af7e20898384193b` |
 | `assets/veilward_coldpine_escarpment.webp` | 2440 × 1956. Two original Coldpine limestone faces aligned to the physical escarpment, with a feathered snowy toe. | `27946719e9831077fbf7878b35d108f48a0d2c5349a7721b6cebc131e842ddd1` |
+| `assets/veilward_northwatch_escarpment.webp` | 1840 × 1264. Native chilled limestone faces and snow toe below Northwatch. | `23c93fe3ab411e45fe94b275ebd4d7700a123b53cb52c8b5753987c4377a4764` |
+| `assets/veilward_worldscar_escarpment.webp` | 1984 × 3008. Three independent violet schist faces aligned to the original Worldscar escarpment. | `8bd4b58790dd79090c8afd1c2951879bc31f9f40ba4aee91c1dded6e1bb90720` |
+| `assets/veilward_ravine_escarpment.webp` | 1632 × 2448. Two independently painted iron-stained strata and a weathered grass verge beside Heatherwood. | `e7f9fedd913faa64f2c15c637c039643e8366b8787e473009eb7a3398ea75e83` |
 | `assets/veilward_ascent_stones.webp` | 896 × 288. Four painted low-relief profiles for the Northwatch, Falls, Old Crown and Worldscar ascents. The lip of each stone faces downhill along the source stair. | `0fcbd1ea6d63713bc2c6e9031312170047645e5719775df894b51eed9cb9c496` |
 | `assets/veilward_shore_setpieces.webp` | 416 × 170. Four bank cutouts follow the river, lake and island edges. Crossings retain their existing clear approaches. | `c508e848bac4e544ebe637c885b977f153fdd9da5107ca24bc6493ee2edfdfcd` |
 | `assets/veilward_water_materials.webp` | 384 × 128. Flowing winter and woodland water and calm lake ripples follow the source river centerline and lake rings. | `0a7f5015d92a7bb1385cc4302087fa7b196396185f1d27c7be1f357467f08b97` |
