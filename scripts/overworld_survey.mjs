@@ -236,6 +236,23 @@ try {
  for(const {width,height,sourceWidth,sourceHeight} of winter.gameplayGround)
   assert.ok(Math.max(width/sourceWidth,height/sourceHeight)*cameraScale.zoom<=1, "Detail artwork must stay within its native pixel density at game zoom");
  assert.equal(winter.hollowreachLandscape, true, "The Hollowreach journey must load offline and use the source bridge");
+ const spruceContacts = await page.evaluate(() => {
+  const canvas=document.createElement("canvas");
+  canvas.width=320;canvas.height=320;
+  const context=canvas.getContext("2d");
+  const art=window.VeilwardHollowreachArt;
+  const alphas=[];
+  for(let variant=0;variant<5;variant++)for(const flipped of [false,true]){
+   context.setTransform(1,0,0,1,0,0);
+   context.clearRect(0,0,320,320);
+   const tree={x:variant*29,y:0,radius:59,variant:flipped?1:0};
+   context.translate(160-tree.x,290);
+   art.paintWinterTree(context,tree);
+   alphas.push(context.getImageData(160,290,1,1).data[3]);
+  }
+  return alphas;
+ });
+ assert.ok(spruceContacts.every(alpha=>alpha>=128), `Every winter spruce must reach its footpoint: ${spruceContacts}`);
  assert.ok(winter.hollowreachVergeCount >= 8, "The east lane and banks must have distinct dry-ground verges");
  assert.ok(winter.hollowreachShoreCount >= 3, "The weathered shelves must meet the original river banks");
  assert.equal(winter.woodlandJourney, true, "The woodland journey must decode offline and resolve the source Falls bridge");

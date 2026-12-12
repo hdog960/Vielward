@@ -12,7 +12,7 @@ const VERGE_WIDTH=220,VERGE_HEIGHT=104;
 const TREAD_WIDTH=240,TREAD_HEIGHT=76;
 const FROST_LIGHT=[980,800,104,214],DECK_POST=[1090,800,104,214];
 const COPING=[1210,800,226,76],COBBLES=[1440,800,248,82];
-const WINTER_TREES=5;
+const WINTER_TREE_FEET=[[75,245],[75,244],[80,244],[80,243],[79,246]];
 const winterRoads=new Set(["village--joren","village--bridge_w","bridge_w--bridge_e"]);
 // Deliberate visual bends between the square, wind-scoured middle and
 // shelter on the east ridge. The dimensions describe wear inside one road.
@@ -46,15 +46,16 @@ function stamp(ctx,cell,x,y,width,height,pivotX=.5,pivotY=1,flip=false){
 }
 
 function treeDimensions(o,scale=1){
- const variant=Math.abs(Math.floor(o.x/29)+Math.floor(o.y/43))%WINTER_TREES;
+ const variant=Math.abs(Math.floor(o.x/29)+Math.floor(o.y/43))%WINTER_TREE_FEET.length;
  const height=clamp(o.radius*(variant===1?4.65:4.0)*scale,175,560);
  return {variant,height,width:height*TREE_WIDTH/TREE_HEIGHT,flip:(o.variant??0)>.5}
 }
 
 function paintWinterTree(ctx,o,scale=1){
  const {variant,height,width,flip}=treeDimensions(o,scale);
+ const [footX,footY]=WINTER_TREE_FEET[variant];
  stamp(ctx,[variant*TREE_WIDTH,544,TREE_WIDTH,TREE_HEIGHT],o.x,o.y,width,height,
-  .5,248/TREE_HEIGHT,flip)
+  footX/TREE_WIDTH,footY/TREE_HEIGHT,flip)
 }
 
 function paintBridgePost(ctx,x,y,width,deck=false,flip=false){
