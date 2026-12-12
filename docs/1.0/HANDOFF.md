@@ -112,7 +112,8 @@
 | Greenwood Falls woodland climb | [R204 06a3b67](https://github.com/hdog960/Vielward/commit/06a3b671b15ef19ac2245c8becf863eeda2605ef) |
 | Mossmere east causeway | [R205 34f8c32](https://github.com/hdog960/Vielward/commit/34f8c326a815b3418cdbd23bcbe138c14efd8bf8) |
 | Coldpine open snowfields | [R206 f08e643](https://github.com/hdog960/Vielward/commit/f08e643b356a0464a009983c5a2e4418d6485d9c) |
-| Current development runtime | [R207 35ee984](https://github.com/hdog960/Vielward/commit/35ee984e95f3bb8fab50b6922545e388d3fdf440) |
+| Old Crown’s level approach to the ravine | [R207 35ee984](https://github.com/hdog960/Vielward/commit/35ee984e95f3bb8fab50b6922545e388d3fdf440) |
+| Current development runtime | [R208 25abfa0](https://github.com/hdog960/Vielward/commit/25abfa0a6c4960d31819aa2cb69ff4a179658906) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -512,6 +513,14 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R208 Ground below the Coldpine escarpment
+
+The original two illustrated limestone faces sit inside the source wall. The outer paint now fades within 108 world units of the actual edge, allowing the native gravel and snow to show underneath the boot point on the walkable foot. At the original solid center, the image remains fully opaque. At the passable point at (10,020,7,060), cliff opacity fell from 53 to 0 on an eight-bit alpha scale. Source collision and the original forest positions retain their existing coordinates.
+
+The 844 × 390 recording leaves Coldpine lodge, crosses the original snowfield and visits the east and west sides of the dry cliff foot. The 11,624-world-unit walk takes 70.632 seconds, with p95 18.2 ms, maximum 121.8 ms, one interval over 100 ms and zero missing terrain frames. That interval occurred near the same ridge position observed in the previous Coldpine walk. [Playable review and matched views](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#coldpine-native-cliff-foot) · [Route and frame data](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r208-coldpine-cliff-walk.json)
+
+The exact local Chromium survey covers 538 views, 357 regional paintings on 129 sheets, all 65 routes in both directions, 48 anchors and seven crossings. Node verified the original campaign and source graph. The old R110 campaign restored offline with 208 art URLs checked. Desktop WebKit rendered the same footholds at 932 × 430 and both desktop engines sought the published 84.32-second recording. [Hosted Node run](https://github.com/hdog960/Vielward/actions/runs/48989694474) · [Successful hosted visual artifact](https://github.com/hdog960/Vielward/actions/runs/48989694509/artifacts/16622939667)
+
 ## R207 Old Crown’s level approach to the ravine
 
 Four native paintings replace cliff-like brushwork on the original level road from the Old Crown east fork. Worn grit, dry limestone, muted shale and clay carry the trail toward the existing ravine junction. Game samples at seven positions check the unchanged elevation of 3 and the decoded native ground. The painted upper descent from the watchtower remains a separate stretch.
@@ -810,4 +819,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R207 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R208 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
