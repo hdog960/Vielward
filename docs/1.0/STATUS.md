@@ -4,6 +4,8 @@ The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, st
 
 **Technical progress verified locally** · 5% of the weighted 1.0 roadmap. Phase 0 is qualified locally. Phase 1 has evidence and working art changes, with its exit still pending.
 
+**Awaiting creator overworld approval.** The private appearance review is R223 at `27ddd87316bf0f56d9813c5fe8db4cdf864aab12`. The exact survey has 589 landscape views across the 12 original regions. The next roadmap phase requires the creator’s explicit appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Appearance review](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/)
+
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
 | 0. Recovery and technical baseline | 5% | Baseline repair qualified locally and in GitHub Actions. |
