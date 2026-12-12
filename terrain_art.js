@@ -1349,10 +1349,10 @@ function create(model,geometry,options={}){
  function drawBase(ctx,bounds){
   const cells=boundsCells(bounds);
   for(const c of cells){
-   const cx=c.x+WORLD_CELL*.5,cy=c.y+WORLD_CELL*.5,water=waterAt(cx,cy);
+   const cx=c.x+WORLD_CELL*.5,cy=c.y+WORLD_CELL*.5,material=waterAt(cx,cy);
    // The dry base passes under the authored river and lake silhouettes.
-   const redrawShore=water==="river"&&frostbridge||water==="lake"&&lake;
-   const fixedWater=redrawShore?null:water;
+   const redrawShore=material==="river"&&frostbridge||material==="lake"&&lake;
+   const fixedWater=redrawShore?null:material;
    const weather=fixedWater?null:climate?.sample(cx,cy);
    const renderMaterial=fixedWater||(climate?.groundMaterial(cx,cy,weather)??mixMaterial(cx,cy));
    if(!paintClimateGround(ctx,c,renderMaterial,weather)){
