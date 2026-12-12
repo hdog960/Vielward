@@ -807,6 +807,7 @@ function create(model,geometry,options={}){
       strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
      }
     }
+    if(woodedApproach&&woodland.fallsDeckReady)continue;
     const rail=routeSection(e,span?Math.max(start,span.start):start,span?Math.min(end,span.end):end,offset);
     if(rail.length>=2){
      // Layered parapet matches the same collision-center rail in edgeGuard.

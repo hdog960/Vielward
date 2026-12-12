@@ -232,7 +232,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 38, "The regional paintings include the four Worldscar descent surfaces");
+ assert.equal(winter.regionalGround.length, 43, "The regional paintings include the five new Falls landings and banks");
  assert.equal(winter.residentGroundSheets, 0, "Distant ground should remain outside the Hollowreach entry view");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
@@ -262,6 +262,7 @@ try {
  assert.ok(winter.hollowreachVergeCount >= 8, "The east lane and banks must have distinct dry-ground verges");
  assert.ok(winter.hollowreachShoreCount >= 3, "The weathered shelves must meet the original river banks");
  assert.equal(winter.woodlandJourney, true, "The woodland journey must decode offline and resolve the source Falls bridge");
+ assert.equal(winter.woodlandFallsDeck, true, "The new Falls masonry must decode offline");
  assert.equal(winter.woodlandRouteFloor, true, "The woodland approach paintings must decode offline");
  assert.equal(winter.woodlandRouteGround.length, 6, "All six closer woodland and Falls paintings must load");
  for(const {width,height,sourceWidth,sourceHeight} of winter.woodlandRouteGround)
@@ -474,7 +475,12 @@ try {
   ["worldscar-descent-upper-flight","worldscar_ring--worldscar_return",.13],
   ["worldscar-descent-slate-shoulder","worldscar_ring--worldscar_return",.38],
   ["worldscar-descent-weathered-landing","worldscar_ring--worldscar_return",.63],
-  ["worldscar-descent-scree-rim","worldscar_ring--worldscar_return",.88]
+  ["worldscar-descent-scree-rim","worldscar_ring--worldscar_return",.88],
+  ["falls-west-glade","falls_w--falls_e",.08],
+  ["falls-stone-terrace","falls_w--falls_e",.45],
+  ["falls-east-fork","falls_w--falls_e",.81],
+  ["falls-bank-north-trail","ford_w--falls_w",.89],
+  ["falls-bank-south-trail","falls_w--mossmere_w",.125]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -482,8 +488,9 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,12,"All twelve regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,15,"All fifteen regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
+ await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await jump("village");
  await page.waitForFunction(()=>window.surveyStream.art.diagnostics().residentGroundSheets===0);
  await tap("#pauseBtn");

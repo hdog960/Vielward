@@ -4,13 +4,14 @@
 
 const ATLAS="./assets/veilward_woodland_journey.webp?v=3";
 const ROUTE_FLOOR="./assets/veilward_greenwood_route_floor.webp?v=3";
+const FALLS_MASONRY="./assets/veilward_falls_masonry.webp?v=1";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const FLOOR_WIDTH=1672,FLOOR_HEIGHT=941,FLOOR_COLUMNS=2,FLOOR_ROWS=3;
 const SHELF_WIDTH=250,SHELF_HEIGHT=148;
 const SPAN=[1080,1088,880,196];
 const STONES=[1980,1088,132,90];
 const TERRACE=[1370,1828,430,150];
-let atlas=null,routeFloor=null,loading=null;
+let atlas=null,routeFloor=null,fallsMasonry=null,loading=null;
 
 function loadImage(url,width,height){
  return new Promise(resolve=>{
@@ -23,9 +24,11 @@ function loadImage(url,width,height){
 
 function load(){
  if(!loading)loading=Promise.all([
-  loadImage(ATLAS,2112,1978),loadImage(ROUTE_FLOOR,FLOOR_WIDTH*FLOOR_COLUMNS,FLOOR_HEIGHT*FLOOR_ROWS)
- ]).then(([scenery,floor])=>{
+  loadImage(ATLAS,2112,1978),loadImage(ROUTE_FLOOR,FLOOR_WIDTH*FLOOR_COLUMNS,FLOOR_HEIGHT*FLOOR_ROWS),
+  loadImage(FALLS_MASONRY,1672,310)
+ ]).then(([scenery,floor,masonry])=>{
   atlas=scenery;
+  fallsMasonry=masonry;
   if(floor){
    routeFloor=Array.from({length:FLOOR_COLUMNS*FLOOR_ROWS},(_,i)=>({image:floor,
     source:[i%FLOOR_COLUMNS*FLOOR_WIDTH,Math.floor(i/FLOOR_COLUMNS)*FLOOR_HEIGHT,FLOOR_WIDTH,FLOOR_HEIGHT]}));
@@ -234,14 +237,24 @@ function create(geometry,footprint){
  function bridgeDeck(ctx,route,span,bounds){
   const midpoint=station(route,(span.start+span.end)*.5),width=span.end-span.start;
   if(!visible(midpoint.x,midpoint.y,width*.63,bounds))return;
-  stamp(ctx,SPAN,midpoint.x,midpoint.y,width,route.halfWidth*1.91,midpoint.angle)
+  const depth=route.halfWidth*1.91;
+  if(!fallsMasonry){stamp(ctx,SPAN,midpoint.x,midpoint.y,width,depth,midpoint.angle);return}
+  ctx.save();ctx.translate(midpoint.x,midpoint.y);ctx.rotate(midpoint.angle);
+  const contact=ctx.createLinearGradient(0,depth*.30,0,depth*.63);
+  contact.addColorStop(0,"rgba(25,36,41,.47)");
+  contact.addColorStop(.55,"rgba(25,36,41,.38)");
+  contact.addColorStop(1,"rgba(25,36,41,0)");
+  ctx.fillStyle=contact;ctx.fillRect(-width*.48,depth*.30,width*.96,depth*.33);
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(fallsMasonry,-width*.5,-depth*.5,width,depth);
+  ctx.restore()
  }
  function bridgeApron(ctx,route,edge,direction,bounds,marsh=false){
   for(const [distance,side,width] of [[69,-4,235],[157,24,181],[242,-17,142],[428,13,155]]){
    const p=station(route,edge+direction*distance);
    if(!visible(p.x,p.y,width,bounds))continue;
    const x=p.x+p.nx*side,y=p.y+p.ny*side;
-   ctx.save();ctx.globalAlpha=distance<155?.87:.56;
+   ctx.save();ctx.globalAlpha=!marsh&&fallsMasonry?(distance<155?.71:.33):distance<155?.87:.56;
    const source=marsh?[3*SHELF_WIDTH,1828,SHELF_WIDTH,SHELF_HEIGHT]:STONES;
    stamp(ctx,source,x,y,width,Math.min(route.halfWidth*1.4,width*.58),p.angle+direction*distance*.0007,direction>0);
    ctx.restore()
@@ -269,6 +282,7 @@ function create(geometry,footprint){
  }
  const trails=new Set([gate,hearth,south,overlook,paths.get("greenwood_south--greenwood_gate")]);
  return {paintGround,paintVerges,bridgeDeck,bridgeApron,bridgeCoping,mossmere,routeFloorReady:!!routeFloor,
+  fallsDeckReady:!!fallsMasonry,
   routeFloorPlacements:routeFloor?floorPlans.map(({width,height})=>({
    width,height,sourceWidth:FLOOR_WIDTH,sourceHeight:FLOOR_HEIGHT
   })):[],

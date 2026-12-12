@@ -54,7 +54,10 @@ const REGIONAL_TRAIL_GROUND=[
  ["bridge_w--bridge_e","./assets/veilward_frostbridge_landings_ground.webp?v=1",[.155,.405,.652,.90]],
  ["bridge_e--thaw_upper","./assets/veilward_frostbridge_thaw_route_ground.webp?v=1",[.155,.49,.825]],
  ["thaw_upper--greenwood_gate","./assets/veilward_thawline_woodland_road_ground.webp?v=1",[.12,.31,.50,.69]],
- ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_return_ground.webp?v=1",[.13,.38,.63,.88]]
+ ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_return_ground.webp?v=1",[.13,.38,.63,.88]],
+ ["falls_w--falls_e","./assets/veilward_falls_landings_ground.webp?v=1",[.08,.45,.81]],
+ ["ford_w--falls_w","./assets/veilward_falls_north_bank_ground.webp?v=1",[.89]],
+ ["falls_w--mossmere_w","./assets/veilward_falls_south_bank_ground.webp?v=1",[.125]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -607,41 +610,48 @@ function create(model,geometry,options={}){
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
  const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
- const frostMarks=[];
- const crossing=roads.find(road=>road.crossing==="frostbridge_main");
- const crossingSpan=routeArt?.crossings?.find(item=>item.id===crossing?.id)?.wetSpan;
- if(frostbridge&&crossingSpan){
+ function crossingBankMarks(crossingId,{reach,spacing,width,depth,pigment,submerged}){
+  const marks=[],crossing=roads.find(road=>road.crossing===crossingId);
+  const crossingSpan=routeArt?.crossings?.find(item=>item.id===crossing?.id)?.wetSpan;
+  if(!frostbridge||!crossingSpan)return marks;
   const center=roadPainting(crossing,0,crossingSpan.center/crossing.total,0,0);
+  const limit=reach+70;
+  const water=submerged?geometry.waterFootprintAt:geometry.waterAt;
   for(let i=1;i<frostbridge.line.length;i++){
    const a=frostbridge.line[i-1],b=frostbridge.line[i],dx=b[0]-a[0],dy=b[1]-a[1];
    const length=Math.hypot(dx,dy);
-   if(!length||!inBounds([a,b],[center.x-880,center.y-880,center.x+880,center.y+880]))continue;
-   const nx=-dy/length,ny=dx/length,angle=Math.atan2(dy,dx),steps=Math.ceil(length/45);
+   if(!length||!inBounds([a,b],[center.x-limit,center.y-limit,center.x+limit,center.y+limit]))continue;
+   const nx=-dy/length,ny=dx/length,angle=Math.atan2(dy,dx),steps=Math.ceil(length/spacing);
    for(let j=0;j<steps;j++){
     const fraction=(j+.5)/steps,x=a[0]+dx*fraction,y=a[1]+dy*fraction;
-    const fade=Math.max(0,Math.min(1,(810-Math.hypot(x-center.x,y-center.y))/210));
+    const fade=Math.max(0,Math.min(1,(reach-Math.hypot(x-center.x,y-center.y))/210));
     if(!fade)continue;
     for(const side of [-1,1]){
      const along=side*frostbridge.halfWidth,bankX=x+nx*along,bankY=y+ny*along;
-     if(geometry.waterAt(x+nx*(along-side*26),y+ny*(along-side*26),0)?.id!==frostbridge.id||
-        geometry.waterAt(x+nx*(along+side*27),y+ny*(along+side*27),0))continue;
+     if(water(x+nx*(along-side*26),y+ny*(along-side*26),0)?.id!==frostbridge.id||
+        water(x+nx*(along+side*27),y+ny*(along+side*27),0))continue;
      const variation=hash(i*121+j,j+side*413,91);
-     frostMarks.push({x:bankX,y:bankY,angle,width:28+variation*29,height:25+variation*22,
-      opacity:fade*(.19+variation*.27)})
+     marks.push({x:bankX,y:bankY,angle,width:width[0]+variation*width[1],height:depth[0]+variation*depth[1],
+      opacity:fade*(pigment[0]+variation*pigment[1])})
     }
    }
   }
+  return marks
  }
- function paintFrostbridgeMargins(ctx,bounds){
+ const frostMarks=crossingBankMarks("frostbridge_main",{reach:810,spacing:45,width:[28,29],depth:[25,22],pigment:[.19,.27]});
+ const fallsMarks=woodland?.fallsDeckReady?crossingBankMarks("falls_bridge",{
+  reach:980,spacing:42,width:[48,49],depth:[48,53],pigment:[.32,.39],submerged:true
+ }):[];
+ function paintCrossingMargins(ctx,bounds,marks,colors){
   if(typeof ctx.createRadialGradient!=="function")return;
-  for(const o of frostMarks){
+  for(const o of marks){
    if(o.x+o.width<bounds[0]||o.x-o.width>bounds[2]||o.y+o.width<bounds[1]||o.y-o.width>bounds[3])continue;
    ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.angle);ctx.scale(o.width,o.height);
-   const ice=ctx.createRadialGradient(0,0,0,0,0,1);
-   ice.addColorStop(0,`rgba(173,200,213,${o.opacity})`);
-   ice.addColorStop(.55,`rgba(151,181,199,${o.opacity*.56})`);
-   ice.addColorStop(1,"rgba(130,166,185,0)");
-   ctx.fillStyle=ice;ctx.fillRect(-1,-1,2,2);ctx.restore()
+   const wash=ctx.createRadialGradient(0,0,0,0,0,1);
+   wash.addColorStop(0,`rgba(${colors[0]},${o.opacity})`);
+   wash.addColorStop(.55,`rgba(${colors[1]},${o.opacity*.56})`);
+   wash.addColorStop(1,`rgba(${colors[2]},0)`);
+   ctx.fillStyle=wash;ctx.fillRect(-1,-1,2,2);ctx.restore()
   }
  }
  const frozenBanks=[],woodedBanks=[],lakeBanks=[];
@@ -1503,7 +1513,8 @@ function create(model,geometry,options={}){
   // R40: overlay the native water/dry-bank contact AFTER forest floor,
   // BEFORE source road/deck drawing. No physical geometry is touched.
   paintFallsShorelineTransition(ctx,bounds);
-  paintFrostbridgeMargins(ctx,bounds);
+  paintCrossingMargins(ctx,bounds,frostMarks,["173,200,213","151,181,199","130,166,185"]);
+  paintCrossingMargins(ctx,bounds,fallsMarks,["55,75,66","68,91,74","65,93,85"]);
   paintShoreArtwork(ctx,bounds);
   hollowreach?.paintVerges(ctx,bounds);
   woodland?.paintVerges(ctx,bounds);
@@ -1558,7 +1569,7 @@ function create(model,geometry,options={}){
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
   hollowreachShoreCount:hollowreach?.shoreCount||0,
-  woodlandJourney:!!woodland,woodlandRouteFloor:!!woodland?.routeFloorReady,
+  woodlandJourney:!!woodland,woodlandRouteFloor:!!woodland?.routeFloorReady,woodlandFallsDeck:!!woodland?.fallsDeckReady,
   woodlandRouteGround:woodland?.routeFloorPlacements??[],
   woodlandVerges:woodland?.vergeCount||0,woodlandShelves:woodland?.shelfCount||0,
   mossmereReeds:woodland?.mossmere?.reedCount||0,mossmerePads:woodland?.mossmere?.padCount||0,
