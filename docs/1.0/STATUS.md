@@ -4,7 +4,7 @@ The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, st
 
 **Technical progress verified locally** · 5% of the weighted 1.0 roadmap. Phase 0 is qualified locally. Phase 1 has evidence and working art changes, with its exit still pending.
 
-**AWAITING CREATOR OVERWORLD APPROVAL.** The private play link serves R228 at `ce53988a8c3b7a5ec169cb16b576f353139c2170`. Northwatch’s memorial, fork and northern ridge now have distinct close ground. The west road into Heatherwood blends into its dry shoulder. The exact offline survey has 604 landscape views across 12 regions. The next roadmap phase requires explicit creator appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Northwatch comparison](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#northwatch-memorial-terrace)
+**AWAITING CREATOR OVERWORLD APPROVAL.** The private play link serves R229 at `2cb202ec8e275a62fbcc9547d1e72f1356e89596`. The opening directions lead to the south bridge for Greenwood. The existing lower Coldpine road now blends into its dry shoulder. The exact offline survey has 604 landscape views across the 12 regions. The next roadmap phase requires explicit creator appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Opening playthrough](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#hollowreach-current-playthrough)
 
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
