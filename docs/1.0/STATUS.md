@@ -7,7 +7,7 @@ The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, st
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
 | 0. Recovery and technical baseline | 5% | Baseline repair qualified locally and in GitHub Actions. |
-| 1. Overworld art recovery | 18% | The creator rejected R94 and R107 on 2026-12-11. Repeated surfaces, straight-looking roads and floating trees remain the priorities. R122 extends the art recovery from Hollowreach and Frostbridge through the Thawline, Greenwood Falls and Mossmere, with scene-level work at Northwatch, Coldpine, Heatherwood, Old Crown, Smuggler’s Ravine and Worldscar. R122 checks terrain detail under the gameplay camera and captures the high-density landscape view. The creator’s full art checkpoint remains open. |
+| 1. Overworld art recovery | 18% | The creator rejected R94 and R107 on 2026-12-11. Repeated surfaces, straight-looking roads and floating trees remain the priorities. R126 extends the art recovery from Hollowreach and Frostbridge through the Thawline, Greenwood Falls and Mossmere, with scene-level work at Northwatch, Coldpine, Heatherwood, Old Crown, Smuggler’s Ravine and Worldscar. R126 places thirteen native-resolution ground paintings across all twelve regions and verifies them under the normal landscape camera. The creator’s full art checkpoint remains open. |
 | 2. Unified world, controls and perspective | 12% | Locked by creator art checkpoint |
 | 3. Settlements, traversal and interiors | 12% | Locked by creator art checkpoint |
 | 4. Combat, bestiary and ecology | 13% | Locked by creator art checkpoint |
