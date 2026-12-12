@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R194 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R196 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -245,6 +245,16 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_coldpine_saddle_crest.webp` | 1672 × 941. A quartz and rounded snow surface at Coldpine High Pass. | `64ee349b286ec1b8141812b7d14b610dad43049ce2ff27b0b8c08b2e818e54ca` |
 | `assets/veilward_coldpine_pass_saddle.webp` | 1672 × 1882. Two snow and gravel paintings through the east saddle and wind gap. | `b50bbd864d18b33a123f134bda1324ca4ceb1cab0ba0c2c2db09677f6bb0411c` |
 | `assets/veilward_coldpine_pass_lower_shelf.webp` | 1672 × 1882. Two paintings along the shingle descent and Northwatch span approach. | `cd486cc874e588c28f763380bcb5a34fb2f2d76c5a74cd81811a2c552e5dd34f` |
+| `assets/veilward_worldscar_standing_stones.webp` | 1748 × 1971. Four original silhouettes at the physical standing stones, with matching contacts and correct actor depth. | `82cec784246660b7c6529b49731b0d1f8ef881a88f83a66ac9010d5cb84ca1ca` |
+| `assets/veilward_worldscar_ceremonial_court.webp` | 1672 × 941. Worn flagstones and native ash in the original Worldscar court. | `c738dee6b984a3588778ca5f737b8c44d52344e8a93bee07d5ec942d053495b0` |
+| `assets/veilward_worldscar_northern_stone_ground.webp` | 1672 × 941. Wind-scoured schist and mica dust beneath the original north stone. | `064e23dd8524d60564f17e57b3d54eff9096ab081a1ddd1e275761f230bc2fc0` |
+| `assets/veilward_worldscar_eastern_stone_ground.webp` | 1672 × 941. Weathered ash and embedded shale surrounding the east stone. | `ce6be1038b694e12eeafa66a46010962ac082082c9936928d90875700a3a8041` |
+| `assets/veilward_worldscar_western_stone_ground.webp` | 1672 × 941. Compacted mauve gravel at the original west stone and carved stair. | `b8809de44f4f8211cc5f68ecf8848c1c5a6dcb880652138aba18a2e8b5fe2ef6` |
+| `assets/veilward_worldscar_southern_court_ground.webp` | 1672 × 941. Pale grit and warm slate near the original south stone. | `99748d2d9ab7dc0b853943d16ab16dcead760c42bb41651b8e8d0be6b0da3d93` |
+| `assets/veilward_thawline_camp_shelter.webp` | 2014 × 1054. Original canvas and split logs at the source camp placements, with grounded foot contacts. | `426eec7f01e588511c7a8907c97a079dd3edfbbb4a8d7e464910b3e5a4758eff` |
+| `assets/veilward_thawline_camp_court.webp` | 1672 × 941. Fine clay and compacted silt through the original wayside center. | `fcb2757cc9a6653dc3551de8ee6acb60778990b50be70ce0c7209bfbcfea3661` |
+| `assets/veilward_thawline_camp_snowmelt.webp` | 1672 × 941. Thawing soil and fine gravel on the first original lower track. | `cc72d8218e6d37aeb66b54c4d8d3eb68ac5358ee31ba1899e9e44110bbd90826` |
+| `assets/veilward_thawline_shelter_apron.webp` | 1672 × 941. Worn dry walking ground around the existing canvas shelter. | `0ecec8815ccd1da36ab05123f3244ee1407b551a4744737f3971be91cd16480a` |
 | `assets/veilward_worldscar_stair_treads.webp` | 2592 × 704. Four original low carved schist treads on the original western and southern flights. | `a200578dd3fb050445c4022f7f0722db246de94d5827889ccf55cc00f60f973b` |
 | `assets/veilward_worldscar_stair_landings.webp` | 1672 × 2823. Three unique ash, grit and schist surfaces from the western stair foot to the ring. | `5b5f60b7b5565af84a5ab18b58c1e275918cde942af7c033b156045384729560` |
 | `assets/veilward_worldscar_descent_landings.webp` | 1672 × 1882. Two near-camera worn slate landings on the original southern switchback. | `28eea4b55c41586eedc02a1a85364c88ba1e4c5c334362fb5684367e60605354` |
