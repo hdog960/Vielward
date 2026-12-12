@@ -285,7 +285,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length,378,"Native ground covers the original shores, landings, and regional routes");
+ assert.equal(winter.regionalGround.length,381,"Native ground covers the original shores, landings, and regional routes");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1838,7 +1838,7 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("mossmere-east-upland-junction-at-night",{...await routeVisit(mossmereEastRoad,2,false,.957),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,149,"All regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,152,"All regional ground sheets must decode at the gameplay camera");
  for(const [name,x,y] of [
   ["coldpine-open-western-snowfield",8980,7270],
   ["coldpine-open-upper-rim",10001,4886],
