@@ -13,13 +13,15 @@ const MEMORIAL_STONES="./assets/veilward_northwatch_memorial_treads.webp?v=1";
 const MEMORIAL_STONE_WIDTH=768,MEMORIAL_STONE_HEIGHT=240;
 const WORLDSCAR_STONES="./assets/veilward_worldscar_stair_treads.webp?v=1";
 const WORLDSCAR_STONE_WIDTH=1296,WORLDSCAR_STONE_HEIGHT=352;
+const CROWN_EAST_FLIGHTS="./assets/veilward_crown_east_native_flights.webp?v=1";
+const CROWN_FLIGHT_WIDTH=720,CROWN_FLIGHT_HEIGHT=236;
 const CROWN_EAST_STONES="./assets/veilward_crown_east_steps.webp?v=1";
 const RAVINE_DECK="./assets/veilward_ravine_rope_deck.webp?v=1";
 const STONEFORD_STONES="./assets/veilward_stoneford_steps.webp?v=1";
 const FORD_STONE_WIDTH=1672,FORD_STONE_HEIGHT=280;
 const MATERIAL_PIXELS=128;
 const STONE_WIDTH=448,STONE_HEIGHT=144,RAVINE_DECK_WIDTH=1400,RAVINE_DECK_HEIGHT=331;
-let materialTiles=null,ascentStones=null,northwatchLoopStones=null,memorialStones=null,worldscarStones=null,crownEastStones=null,ravineDeck=null,fordStones=null,materialLoad=null;
+let materialTiles=null,ascentStones=null,northwatchLoopStones=null,memorialStones=null,worldscarStones=null,crownEastStones=null,crownEastFlights=null,ravineDeck=null,fordStones=null,materialLoad=null;
 function loadRouteSheet(source,width,height){
  return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -54,10 +56,11 @@ function loadMaterials(){
   loadRouteSheet(MEMORIAL_STONES,MEMORIAL_STONE_WIDTH*2,MEMORIAL_STONE_HEIGHT*2),
   loadRouteSheet(WORLDSCAR_STONES,WORLDSCAR_STONE_WIDTH*2,WORLDSCAR_STONE_HEIGHT*2),
   loadRouteSheet(CROWN_EAST_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
+  loadRouteSheet(CROWN_EAST_FLIGHTS,CROWN_FLIGHT_WIDTH,CROWN_FLIGHT_HEIGHT*5),
   loadRouteSheet(RAVINE_DECK,RAVINE_DECK_WIDTH,RAVINE_DECK_HEIGHT),
   loadRouteSheet(STONEFORD_STONES,FORD_STONE_WIDTH,FORD_STONE_HEIGHT)])
-  .then(([ready,stones,loopStones,memorial,worldscar,eastStones,ropeDeck,ford])=>{
-   ascentStones=stones;northwatchLoopStones=loopStones;memorialStones=memorial;worldscarStones=worldscar;crownEastStones=eastStones;ravineDeck=ropeDeck;fordStones=ford;
+  .then(([ready,stones,loopStones,memorial,worldscar,eastStones,eastFlights,ropeDeck,ford])=>{
+   ascentStones=stones;northwatchLoopStones=loopStones;memorialStones=memorial;worldscarStones=worldscar;crownEastStones=eastStones;crownEastFlights=eastFlights;ravineDeck=ropeDeck;fordStones=ford;
    return ready
   });
  return materialLoad
@@ -821,6 +824,25 @@ function create(model,geometry,options={}){
   ctx.restore()
  }
 
+ const oldCrownFlights=[
+  [.126,506,110,-9,.034],[.310,462,104,8,-.043],[.528,371,119,-8,.013],
+  [.685,448,114,9,-.022],[.879,476,124,-4,.023]
+ ];
+ function paintCrownEastFlights(ctx,road,bounds){
+  for(const [cell,[at,width,depth,offset,yaw]] of oldCrownFlights.entries()){
+   const distance=road.total*at;
+   const [a,b,prior,length]=road.parts.find(([, ,from,size])=>from+size>=distance);
+   const t=(distance-prior)/length,dx=(b[0]-a[0])/length,dy=(b[1]-a[1])/length;
+   const x=a[0]+(b[0]-a[0])*t-dy*offset,y=a[1]+(b[1]-a[1])*t+dx*offset;
+   if(!closeTo(bounds,[x,y],[x,y],width*.63))continue;
+   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx)+yaw);
+   ctx.imageSmoothingEnabled=true;
+   ctx.globalAlpha=.91;
+   ctx.drawImage(crownEastFlights,0,cell*CROWN_FLIGHT_HEIGHT,CROWN_FLIGHT_WIDTH,CROWN_FLIGHT_HEIGHT,
+    -width*.5,-depth*.5,width,depth);
+   ctx.restore()
+  }
+ }
  function ribbon(ctx,e,bounds){
   if(paintTread(ctx,e,bounds))return;
   if(woodland?.treatsStair(e)){
@@ -831,6 +853,7 @@ function create(model,geometry,options={}){
   const stair=e.kind==="stairs"||e.slope==="stairs",
    steep=e.kind==="switchback"||e.slope==="switchback";
   const localStone=erodedAscents.get(e.id);
+  if(localStone===crownEastAscent&&crownEastFlights){paintCrownEastFlights(ctx,e,bounds);return}
   if(localStone){paintErodedAscent(ctx,e,bounds,localStone);return}
   if((stair||steep)&&stoneAscent(ctx,e,bounds,steep&&!stair))return;
   if(woodlandEdge(e)){paintWoodlandTrail(ctx,e,bounds);return}
@@ -1173,5 +1196,5 @@ function create(model,geometry,options={}){
   get naturalTreads(){return !!materialTiles&&typeof DOMMatrix!=="undefined"}}
 }
 window.VeilwardRoutes={version:VERSION,create,deckTypes,loadMaterials,
- get materialsReady(){return !!materialTiles},get memorialStonesReady(){return !!memorialStones},get worldscarStonesReady(){return !!worldscarStones},get stonefordReady(){return !!fordStones},get ascentStonesReady(){return !!ascentStones}};
+ get materialsReady(){return !!materialTiles},get memorialStonesReady(){return !!memorialStones},get worldscarStonesReady(){return !!worldscarStones},get stonefordReady(){return !!fordStones},get ascentStonesReady(){return !!ascentStones},get crownEastFlightsReady(){return !!crownEastFlights}};
 })();

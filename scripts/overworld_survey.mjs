@@ -255,6 +255,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.ascentStonesReady), true, "The original painted ascent stones must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardWoodlandArt.fallsFlightsReady),true,"All five native Falls flights must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardRoutes.crownEastFlightsReady),true,"The five Old Crown limestone flights must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.memorialStonesReady), true, "The four memorial tread profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.worldscarStonesReady), true, "The original Worldscar tread profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
@@ -733,8 +734,11 @@ try {
   ["crown-bypass-ironbank","oldroad_w--oldroad_e",.49],
   ["crown-bypass-slate-fan","oldroad_w--oldroad_e",.683],
   ["crown-bypass-east-junction","oldroad_w--oldroad_e",.897],
+  ["crown-east-native-upper-flight","oldroad_tower--oldroad_e",.126],
   ["crown-east-stair-top","oldroad_tower--oldroad_e",.156],
+  ["crown-east-native-middle-flight","oldroad_tower--oldroad_e",.528],
   ["crown-east-open-landing","oldroad_tower--oldroad_e",.49],
+  ["crown-east-native-final-flight","oldroad_tower--oldroad_e",.879],
   ["crown-east-stair-foot","oldroad_tower--oldroad_e",.825],
   ["falls-south-loam","falls_w--mossmere_w",.255],
   ["mossmere-west-stony-landing","mossmere_w--island",.077],
@@ -897,6 +901,11 @@ try {
   }
   if(name==="worldscar-descent-upper-flight"||name==="worldscar-descent-slate-shoulder")
    assert.ok(sources.includes("./assets/veilward_worldscar_descent_landings.webp?v=1"),`The original crushed-slate landing must be resident at ${name}`);
+  if(id==="oldroad_tower--oldroad_e"){
+   assert.ok(sources.includes("./assets/veilward_crown_east_switchback_ground.webp?v=2"),`Native east descent ground must decode at ${name}`);
+   const elevation=await page.evaluate(({x,y})=>window.surveyStream.geometry.elevationAt(x,y),point);
+   assert.ok(Math.abs(elevation-(4-position))<.01,`The Old Crown east descent must keep its source grade at ${name}`)
+  }
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
