@@ -237,7 +237,9 @@ function drawPreviewNight(view,zoom){
 }
 function renderWorldPreview(){
  const s=worldPreview.stream;if(!s)return;
- g.setTransform(1,0,0,1,0,0);
+ const deviceScale=Math.max(1,Math.min(2,window.devicePixelRatio||1,Math.sqrt(2400000/(vw*vh))));
+ sizeGameCanvas(deviceScale);
+ g.setTransform(cv.width/vw,0,0,cv.height/vh,0,0);
  g.fillStyle="#748f8f";g.fillRect(0,0,vw,vh);
  const adaptiveZoom=s.framing?.(vw,vh,WORLD_ZOOM).zoom||WORLD_ZOOM;
  const view=s.render(g,vw,vh,adaptiveZoom,worldPreview.lastDt);
@@ -267,7 +269,12 @@ function circle(c,x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyl
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function imgText(c,t,x,y,size=12,color="#f0e4c7",align="center"){c.font="bold "+size+"px Georgia";c.textAlign=align;c.strokeStyle="#15202a";c.lineWidth=3;c.strokeText(t,x,y);c.fillStyle=color;c.fillText(t,x,y)}
-function resize(){vw=innerWidth;vh=innerHeight;cv.width=vw;cv.height=vh;g.imageSmoothingEnabled=false}
+function sizeGameCanvas(scale=1){
+ const width=Math.round(vw*scale),height=Math.round(vh*scale);
+ if(cv.width===width&&cv.height===height)return;
+ cv.width=width;cv.height=height;g.imageSmoothingEnabled=false
+}
+function resize(){vw=innerWidth;vh=innerHeight;sizeGameCanvas()}
 addEventListener("resize",resize);resize();
 function notify(s){$("toast").textContent=s;$("toast").style.display="block";toastTime=2.7}
 function setHint(s){hint=s;$("hint").textContent=s;$("hint").style.display=s?"block":"none"}
@@ -903,6 +910,7 @@ updateUI()
 }
 function render(){
 if(worldPreview.enabled){renderWorldPreview();return}
+sizeGameCanvas();
 g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,vw,vh);
 const sceneImage=window.VeilwardArt?.background(p.zone);
 if(!terrainCache[p.zone]||(sceneImage&&terrainCache[p.zone]._sceneImage!==sceneImage))generate(p.zone);
