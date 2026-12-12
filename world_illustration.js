@@ -52,19 +52,21 @@ function stampHabitat(ctx,kind,x,y,width,flip=false,contact=treeContacts[kind]||
  ctx.restore();
  return true
 }
+function paintPlantContact(ctx,x,y,width){
+ if(typeof ctx.createRadialGradient!=="function")return;
+ ctx.save();ctx.translate(x,y);ctx.scale(width*.19,width*.10);
+ const contact=ctx.createRadialGradient(0,0,.14,0,0,1);
+ contact.addColorStop(0,"rgba(39,27,20,.47)");
+ contact.addColorStop(.58,"rgba(39,27,20,.19)");
+ contact.addColorStop(1,"rgba(39,27,20,0)");
+ ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);ctx.restore()
+}
 function stampRavinePlant(ctx,o,atlas,width,flip){
  if(!atlas)return false;
  const cell=clamp(Math.floor((o.variant??0)*3),0,2),scale=width/RAVINE_PLANT_WIDTH;
+ paintPlantContact(ctx,o.x,o.y,width);
  ctx.save();ctx.imageSmoothingEnabled=true;
  ctx.translate(o.x,o.y);
- if(typeof ctx.createRadialGradient==="function"){
-  ctx.save();ctx.scale(width*.19,width*.10);
-  const contact=ctx.createRadialGradient(0,0,.14,0,0,1);
-  contact.addColorStop(0,"rgba(39,27,20,.47)");
-  contact.addColorStop(.58,"rgba(39,27,20,.19)");
-  contact.addColorStop(1,"rgba(39,27,20,0)");
-  ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);ctx.restore()
- }
  ctx.scale(flip?-1:1,1);
  ctx.drawImage(atlas,cell*RAVINE_PLANT_WIDTH,0,RAVINE_PLANT_WIDTH,RAVINE_PLANT_HEIGHT,
   -width*.5,-RAVINE_PLANT_FOOT*scale,width,RAVINE_PLANT_HEIGHT*scale);
@@ -232,8 +234,9 @@ function create(model,geometry,options={}){
    else if(lightSnow(o.x,o.y)>.41)
     kind=o.kind==="pine"?"windpine":"thawBirch";
    if(kind==="uplandLarch")return stampHabitat(ctx,kind,o.x,o.y,clamp(radius*4.65,148,335),flip);
-   const width=kind==="spruce"?radius*2.65:radius*(kind==="juniper"?3.9:3.45);
-   return stampHabitat(ctx,kind,o.x,o.y,clamp(width,95,310),flip)
+   const width=clamp(kind==="spruce"?radius*2.65:radius*(kind==="juniper"?3.9:3.45),95,310);
+   if(region==="old_crown")paintPlantContact(ctx,Math.round(o.x),Math.round(o.y),width*1.25);
+   return stampHabitat(ctx,kind,o.x,o.y,width,flip)
   }
   if(o.kind==="boulder"||o.kind==="snowstone"){
    const kind=lightSnow(o.x,o.y)>.63?(flip?"snowbank":"micaScrub"):"scree";

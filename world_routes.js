@@ -9,10 +9,11 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ROUTE_MATERIAL="./assets/veilward_route_materials.webp?v=1";
 const ASCENT_STONES="./assets/veilward_ascent_stones.webp?v=1";
 const NORTHWATCH_LOOP_STONES="./assets/veilward_northwatch_loop_steps.webp?v=1";
+const CROWN_EAST_STONES="./assets/veilward_crown_east_steps.webp?v=1";
 const RAVINE_DECK="./assets/veilward_ravine_rope_deck.webp?v=1";
 const MATERIAL_PIXELS=128;
 const STONE_WIDTH=448,STONE_HEIGHT=144,RAVINE_DECK_WIDTH=1400,RAVINE_DECK_HEIGHT=331;
-let materialTiles=null,ascentStones=null,northwatchLoopStones=null,ravineDeck=null,materialLoad=null;
+let materialTiles=null,ascentStones=null,northwatchLoopStones=null,crownEastStones=null,ravineDeck=null,materialLoad=null;
 function loadRouteSheet(source,width,height){
  return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -44,9 +45,10 @@ function loadMaterials(){
  }).catch(()=>false);
  materialLoad=Promise.all([materials,loadRouteSheet(ASCENT_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
   loadRouteSheet(NORTHWATCH_LOOP_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
+  loadRouteSheet(CROWN_EAST_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
   loadRouteSheet(RAVINE_DECK,RAVINE_DECK_WIDTH,RAVINE_DECK_HEIGHT)])
-  .then(([ready,stones,loopStones,ropeDeck])=>{
-   ascentStones=stones;northwatchLoopStones=loopStones;ravineDeck=ropeDeck;
+  .then(([ready,stones,loopStones,eastStones,ropeDeck])=>{
+   ascentStones=stones;northwatchLoopStones=loopStones;crownEastStones=eastStones;ravineDeck=ropeDeck;
    return ready
   });
  return materialLoad
@@ -71,6 +73,8 @@ const crownAscent={material:"limestone",grit:"rgba(103,81,53,.23)",face:"rgba(71
  slabs:["#91846b","#89775c","#a29274","#9a8c71"],sprite:2,pitch:82,flight:330};
 const crownWestAscent={...crownAscent,embedded:true,grit:"rgba(103,81,53,.17)",pitch:82,
  flights:[[.026,.144],[.195,.315],[.385,.452],[.545,.680],[.742,.870],[.912,.980]]};
+const crownEastAscent={...crownAscent,embedded:true,grit:"rgba(91,68,52,.14)",pitch:91,
+ flights:[[.060,.190],[.252,.381],[.475,.558],[.636,.745],[.820,.950]]};
 const scarAscent={material:"slate",grit:"rgba(100,90,117,.29)",face:"rgba(57,48,69,.68)",rim:"rgba(184,169,190,.38)",
  footings:"rgba(61,51,65,.32)",slabs:["#858194","#706a81","#918899","#7a738b"],sprite:3,pitch:64,flight:470};
 const scarDescent={...scarAscent,grit:"rgba(87,64,64,.33)",footings:"rgba(45,33,41,.24)",
@@ -83,7 +87,7 @@ const northwatchLoopSteps={...northwatchAscent,grit:"rgba(106,104,98,.19)",
  flights:[[.029,.145],[.190,.301],[.351,.45],[.518,.629],[.678,.792],[.838,.971]]};
 const fallsAscent={material:"limestone",grit:"rgba(77,84,58,.25)",face:"rgba(57,56,42,.71)",rim:"rgba(189,188,145,.38)",
  slabs:["#969071","#887f67","#a49b7f","#817c61"],sprite:1,pitch:82,flight:495};
-const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownWestAscent],["oldroad_tower--oldroad_e",crownAscent],
+const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownWestAscent],["oldroad_tower--oldroad_e",crownEastAscent],
  ["worldscar_stairs--worldscar_ring",scarAscent],["worldscar_ring--worldscar_return",scarDescent],
  ["northwatch_stairs--northwatch_plaza",northwatchAscent],["northwatch_loop--northwatch_stairs",northwatchLoopSteps]]);
 function hash(x,y,k=0){let n=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(k|0,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
@@ -204,6 +208,7 @@ function create(model,geometry,options={}){
  const marketWear={material:"earth",shade:"86,72,50",dust:"171,150,114",contrast:.36};
  const oldRoadWear={material:"earth",shade:"70,60,43",dust:"150,131,101",contrast:.32};
  const crownGradeWear={material:"limestone",shade:"75,60,45",dust:"171,139,99",contrast:.36};
+ const crownBypassWear={material:"slate",shade:"72,58,45",dust:"173,149,120",contrast:.29};
  const frozenWear={material:"slate",shade:"68,72,76",dust:"140,137,124",contrast:.26};
  const thawWear={material:"earth",shade:"68,60,51",dust:"149,124,94",contrast:.27};
  const woodlandLoam={material:"earth",shade:"55,56,39",dust:"135,113,76",contrast:.24};
@@ -242,6 +247,9 @@ function create(model,geometry,options={}){
    [.39,.33,.34],[.53,-.77,.74],[.65,.70,.84],[.81,-.65,.60],[1,0,.69]]]],
   ["greenwood_east--oldroad_w",[oldRoadWear,[[0,0,.74],[.14,-.70,.79],[.28,.79,.68],
    [.43,.34,.27],[.54,-.77,.75],[.68,.71,.82],[.85,-.70,.56],[1,0,.76]]]],
+  ["oldroad_w--oldroad_e",[crownBypassWear,[[0,0,.68],[.075,.62,.78],[.17,-.75,.66],[.237,-.26,.30],
+   [.334,.76,.62],[.423,-.71,.75],[.51,-.34,.32],[.587,.73,.79],[.692,.29,.23],
+   [.756,-.74,.79],[.839,.76,.63],[.918,.33,.36],[1,0,.73]]]],
   ["oldroad_e--ravine_w",[ravineRimWear,[[0,0,.68],[.12,.71,.70],[.24,-.79,.82],
    [.36,-.22,.36],[.48,.73,.70],[.60,-.68,.79],[.72,-.29,.44],[.85,.78,.82],[1,0,.76]]]],
   ["worldscar_return--ravine_high",[ravineRimWear,[[0,0,.63],[.09,.71,.89],[.19,-.81,.70],[.28,-.28,.35],
@@ -461,7 +469,9 @@ function create(model,geometry,options={}){
   const routeSeed=roadSeed(e.id),uphill=e.toHeight>=e.fromHeight?1:-1;
   const radius=e.halfWidth;
   const loopStones=stone===northwatchLoopSteps&&northwatchLoopStones;
-  const stoneSheet=loopStones||ascentStones;
+  const eastStones=stone===crownEastAscent&&crownEastStones;
+  const variedStones=loopStones||eastStones;
+  const stoneSheet=variedStones||ascentStones;
   const stoneTexture=materialPattern(ctx,stone.material,e.path[0],routeSeed%37,.80,.71);
   const bedOpacity=loopStones?.40:1;
   ctx.save();
@@ -500,21 +510,22 @@ function create(model,geometry,options={}){
      if(landing)continue;
      const width=(left+right)*(1.07+wear*.22);
      const widthLimit=2*(radius-Math.abs(radius*drift*.68)-5);
-     const treadWidth=stone.footings ? Math.min(width*(loopStones?.76+exposed*.39:1.17),widthLimit) : width;
-     const height=loopStones?treadWidth*STONE_HEIGHT/STONE_WIDTH*(1.24+wear*.23):
+     const treadWidth=variedStones ? Math.min(width*(.76+exposed*.39),widthLimit) :
+      stone.footings ? Math.min(width*1.17,widthLimit) : width;
+     const height=variedStones?treadWidth*STONE_HEIGHT/STONE_WIDTH*(1.24+wear*.23):
       pitch*(stone.embedded ? .79+wear*.19 : stone.footings ? .93+wear*.13 : .66+wear*.20);
      ctx.save();ctx.imageSmoothingEnabled=true;
      ctx.translate(x,y);
      // The painted lip faces downhill along the same physical stair.
      ctx.rotate(Math.atan2(riseX*uphill,-riseY*uphill)+(wear-.5)*.24);
-     if(stone.footings&&!loopStones){
+     if(stone.footings&&!variedStones){
       ctx.fillStyle=stone.footings;
       ctx.beginPath();ctx.ellipse(0,height*.08,treadWidth*.53,height*.61,0,0,TAU);ctx.fill()
      }
-     ctx.globalAlpha=loopStones ? .36+exposed*.54 : stone.embedded ? .51+wear*.27 : .75+wear*.18;
-     if(stone.flights&&!loopStones)ctx.globalAlpha*=.58+exposed*.42;
+     ctx.globalAlpha=variedStones ? .36+exposed*.54 : stone.embedded ? .51+wear*.27 : .75+wear*.18;
+     if(stone.flights&&!variedStones)ctx.globalAlpha*=.58+exposed*.42;
      if(hash(i,routeSeed,49)>.5)ctx.scale(-1,1);
-     const sprite=loopStones?Math.floor(hash(Math.floor(distance/28),routeSeed,58)*4):stone.sprite;
+     const sprite=variedStones?Math.floor(hash(Math.floor(distance/28),routeSeed,58)*4):stone.sprite;
      ctx.drawImage(stoneSheet,(sprite%2)*STONE_WIDTH,Math.floor(sprite/2)*STONE_HEIGHT,
       STONE_WIDTH,STONE_HEIGHT,-treadWidth*.5,-height*.5,treadWidth,height);
      ctx.restore();
