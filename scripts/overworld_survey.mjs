@@ -229,16 +229,17 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.ascentStonesReady), true, "The original painted ascent stones must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.heatherwoodGround.length, 23, "The twenty-three regional paintings cover the Heatherwood roads and their branches");
- assert.equal(winter.residentHeatherwoodSheets, 0, "The Heatherwood paintings should remain offscreen at Hollowreach entry");
+ assert.equal(winter.regionalGround.length, 27, "The regional paintings cover Heatherwood roads and the Frostbridge landings");
+ assert.equal(winter.residentGroundSheets, 0, "Distant ground should remain outside the Hollowreach entry view");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
  });
  assert.ok(cameraScale.zoom*cameraScale.chunkWidth/cameraScale.pixelsPerChunk<=1.05, "The terrain cache must cover the normal camera at close to one texel per CSS pixel");
- for(const {width,height,sourceWidth,sourceHeight} of [...winter.gameplayGround,...winter.heatherwoodGround])
+ for(const {width,height,sourceWidth,sourceHeight} of [...winter.gameplayGround,...winter.regionalGround])
   assert.ok(Math.max(width/sourceWidth,height/sourceHeight)*cameraScale.zoom<=1, "Detail artwork must stay within its native pixel density at game zoom");
  assert.equal(winter.hollowreachLandscape, true, "The Hollowreach journey must load offline and use the source bridge");
  const spruceContacts = await page.evaluate(() => {
@@ -296,7 +297,7 @@ try {
  const market = await page.evaluate(() => {
   const world=window.surveyStream;
   const {x,y}=world.player;
-  const prepared=world.art.diagnostics().residentHeatherwoodSources.includes("./assets/veilward_heatherwood_market_road_ground.webp?v=1");
+  const prepared=world.art.diagnostics().residentGroundSources.includes("./assets/veilward_heatherwood_market_road_ground.webp?v=1");
   return {x,y,prepared};
  });
  assert.deepEqual(market,{x:63900,y:41520,prepared:true},"The atlas must prepare the ground before visiting the original market");
@@ -307,7 +308,7 @@ try {
  const cave = await page.evaluate(() => {
   const world=window.surveyStream;
   const {x,y}=world.player;
-  const prepared=world.art.diagnostics().residentHeatherwoodSources.includes("./assets/veilward_market_cave_shelf_ground.webp?v=1");
+  const prepared=world.art.diagnostics().residentGroundSources.includes("./assets/veilward_market_cave_shelf_ground.webp?v=1");
   return {x,y,prepared};
  });
  assert.deepEqual(cave,{x:66600,y:37320,prepared:true},"The atlas must prepare the approach before visiting the original cave threshold");
@@ -457,17 +458,22 @@ try {
   ["heath-greenwood-old-crown","heather_path--greenwood_east",.50],
   ["heath-greenwood-copper-litter","heather_path--greenwood_east",.64],
   ["heath-greenwood-fern-loam","heather_path--greenwood_east",.78],
-  ["heath-greenwood-woodland-floor","heather_path--greenwood_east",.92]
+  ["heath-greenwood-woodland-floor","heather_path--greenwood_east",.92],
+  ["frostbridge-west-drift","bridge_w--bridge_e",.155],
+  ["frostbridge-west-landing","bridge_w--bridge_e",.405],
+  ["frostbridge-east-landing","bridge_w--bridge_e",.652],
+  ["frostbridge-east-thaw","bridge_w--bridge_e",.90]
  ]){
   const point=await routeVisit(id,2,false,position);
-  const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentHeatherwoodSources);
-  assert.ok(sources.length>0, `The Heatherwood ground must decode offline at ${name}`);
+  const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
+  assert.ok(sources.length>0, `The regional ground must decode offline at ${name}`);
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,8,"All eight regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,9,"All nine regional ground sheets must decode at the gameplay camera");
+ await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await jump("village");
- await page.waitForFunction(()=>window.surveyStream.art.diagnostics().residentHeatherwoodSheets===0);
+ await page.waitForFunction(()=>window.surveyStream.art.diagnostics().residentGroundSheets===0);
  await tap("#pauseBtn");
  await tap("#worldPreviewBtn");
  await page.waitForFunction(() => document.querySelector("#game").width===844);

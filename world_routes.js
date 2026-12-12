@@ -712,11 +712,14 @@ function create(model,geometry,options={}){
    if(snowyApproach)hollowreach.paintWear(ctx,frostApproaches,bounds,7)
   }
   const cap=span?"butt":"round";
+  let paintedTimber=false;
   if(woodedApproach)woodland.bridgeDeck(ctx,e,span,bounds);
   else{
    strokePath(ctx,deckPath,"rgba(23,35,47,.65)",e.halfWidth*1.78+19,cap);
    strokePath(ctx,deckPath,style.dark,e.halfWidth*1.73+7,cap);
-   strokePath(ctx,deckPath,surface||style.bed,e.halfWidth*(surface?1.66:1.53),cap);
+   const width=e.halfWidth*(surface?1.66:1.53);
+   paintedTimber=!!(snowyApproach&&deckPath.length===2&&hollowreach.paintDeck?.(ctx,deckPath[0],deckPath[1],width));
+   if(!paintedTimber)strokePath(ctx,deckPath,surface||style.bed,width,cap);
   }
   const full=e.total;
   for(const [a,b,prior,len] of e.parts){
@@ -786,8 +789,8 @@ function create(model,geometry,options={}){
     if(span){
      // Dry approaches keep their real guard as low masonry. The raised
      // balustrade and post silhouettes begin at the source water span.
-     for(const [from,to] of [[start,Math.min(end,span.start)],[Math.max(start,span.end),end]]){
-      if(snowyApproach){hollowreach.paintCoping(ctx,e,from,to,offset,bounds);continue}
+     for(const [from,to,bankAt] of [[start,Math.min(end,span.start),span.start],[Math.max(start,span.end),end,span.end]]){
+      if(snowyApproach){hollowreach.paintCoping(ctx,e,from,to,offset,bounds,bankAt);continue}
       if(woodedApproach||lakeApproach||ravineApproach){woodland.bridgeCoping(ctx,e,from,to,offset,span,bounds);continue}
       const coping=routeSection(e,from,to,offset);
       if(coping.length<2)continue;
@@ -813,7 +816,7 @@ function create(model,geometry,options={}){
    landing(ctx,e.path[0],[(a[1][0]-a[0][0])/d0,(a[1][1]-a[0][1])/d0],style,e.halfWidth);
    landing(ctx,e.path[e.path.length-1],[(z[1][0]-z[0][0])/dz,(z[1][1]-z[0][1])/dz],style,e.halfWidth)
   }
-  if(span&&deckPath.length>1&&!woodedApproach&&!lakeApproach){
+  if(span&&deckPath.length>1&&!woodedApproach&&!lakeApproach&&!paintedTimber){
    for(const [end,neighbor] of [[deckPath[0],deckPath[1]],[deckPath.at(-1),deckPath.at(-2)]]){
     const dx=neighbor[0]-end[0],dy=neighbor[1]-end[1],length=Math.hypot(dx,dy)||1;
     landing(ctx,end,[dx/length,dy/length],style,e.halfWidth)

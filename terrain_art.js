@@ -42,7 +42,7 @@ const DETAIL_WORLDSCAR_RIDGE="./assets/veilward_worldscar_ridge_ground.webp?v=2"
 const DETAIL_WIDTH=1672,DETAIL_HEIGHT=941;
 const DETAIL_ATLASES=[[DETAIL_GROUND,2],[DETAIL_MIDLAND,2],[DETAIL_SETTLEMENT,2],[DETAIL_LANDMARK,2],
  [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1],[DETAIL_COLDPINE_PASS,2,3],[DETAIL_WORLDSCAR_RIDGE,2,4]];
-const HEATHERWOOD_GROUND=[
+const REGIONAL_TRAIL_GROUND=[
  ["mossmere_e--commons","./assets/veilward_mossmere_meadow_ground.webp?v=1",[.16,.49,.82]],
  ["commons--heather_path","./assets/veilward_heatherwood_commons_ground.webp?v=1",[.16,.49,.82]],
  ["heather_path--ravine_w","./assets/veilward_heatherwood_ravine_ground.webp?v=1",[.16,.49,.82]],
@@ -50,7 +50,8 @@ const HEATHERWOOD_GROUND=[
  ["market--cave_mouth","./assets/veilward_market_cave_shelf_ground.webp?v=1",[.15,.48,.81]],
  ["heather_path--greenwood_east","./assets/veilward_heath_old_road_ground.webp?v=1",[.08,.22,.36]],
  ["heather_path--greenwood_east","./assets/veilward_old_crown_east_ground.webp?v=1",[.50,.64]],
- ["heather_path--greenwood_east","./assets/veilward_greenwood_east_road_ground.webp?v=1",[.78,.92]]
+ ["heather_path--greenwood_east","./assets/veilward_greenwood_east_road_ground.webp?v=1",[.78,.92]],
+ ["bridge_w--bridge_e","./assets/veilward_frostbridge_landings_ground.webp?v=1",[.155,.405,.652,.90]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -402,7 +403,7 @@ function create(model,geometry,options={}){
   }
  }
  for(const painting of detailAreas)painting.bounds=paintingBounds(painting);
- const heatherwoodGround=HEATHERWOOD_GROUND.flatMap(([id,url,stations])=>{
+ const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations])=>{
   const reach=roads.find(road=>road.id===id);
   const areas=stations.map((at,cell)=>roadPainting(reach,cell,at,2140,1200)).filter(Boolean);
   if(!areas.length)return [];
@@ -414,7 +415,7 @@ function create(model,geometry,options={}){
  function prepareGround(bounds){
   const now=Date.now();
   let pending;
-  for(const sheet of heatherwoodGround){
+  for(const sheet of regionalGround){
    if(!groundIntersects(bounds,sheet.bounds)){
     if(sheet.panels&&now-sheet.usedAt>6000)sheet.panels=null;
     continue
@@ -603,6 +604,43 @@ function create(model,geometry,options={}){
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
  const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
+ const frostMarks=[];
+ const crossing=roads.find(road=>road.crossing==="frostbridge_main");
+ const crossingSpan=routeArt?.crossings?.find(item=>item.id===crossing?.id)?.wetSpan;
+ if(frostbridge&&crossingSpan){
+  const center=roadPainting(crossing,0,crossingSpan.center/crossing.total,0,0);
+  for(let i=1;i<frostbridge.line.length;i++){
+   const a=frostbridge.line[i-1],b=frostbridge.line[i],dx=b[0]-a[0],dy=b[1]-a[1];
+   const length=Math.hypot(dx,dy);
+   if(!length||!inBounds([a,b],[center.x-880,center.y-880,center.x+880,center.y+880]))continue;
+   const nx=-dy/length,ny=dx/length,angle=Math.atan2(dy,dx),steps=Math.ceil(length/45);
+   for(let j=0;j<steps;j++){
+    const fraction=(j+.5)/steps,x=a[0]+dx*fraction,y=a[1]+dy*fraction;
+    const fade=Math.max(0,Math.min(1,(810-Math.hypot(x-center.x,y-center.y))/210));
+    if(!fade)continue;
+    for(const side of [-1,1]){
+     const along=side*frostbridge.halfWidth,bankX=x+nx*along,bankY=y+ny*along;
+     if(geometry.waterAt(x+nx*(along-side*26),y+ny*(along-side*26),0)?.id!==frostbridge.id||
+        geometry.waterAt(x+nx*(along+side*27),y+ny*(along+side*27),0))continue;
+     const variation=hash(i*121+j,j+side*413,91);
+     frostMarks.push({x:bankX,y:bankY,angle,width:28+variation*29,height:25+variation*22,
+      opacity:fade*(.19+variation*.27)})
+    }
+   }
+  }
+ }
+ function paintFrostbridgeMargins(ctx,bounds){
+  if(typeof ctx.createRadialGradient!=="function")return;
+  for(const o of frostMarks){
+   if(o.x+o.width<bounds[0]||o.x-o.width>bounds[2]||o.y+o.width<bounds[1]||o.y-o.width>bounds[3])continue;
+   ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.angle);ctx.scale(o.width,o.height);
+   const ice=ctx.createRadialGradient(0,0,0,0,0,1);
+   ice.addColorStop(0,`rgba(173,200,213,${o.opacity})`);
+   ice.addColorStop(.55,`rgba(151,181,199,${o.opacity*.56})`);
+   ice.addColorStop(1,"rgba(130,166,185,0)");
+   ctx.fillStyle=ice;ctx.fillRect(-1,-1,2,2);ctx.restore()
+  }
+ }
  const frozenBanks=[],woodedBanks=[],lakeBanks=[];
  if(shoreAtlas){
   const close=ring=>ring?.length?[...ring,ring[0]]:[];
@@ -1154,7 +1192,7 @@ function create(model,geometry,options={}){
    }else drawGroundPainting(ctx,panel,x-width*.5,y-height*.5,width,height,cache)
   }
   for(const area of detailAreas)draw(area,detailGround[area.cell],true);
-  for(const sheet of heatherwoodGround){
+  for(const sheet of regionalGround){
    if(!sheet.panels||!groundIntersects(sheet.bounds,bounds))continue;
    for(const area of sheet.areas)draw(area,sheet.panels[area.cell],false)
   }
@@ -1462,6 +1500,7 @@ function create(model,geometry,options={}){
   // R40: overlay the native water/dry-bank contact AFTER forest floor,
   // BEFORE source road/deck drawing. No physical geometry is touched.
   paintFallsShorelineTransition(ctx,bounds);
+  paintFrostbridgeMargins(ctx,bounds);
   paintShoreArtwork(ctx,bounds);
   hollowreach?.paintVerges(ctx,bounds);
   woodland?.paintVerges(ctx,bounds);
@@ -1503,14 +1542,14 @@ function create(model,geometry,options={}){
   }
  }
  function diagnostics(){
-  const resident=heatherwoodGround.filter(sheet=>sheet.panels);
+  const resident=regionalGround.filter(sheet=>sheet.panels);
   return{version:VERSION,atlasWidth:atlas.width,atlasHeight:atlas.height,
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
   gameplayGround:detailAreas.filter(({cell})=>detailGround[cell])
    .map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})),
-  heatherwoodGround:heatherwoodGround.flatMap(sheet=>sheet.areas.map(({width,height})=>
+  regionalGround:regionalGround.flatMap(sheet=>sheet.areas.map(({width,height})=>
    ({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT}))),
-  residentHeatherwoodSheets:resident.length,residentHeatherwoodSources:resident.map(sheet=>sheet.url),
+  residentGroundSheets:resident.length,residentGroundSources:resident.map(sheet=>sheet.url),
   groundBitmapCount:groundBitmaps.size,groundBitmapLimit:MAX_GROUND_BITMAPS,
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,

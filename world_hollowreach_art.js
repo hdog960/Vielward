@@ -6,6 +6,7 @@
 "use strict";
 
 const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=4";
+const BRIDGE_DECK="./assets/veilward_frostbridge_timber.webp?v=1";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const TREE_WIDTH=156,TREE_HEIGHT=256;
 const VERGE_WIDTH=220,VERGE_HEIGHT=104;
@@ -21,19 +22,20 @@ const eastLane=[
  [.48,-.62,.89],[.61,-.14,.57],[.73,.64,1.06],[.87,-.58,.72],[1,0,.94]
 ];
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-let atlas=null,loading=null;
+let atlas=null,bridgeDeck=null,loading=null;
 
-function load(){
- if(!loading)loading=new Promise(resolve=>{
+function loadPainting(url,width,height){
+ return new Promise(resolve=>{
   const image=new Image();
   image.decoding="async";
-  image.onload=()=>{
-   if(image.naturalWidth===2112&&image.naturalHeight===2176)atlas=image;
-   resolve(!!atlas)
-  };
-  image.onerror=()=>resolve(false);
-  image.src=ATLAS
- }).catch(()=>false);
+  image.onload=()=>resolve(image.naturalWidth===width&&image.naturalHeight===height?image:null);
+  image.onerror=()=>resolve(null);
+  image.src=url
+ }).catch(()=>null)
+}
+function load(){
+ if(!loading)loading=Promise.all([loadPainting(ATLAS,2112,2176),loadPainting(BRIDGE_DECK,1672,337)])
+  .then(([winter,timber])=>{atlas=winter;bridgeDeck=timber;return !!atlas});
  return loading
 }
 
@@ -204,14 +206,15 @@ function create(geometry,footprint){
    ctx.restore()
   }
  }
- function paintCoping(ctx,route,from,to,offset,bounds){
+ function paintCoping(ctx,route,from,to,offset,bounds,bankAt=(from+to)*.5){
   const side=Math.sign(offset);
   for(let i=0,at=from+42;at<to-26;i++,at+=122+Math.abs(Math.sin(i*2.43+side))*54){
    const p=onRoad(route,at),x=p.x+p.nx*offset,y=p.y+p.ny*offset;
    if(!visible(x,y,98,bounds))continue;
    const width=104+Math.abs(Math.sin(i*1.8+side))*52;
    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(-p.nx,p.ny));
-   ctx.globalAlpha=.62+(i%3)*.09;
+   const atBank=clamp(1-Math.abs(at-bankAt)/840,0,1);
+   ctx.globalAlpha=.38+.35*atBank+(i%3)*.06;
    stamp(ctx,COPING,0,0,width,width*.26,.5,.55,side<0);ctx.restore()
   }
  }
@@ -221,10 +224,20 @@ function create(geometry,footprint){
   const p=onRoad(route,from);
   if(!visible(p.x,p.y,290,bounds))return;
   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(-p.nx,p.ny)+direction*.05);
-  stamp(ctx,COBBLES,direction*69,-6,222,route.halfWidth*1.66,.5,.5,direction<0);
+  stamp(ctx,COBBLES,direction*36,0,162,route.halfWidth*1.96,.5,.5,direction<0);
+  ctx.globalAlpha=.83;
+  stamp(ctx,COBBLES,direction*93,-6,204,route.halfWidth*1.57,.5,.5,direction<0);
   ctx.globalAlpha=.63;
   stamp(ctx,COBBLES,direction*155,19,141,route.halfWidth*.82,.5,.5,direction>0);
   ctx.restore()
+ }
+ function paintDeck(ctx,a,b,width){
+  if(!bridgeDeck)return false;
+  const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+  if(!length)return false;
+  ctx.save();ctx.translate(...a);ctx.rotate(Math.atan2(dy,dx));ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(bridgeDeck,0,-width*.5,length,width);
+  ctx.restore();return true
  }
  function laneProfile(edge,distance){
   if(edge!==road)return null;
@@ -244,8 +257,9 @@ function create(geometry,footprint){
   return sunward?1.52:1.27
  }
  return {paintGround,paintVerges,paintWear,laneProfile,canopyScale,vergeCount:verges.length,shoreCount:shores.length,
-  paintCoping,paintAbutment,treatsRoad:route=>winterRoads.has(route.id)}
+  paintCoping,paintAbutment,paintDeck,treatsRoad:route=>winterRoads.has(route.id)}
 }
 
-window.VeilwardHollowreachArt={load,create,treeDimensions,paintWinterTree,paintTreeContact,paintBridgePost,get ready(){return !!atlas}};
+window.VeilwardHollowreachArt={load,create,treeDimensions,paintWinterTree,paintTreeContact,paintBridgePost,
+ get ready(){return !!atlas},get bridgeDeckReady(){return !!bridgeDeck}};
 })();
