@@ -228,7 +228,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
- assert.equal(winter.gameplayGround.length, 13, "All thirteen full-density ground paintings must decode offline");
+ assert.equal(winter.gameplayGround.length, 19, "All nineteen full-density ground paintings must decode offline");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
@@ -313,6 +313,14 @@ try {
   ["winter-east-lane", "village--bridge_w", .45],
   ["winter-east-ridge", "village--bridge_w", .77],
   ["winter-frostbridge-approach", "frostbridge_main", .26]
+ ]) await capture(name, await routeVisit(id, 2, false, position));
+ for (const [name, id, position] of [
+  ["coldpine-lodge-rise", "colp_lodge--colp_ridge", .26],
+  ["coldpine-upper-pass", "colp_lodge--colp_ridge", .73],
+  ["coldpine-east-saddle", "colp_ridge--north_bridge_w", .14],
+  ["coldpine-wind-gap", "colp_ridge--north_bridge_w", .38],
+  ["coldpine-gorge-descent", "colp_ridge--north_bridge_w", .62],
+  ["coldpine-span-approach", "colp_ridge--north_bridge_w", .86]
  ]) await capture(name, await routeVisit(id, 2, false, position));
  for (const [name,id,position] of [
   ["woodland-thawline-exit", "thaw_upper--greenwood_gate", .20],

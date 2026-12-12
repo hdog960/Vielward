@@ -37,9 +37,10 @@ const DETAIL_LANDMARK="./assets/veilward_ravine_worldscar_ground.webp?v=1";
 const DETAIL_ALPINE="./assets/veilward_northwatch_coldpine_ground.webp?v=1";
 const DETAIL_SNOWLINE="./assets/veilward_frostbridge_thawline_ground.webp?v=1";
 const DETAIL_CROWN="./assets/veilward_old_crown_ground.webp?v=1";
+const DETAIL_COLDPINE_PASS="./assets/veilward_coldpine_pass_ground.webp?v=1";
 const DETAIL_WIDTH=1672,DETAIL_HEIGHT=941;
 const DETAIL_ATLASES=[[DETAIL_GROUND,2],[DETAIL_MIDLAND,2],[DETAIL_SETTLEMENT,2],[DETAIL_LANDMARK,2],
- [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1]];
+ [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1],[DETAIL_COLDPINE_PASS,2,3]];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
@@ -58,16 +59,17 @@ let detailGround=[],detailGroundLoad=null;
 const MAX_GROUND_BITMAPS=5,groundBitmaps=new Map(),groundBitmapFailures=new WeakSet();
 let groundBitmapPending=false;
 function loadDetailGround(){
- if(!detailGroundLoad)detailGroundLoad=Promise.all(DETAIL_ATLASES.map(([url,columns])=>new Promise(resolve=>{
+ if(!detailGroundLoad)detailGroundLoad=Promise.all(DETAIL_ATLASES.map(([url,columns,rows=1])=>new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
-   if(image.naturalWidth!==columns*DETAIL_WIDTH||image.naturalHeight!==DETAIL_HEIGHT){resolve(null);return}
-   resolve(Array.from({length:columns},(_,i)=>({image,source:[i*DETAIL_WIDTH,0,DETAIL_WIDTH,DETAIL_HEIGHT]})))
+   if(image.naturalWidth!==columns*DETAIL_WIDTH||image.naturalHeight!==rows*DETAIL_HEIGHT){resolve(null);return}
+   resolve(Array.from({length:columns*rows},(_,i)=>({image,
+    source:[(i%columns)*DETAIL_WIDTH,Math.floor(i/columns)*DETAIL_HEIGHT,DETAIL_WIDTH,DETAIL_HEIGHT]})))
   };
   image.onerror=()=>resolve(null);
   image.src=url
  }).catch(()=>null))).then(atlases=>{
-  detailGround=atlases;
+  detailGround=DETAIL_ATLASES.flatMap(([,columns,rows=1],i)=>atlases[i]??Array(columns*rows).fill(null));
   return atlases.every(Boolean)
  });
  return detailGroundLoad
@@ -351,6 +353,24 @@ function create(model,geometry,options={}){
   ["oldroad_tower",12,135,-78,1720,1080,.72]]){
   const point=model.nodes.find(node=>node.id===id)?.point;
   if(point)detailAreas.push({cell,x:point[0]*unit+dx,y:point[1]*unit+dy,width,height,opacity})
+ }
+ // The long axes of these six original ground paintings follow the two
+ // physical trail reaches, so the near-camera detail continues between hubs.
+ for(const [id,placements] of [
+  ["colp_lodge--colp_ridge",[[13,.26,2110,1190],[14,.73,2140,1180]]],
+  ["colp_ridge--north_bridge_w",[[15,.14,2140,1190],[16,.38,2140,1200],
+   [17,.62,2140,1190],[18,.86,2140,1190]]]
+ ]){
+  const reach=roads.find(road=>road.id===id);
+  if(!reach)continue;
+  for(const [cell,at,width,height] of placements){
+   const distance=reach.total*at;
+   const part=reach.parts.find(([, ,prior,length])=>length&&prior+length>=distance);
+   if(!part)continue;
+   const [a,b,prior,length]=part,t=(distance-prior)/length;
+   const dx=b[0]-a[0],dy=b[1]-a[1];
+   detailAreas.push({cell,x:a[0]+dx*t,y:a[1]+dy*t,width,height,angle:Math.atan2(dy,dx)})
+  }
  }
  const groundCompositions=[
   ["village",600,70,4920,3500],
@@ -1066,13 +1086,18 @@ function create(model,geometry,options={}){
  }
  function drawGameplayGround(ctx,bounds){
   ctx.save();ctx.imageSmoothingEnabled=true;
-  for(const {cell,x,y,width,height,opacity=1} of detailAreas){
-   const panel=detailGround[Math.floor(cell/2)]?.[cell%2];
+  for(const {cell,x,y,width,height,opacity=1,angle=0} of detailAreas){
+   const panel=detailGround[cell];
    if(!panel)continue;
-   const left=x-width*.5,top=y-height*.5;
-   if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
+   const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+   const halfX=(width*c+height*s)*.5,halfY=(width*s+height*c)*.5;
+   if(x+halfX<bounds[0]||x-halfX>bounds[2]||y+halfY<bounds[1]||y-halfY>bounds[3])continue;
    ctx.globalAlpha=opacity;
-   drawGroundPainting(ctx,panel,left,top,width,height)
+   if(angle){
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    drawGroundPainting(ctx,panel,-width*.5,-height*.5,width,height);
+    ctx.restore()
+   }else drawGroundPainting(ctx,panel,x-width*.5,y-height*.5,width,height)
   }
   ctx.restore()
  }
@@ -1420,7 +1445,7 @@ function create(model,geometry,options={}){
  }
  function diagnostics(){return{version:VERSION,atlasWidth:atlas.width,atlasHeight:atlas.height,
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
-  gameplayGround:detailAreas.filter(({cell})=>detailGround[Math.floor(cell/2)])
+  gameplayGround:detailAreas.filter(({cell})=>detailGround[cell])
    .map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})),
   groundBitmapCount:groundBitmaps.size,groundBitmapLimit:MAX_GROUND_BITMAPS,
   biomeCount:Object.keys(biomeMaterial).length,

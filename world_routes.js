@@ -177,14 +177,28 @@ function create(model,geometry,options={}){
  }
  const paintedCourts=new Map([["village",[155,215]],["northwatch_plaza",[195,265]],["worldscar_ring",[120,230]],
   ["commons",[78,290]],["market",[135,240]],["colp_ridge",[115,245]]]);
- const coldpineTrails=new Set(["colp_lodge--colp_ridge","colp_ridge--north_bridge_w"]);
+ // Drift collects on different sides of the climb and descent. The line
+ // and width describe wear inside the physical route, including buried gaps.
+ const coldpineTrails=new Map([
+  ["colp_lodge--colp_ridge",[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
+   [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]],
+  ["colp_ridge--north_bridge_w",[[0,0,.72],[.10,.78,.88],[.23,-.79,.90],[.35,.72,.38],
+   [.45,.30,.20],[.56,-.78,.91],[.67,.77,.64],[.81,-.83,.92],[.94,.63,.70],[1,0,.92]]]
+ ]);
+ function coldpineWear(profile,t){
+  const upper=Math.max(1,profile.findIndex(([at])=>at>=t));
+  const [a,driftA,wearA]=profile[upper-1],[b,driftB,wearB]=profile[upper];
+  const linear=clamp((t-a)/(b-a),0,1),ease=linear*linear*(3-2*linear);
+  return {drift:driftA+(driftB-driftA)*ease,wear:wearA+(wearB-wearA)*ease}
+ }
  const heathTrails=new Set(["mossmere_e--commons","commons--market","commons--heather_path","heather_path--ravine_w",
   "heather_path--greenwood_east","market--cave_mouth"]);
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
   const packed=hollowreach?.treatsRoad(road);
   const forest=woodland?.treatsTrail(road);
-  const local=heathTrails.has(road.id)||coldpineTrails.has(road.id);
+  const cold=coldpineTrails.get(road.id);
+  const local=heathTrails.has(road.id)||cold;
   const courtEntry=options.composedCourt&&paintedCourts.get(road.from);
   const courtExit=options.composedCourt&&paintedCourts.get(road.to);
   for(const [a,b,prior,len] of road.parts){
@@ -195,7 +209,7 @@ function create(model,geometry,options={}){
     if(samples.length&&i===0)continue;
     const along=(i/steps)*len,distance=prior+along;
     const atJoin=Math.min(1,along/138,(len-along)/138);
-    const lane=hollowreach?.laneProfile(road,distance);
+    const lane=cold ? coldpineWear(cold,clamp(distance/road.total,0,1)) : hollowreach?.laneProfile(road,distance);
     const drift=(lane?.drift??((roadNoise(distance,packed||forest||local?570:330,seed,47)*2-1)*.88))+
      (roadNoise(distance,packed?185:113,seed,71)*2-1)*.21;
     const limit=lane ? .88 : forest||local ? .82 : packed ? .74 : .66;
@@ -206,7 +220,8 @@ function create(model,geometry,options={}){
     const entry=courtEntry?clamp((distance-courtEntry[0])/courtEntry[1],0,1):1;
     const exit=courtExit?clamp((road.total-distance-courtExit[0])/courtExit[1],0,1):1;
     const approach=Math.min(entry,exit);
-    const shoulder=radius*(.28+.33*roadNoise(distance,packed||forest||local?389:251,seed,63))*approach*approach*(3-2*approach);
+    const exposed=cold ? .42+lane.wear*.58 : 1;
+    const shoulder=radius*(.28+.33*roadNoise(distance,packed||forest||local?389:251,seed,63))*exposed*approach*approach*(3-2*approach);
     const free=radius-Math.abs(offset)-6;
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
     const right=Math.min(free,shoulder*(.79+.48*roadNoise(distance,172,seed,97)));
@@ -246,7 +261,7 @@ function create(model,geometry,options={}){
   !geometry.waterFootprintAt(x,y,dryBridge.halfWidth+28));
  function paintTread(ctx,e,bounds){
   const full=treads.get(e.id),packed=hollowreach?.treatsRoad(e),forest=woodland?.treatsTrail(e);
-  const cold=coldpineTrails.has(e.id),heath=heathTrails.has(e.id);
+  const cold=coldpineTrails.get(e.id),heath=heathTrails.has(e.id);
   if(!full?.length||!materialTiles||typeof DOMMatrix==="undefined")return false;
   // Keep adjacent samples outside the chunk so the polygon is clipped by
   // the same canvas edge on either side of a streaming seam.
@@ -262,6 +277,24 @@ function create(model,geometry,options={}){
   const seed=roadSeed(e.id),first=e.path[0],last=e.path[e.path.length-1];
   const earth=materialPattern(ctx,cold?"slate":"earth",first,seed%93,1.14,1.07);
   if(!earth)return false;
+  if(cold){
+   const weathered=ctx.createLinearGradient(...first,...last);
+   const mineral=ctx.createLinearGradient(...first,...last);
+   for(const [at,,wear] of cold){
+    weathered.addColorStop(at,`rgba(60,74,87,${.15+wear*.44})`);
+    mineral.addColorStop(at,`rgba(156,153,141,${.04+wear*.20})`)
+   }
+   ctx.save();
+   for(const samples of ranges){
+    if(samples.length<2)continue;
+    for(const [width,material,alpha] of [[1,weathered,.55],[.74,earth,.22],[.56,mineral,.84]]){
+     line(ctx,treadOutline(samples,width));ctx.closePath();ctx.globalAlpha=alpha;
+     ctx.fillStyle=material;ctx.fill()
+    }
+   }
+   ctx.restore();
+   return true
+  }
   // Use the same world climate at each shared road endpoint. A route
   // crossing the snow line changes tint along its length and both roads
   // meeting at a junction receive that junction's snow grade.
@@ -273,7 +306,7 @@ function create(model,geometry,options={}){
    const snow=clamp(((climate?.sample(x,y)?.snow??0)-.30)/.47,0,1);
    const winter=snow*snow*(3-2*snow);
    frost.addColorStop(t,"rgba(161,184,206,"+(winter*.41)+")");
-   const rim=cold?[91,116,139]:heath?[138,116,79]:[98+17*winter,83+34*winter,64+68*winter].map(Math.round);
+   const rim=heath?[138,116,79]:[98+17*winter,83+34*winter,64+68*winter].map(Math.round);
    shoulder.addColorStop(t,"rgba("+rim.join(",")+","+(1-winter*.68)+")")
   }
   ctx.save();
@@ -282,11 +315,11 @@ function create(model,geometry,options={}){
    function band(factor,style,alpha){
     line(ctx,treadOutline(samples,factor));ctx.closePath();ctx.fillStyle=style;ctx.globalAlpha=alpha;ctx.fill()
    }
-   band(1,shoulder,packed?.09:forest||cold||heath?.10:.125);
-   band(.81,shoulder,packed||forest||cold||heath?.12:.19);
-   band(.69,earth,cold?.16:heath?.19:packed?.16:forest?.24:.31);
-   band(.67,frost,packed||forest||cold||heath?.28:.68);
-   if(!packed&&!cold)band(.43,"#c0aa8a",forest||heath?.04:.075)
+   band(1,shoulder,packed?.09:forest||heath?.10:.125);
+   band(.81,shoulder,packed||forest||heath?.12:.19);
+   band(.69,earth,heath?.19:packed?.16:forest?.24:.31);
+   band(.67,frost,packed||forest||heath?.28:.68);
+   if(!packed)band(.43,"#c0aa8a",forest||heath?.04:.075)
   }
   ctx.restore();
   if(packed)hollowreach.paintWear(ctx,winterWear.get(e.id),bounds,Math.abs(seed)%17);
