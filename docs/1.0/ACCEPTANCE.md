@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R197 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R198 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -255,6 +255,10 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_thawline_camp_court.webp` | 1672 × 941. Fine clay and compacted silt through the original wayside center. | `fcb2757cc9a6653dc3551de8ee6acb60778990b50be70ce0c7209bfbcfea3661` |
 | `assets/veilward_thawline_camp_snowmelt.webp` | 1672 × 941. Thawing soil and fine gravel on the first original lower track. | `cc72d8218e6d37aeb66b54c4d8d3eb68ac5358ee31ba1899e9e44110bbd90826` |
 | `assets/veilward_thawline_shelter_apron.webp` | 1672 × 941. Worn dry walking ground around the existing canvas shelter. | `0ecec8815ccd1da36ab05123f3244ee1407b551a4744737f3971be91cd16480a` |
+| `assets/veilward_coldpine_lodge_footing.webp` | 1672 × 941. Native worn gravel at the doorstep and old refuge footing. | `31ff98e092831dcca5758da0560f20a6727b0c76fa99ed5ef59f8d8c70e5d9b6` |
+| `assets/veilward_coldpine_lodge_snow_verge.webp` | 1672 × 941. Native fine snow and loose schist at the original approach. | `cf52dab08fa335439795b3bd0f20b095478ec03cab1837bf5ae88a3ea989d4e9` |
+| `assets/veilward_coldpine_lodge_scenery.webp` | 2376 × 974. Original timber and stone refuge with separate stacked hardwood. | `62a5694c1f8c438020389b69727c73c7f4938c892a144e870ecbf6ffa88825cb` |
+| `assets/veilward_coldpine_lodge_spruces.webp` | 2304 × 832. Three original grounded spruce profiles around the existing Coldpine stand. | `5f6b595b3992dabeefcbbf5490ce2449c729cde85c827c6bc433b359cd25d458` |
 | `assets/veilward_smugglers_native_threshold.webp` | 1500 × 911. Original copper slate arch at the existing Smuggler’s Hollow exterior. | `022074f5ca4abf14f06b2ada1ad3d8a70d3b700739aca75280cc7820bf039751` |
 | `assets/veilward_smugglers_cave_scenery.webp` | 1499 × 668. Native brazier and rope-bound fuel at the original exterior contacts. | `6201847ad088f75d28a2c9c434ea900c3adc0f91d40451a95e4e99c30abf7ecf` |
 | `assets/veilward_smugglers_approach_ground.webp` | 1672 × 941. Dry approach slate and grit on the original path toward the cave. | `d4f354dd0b22497774195198ef02faff57a3cf3fb3b474fb3e2f577301228019` |

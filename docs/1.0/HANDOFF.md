@@ -102,7 +102,8 @@
 | Worldscar stairs and southern descent | [R194 a18a29a](https://github.com/hdog960/Vielward/commit/a18a29ad631de287f2f6d418a11aebb8cb1d8e2f) |
 | Worldscar standing-stone court | [R195 67238aa](https://github.com/hdog960/Vielward/commit/67238aa3f5151c5d9b3addd4055e7a991a4bb05d) |
 | Meltwater wayside camp | [R196 b55f214](https://github.com/hdog960/Vielward/commit/b55f2144ec300240bad7e57742354f60c63bcc3e) |
-| Current development runtime | [R197 771ebd5](https://github.com/hdog960/Vielward/commit/771ebd5da72a310d89ef1e35e85054819060a7eb) |
+| Smuggler’s Hollow exterior | [R197 771ebd5](https://github.com/hdog960/Vielward/commit/771ebd5da72a310d89ef1e35e85054819060a7eb) |
+| Current development runtime | [R198 93289da](https://github.com/hdog960/Vielward/commit/93289da6f1ad7c8d497ef6d5cfebf36d754b69ae) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -502,6 +503,14 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R198 Coldpine trail lodge
+
+An original timber-and-stone refuge and snow-covered firewood sit at the existing setpiece anchors. Two close paintings supply close-scale gravel and snow at the lodge and its approach. Two large evergreen silhouettes and a narrow spruce fill out the same footing positions and keep their depth through the Wanderer’s path. The existing cottage footprint, shelter inspection and terrain boundaries are preserved.
+
+The isolated 844 × 390 walk starts from the original Coldpine Ridge Atlas position, goes around the snow ridge, passes behind the new roof and visits the lodge doorstep. It covers 6,564 world units in 39.905 seconds with p95 17.3 ms, maximum 89.4 ms and no missing terrain or frame intervals over 100 ms. The full 52.8-second clip includes launch and the Atlas. Similar snow on the broad ridge approach was visible through several turns and remains an art correction. [Playable clip, original path and comparison frames](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#coldpine-trail-lodge)
+
+The exact 477-view survey covers 342 native regional paintings on 121 sheets, all 65 routes in both directions, 48 anchors and seven crossings. The older R110 worker upgraded and restored the existing campaign offline with 192 verified art URLs. A 932 × 430 WebKit landscape rendered and decoded eight nearby sheets offline. Chromium and desktop WebKit played and sought the private 844 × 390 H.264 recording from the exact published revision. [Hosted regression](https://github.com/hdog960/Vielward/actions/runs/48975655757) · [Hosted visual QA](https://github.com/hdog960/Vielward/actions/runs/48975655755) · [Capture artifact](https://github.com/hdog960/Vielward/actions/runs/48975655755/artifacts/16617442416)
+
 ## R197 Smuggler’s Hollow exterior
 
 A native copper-slate arch, low entrance apron and five dry shale paintings fit the original Smuggler’s Hollow threshold. The passable approach has shallow worn strata and small grit along the complete trail from the east rope-span landing. A separate worn surface follows the original turn below the cave. The brazier and winter supplies use native transparent artwork at the existing setpiece positions. The landscape framing fits the mouth and the Wanderer together from the front. [Matched game views and night lighting](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#smugglers-hollow-threshold)
@@ -510,7 +519,7 @@ The isolated exact 844 × 390 walk starts at the original Smuggler’s Ravine At
 
 The exact 470-view survey covers 340 native regional paintings on 119 sheets, all 65 routes in both directions, 48 anchors and seven crossings. An R110 install updated and restored its campaign offline and retrieved 188 tested art files. The mouth fits the 932 × 430 desktop WebKit landscape view offline. Both Chromium and desktop WebKit sought the exact recording. [Exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r197-survey/survey.json) · [Wider WebKit view](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r197-smugglers-native-cave-threshold.png)
 
-The hosted regression and visual workflows are queued for this exact revision. The exact local Node, browser visual, terrain, offline migration, and published-media checks passed.
+The exact hosted regression and visual QA completed successfully. [Hosted regression](https://github.com/hdog960/Vielward/actions/runs/48974914670) · [Hosted visual QA](https://github.com/hdog960/Vielward/actions/runs/48974914687) · [Capture artifact](https://github.com/hdog960/Vielward/actions/runs/48974914687/artifacts/16618130772)
 
 ## R196 Meltwater wayside camp
 
@@ -720,4 +729,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R197 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R198 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
