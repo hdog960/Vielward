@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R193 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R194 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -245,6 +245,9 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_coldpine_saddle_crest.webp` | 1672 × 941. A quartz and rounded snow surface at Coldpine High Pass. | `64ee349b286ec1b8141812b7d14b610dad43049ce2ff27b0b8c08b2e818e54ca` |
 | `assets/veilward_coldpine_pass_saddle.webp` | 1672 × 1882. Two snow and gravel paintings through the east saddle and wind gap. | `b50bbd864d18b33a123f134bda1324ca4ceb1cab0ba0c2c2db09677f6bb0411c` |
 | `assets/veilward_coldpine_pass_lower_shelf.webp` | 1672 × 1882. Two paintings along the shingle descent and Northwatch span approach. | `cd486cc874e588c28f763380bcb5a34fb2f2d76c5a74cd81811a2c552e5dd34f` |
+| `assets/veilward_worldscar_stair_treads.webp` | 2592 × 704. Four original low carved schist treads on the original western and southern flights. | `a200578dd3fb050445c4022f7f0722db246de94d5827889ccf55cc00f60f973b` |
+| `assets/veilward_worldscar_stair_landings.webp` | 1672 × 2823. Three unique ash, grit and schist surfaces from the western stair foot to the ring. | `5b5f60b7b5565af84a5ab18b58c1e275918cde942af7c033b156045384729560` |
+| `assets/veilward_worldscar_descent_landings.webp` | 1672 × 1882. Two near-camera worn slate landings on the original southern switchback. | `28eea4b55c41586eedc02a1a85364c88ba1e4c5c334362fb5684367e60605354` |
 | `assets/veilward_coldpine_escarpment.webp` | 2440 × 1956. Two original Coldpine limestone faces aligned to the physical escarpment, with a feathered snowy toe. | `27946719e9831077fbf7878b35d108f48a0d2c5349a7721b6cebc131e842ddd1` |
 | `assets/veilward_northwatch_escarpment.webp` | 1840 × 1264. Native chilled limestone faces and snow toe below Northwatch. | `23c93fe3ab411e45fe94b275ebd4d7700a123b53cb52c8b5753987c4377a4764` |
 | `assets/veilward_worldscar_escarpment.webp` | 1984 × 3008. Three independent violet schist faces aligned to the original Worldscar escarpment. | `8bd4b58790dd79090c8afd1c2951879bc31f9f40ba4aee91c1dded6e1bb90720` |
