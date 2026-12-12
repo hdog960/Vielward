@@ -10,6 +10,7 @@ const MOSS_WEST_RAIL="./assets/veilward_mossmere_west_rail.webp?v=1";
 const MOSS_WEST_SHORE="./assets/veilward_mossmere_west_shore.webp?v=1";
 const MOSS_EAST_STONE="./assets/veilward_mossmere_causeway_stone.webp?v=1";
 const MOSS_EAST_SHORE="./assets/veilward_mossmere_causeway_shore.webp?v=1";
+const MOSS_SOUTH_SHORE="./assets/veilward_mossmere_south_shore.webp?v=1";
 const MOSS_DECK_WIDTH=2000,MOSS_DECK_HEIGHT=240;
 const MOSS_POST_WIDTH=128,MOSS_POST_HEIGHT=210,MOSS_ROPE_WIDTH=640,MOSS_ROPE_HEIGHT=70;
 const MOSS_SHORE_WIDTH=512,MOSS_SHORE_HEIGHT=160;
@@ -20,7 +21,7 @@ const SPAN=[1080,1088,880,196];
 const STONES=[1980,1088,132,90];
 const TERRACE=[1370,1828,430,150];
 let atlas=null,routeFloor=null,fallsMasonry=null,mossmereWestTimber=null,mossmereWestRail=null,mossmereWestShore=null;
-let mossmereEastStone=null,mossmereEastShore=null,loading=null;
+let mossmereEastStone=null,mossmereEastShore=null,mossmereSouthShore=null,loading=null;
 
 function loadImage(url,width,height){
  return new Promise(resolve=>{
@@ -38,13 +39,14 @@ function load(){
   loadImage(MOSS_WEST_RAIL,MOSS_ROPE_WIDTH*2,MOSS_POST_HEIGHT+MOSS_ROPE_HEIGHT),
   loadImage(MOSS_WEST_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT),
   loadImage(MOSS_EAST_STONE,MOSS_DECK_WIDTH,MOSS_DECK_HEIGHT*3),
-  loadImage(MOSS_EAST_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT)
- ]).then(([scenery,floor,masonry,westTimber,westRail,westShore,eastStone,eastShore])=>{
+  loadImage(MOSS_EAST_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT),
+  loadImage(MOSS_SOUTH_SHORE,MOSS_SHORE_WIDTH*3,MOSS_SHORE_HEIGHT*2)
+ ]).then(([scenery,floor,masonry,westTimber,westRail,westShore,eastStone,eastShore,southShore])=>{
   atlas=scenery;
   fallsMasonry=masonry;
   mossmereWestTimber=westTimber;
   mossmereWestRail=westRail;
-  mossmereWestShore=westShore;mossmereEastStone=eastStone;mossmereEastShore=eastShore;
+  mossmereWestShore=westShore;mossmereEastStone=eastStone;mossmereEastShore=eastShore;mossmereSouthShore=southShore;
   if(floor){
    routeFloor=Array.from({length:FLOOR_COLUMNS*FLOOR_ROWS},(_,i)=>({image:floor,
     source:[i%FLOOR_COLUMNS*FLOOR_WIDTH,Math.floor(i/FLOOR_COLUMNS)*FLOOR_HEIGHT,FLOOR_WIDTH,FLOOR_HEIGHT]}));
@@ -79,6 +81,8 @@ function createMossmere(geometry,footprint){
  const isWater=(x,y)=>geometry.waterFootprintAt(x,y,0,w=>w===lake)===lake;
  const pockets=[],reeds=[],pads=[],shorePieces=[],wetSilt=[];
  const landings=[];
+ const southNode=geometry.model.nodes.find(node=>node.id==="mossmere_s");
+ const southBankLine=(southNode?.point[1]??Infinity)*geometry.model.worldDesign.worldUnitScale-1450;
  for(const [id,image] of [["mossmere_west_footbridge",mossmereWestShore],["mossmere_east_causeway",mossmereEastShore]]){
   if(!image)continue;
   const crossing=geometry.roads.find(road=>road.crossing===id);
@@ -116,6 +120,20 @@ function createMossmere(geometry,footprint){
       !geometry.obstacle(px-nx*34,py-ny*34,10)
     });
     if(clear)shorePieces.push({x,y,angle,sign,width,height:width*.31,cell:(i+side*2)%3,image:landing.image})
+   }else if(mossmereSouthShore&&ring===lake.polygon&&y>southBankLine){
+    const width=ripple*(1.07+variation*.36),height=width*(.205+variation*.035);
+    const clear=[-.40,0,.40].every(part=>{
+     const px=x+tx*width*part,py=y+ty*width*part;
+     const dryX=px-nx*51,dryY=py-ny*51;
+     return footprint.onLand(dryX,dryY)&&!isWater(dryX,dryY)&&isWater(px+nx*36,py+ny*36)&&
+      !geometry.nearRoad(px,py,undefined,62)&&!geometry.obstacle(dryX,dryY,12)
+    });
+    if(clear){
+     const inset=(variation-.59)*44;
+     wetSilt.push({x,y,angle,ripple,depth:42+variation*39});
+     shorePieces.push({x:x+nx*inset,y:y+ny*inset,angle,sign,width,height,
+      cell:(i*5+side*3)%6,image:mossmereSouthShore})
+    }
    }
    // Reeds sit behind the actual shoreline and are omitted at deck entries.
    // Lily pads stay entirely on the wet side with space around the crossings.
@@ -162,7 +180,7 @@ function createMossmere(geometry,footprint){
    if(!visible(x,y,width*.65,bounds))continue;
    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(1,sign);
    ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(image,cell*MOSS_SHORE_WIDTH,0,MOSS_SHORE_WIDTH,MOSS_SHORE_HEIGHT,
+   ctx.drawImage(image,cell%3*MOSS_SHORE_WIDTH,Math.floor(cell/3)*MOSS_SHORE_HEIGHT,MOSS_SHORE_WIDTH,MOSS_SHORE_HEIGHT,
     -width*.5,-height*.5,width,height);
    ctx.restore()
   }
@@ -170,7 +188,8 @@ function createMossmere(geometry,footprint){
  }
  return {paintShallows,paintReeds,reedCount:reeds.length,padCount:pads.length,
   westShorePieces:shorePieces.filter(piece=>piece.image===mossmereWestShore).length,
-  eastShorePieces:shorePieces.filter(piece=>piece.image===mossmereEastShore).length}
+  eastShorePieces:shorePieces.filter(piece=>piece.image===mossmereEastShore).length,
+  southShorePieces:shorePieces.filter(piece=>piece.image===mossmereSouthShore).length}
 }
 
 function create(geometry,footprint){

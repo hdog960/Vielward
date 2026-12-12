@@ -229,12 +229,13 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.ascentStonesReady), true, "The original painted ascent stones must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeBaseGroundReady),true,"Native woodland and meadow base terrain must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWetlandGroundReady),true,"Native wetland soil must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 209, "Regional terrain follows both routes from Greenwood Falls to Mossmere");
+ assert.equal(winter.regionalGround.length, 221, "Native terrain continues around the southwest Mossmere approach");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -656,6 +657,12 @@ try {
   ["falls-east-sedge-threshold","falls_e--mossmere_e",.876],
   ["falls-east-dry-bank","falls_e--mossmere_e",.926],
   ["falls-east-mossmere-junction","falls_e--mossmere_e",.967],
+  ["mossmere-southwest-wood-gravel","mossmere_w--mossmere_s",.095],
+  ["mossmere-southwest-reed-loam","mossmere_w--mossmere_s",.253],
+  ["mossmere-southwest-quartz-mud","mossmere_w--mossmere_s",.408],
+  ["mossmere-southwest-peat","mossmere_w--mossmere_s",.568],
+  ["mossmere-southwest-silt","mossmere_w--mossmere_s",.724],
+  ["mossmere-southwest-sedge-bend","mossmere_w--mossmere_s",.879],
   ["falls-mossmere-deep-loam","falls_w--mossmere_w",.36],
   ["falls-mossmere-slate-bend","falls_w--mossmere_w",.50],
   ["falls-mossmere-fern-glade","falls_w--mossmere_w",.64],
@@ -721,7 +728,7 @@ try {
  assert.equal(await page.evaluate(()=>window.VeilwardIllustration.thawSaplingsReady),true,"The local four rooted saplings must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardGreenwoodArt.southernTreesReady),true,"The four rooted southern Greenwood trees must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardIllustration.mossmereHeathReady),true,"Native Mossmere heath must decode offline");
- assert.equal(preparedSources.size,66,"All sixty-six regional ground sheets must decode at the gameplay camera");
+
  for(const [name,x,y] of [
   ["phone-off-trail-greenwood",42180,31120],["phone-off-trail-falls",43100,36260],
   ["phone-off-trail-mossmere",50500,38600],["phone-off-trail-heatherwood",57420,45950]
@@ -738,6 +745,30 @@ try {
   },[x,y]);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
+ assert.ok(await page.evaluate(()=>window.VeilwardIllustration.mossmereAlderReady&&
+  window.surveyStream.art.diagnostics().mossmereSouthShore>=12),
+  "The rooted alders and native south shore profiles must decode offline");
+ for(const [name,x,y,wetX,wetY] of [
+  ["phone-mossmere-southwest-bank",42620,45117,42800,45117],
+  ["phone-mossmere-southern-bank",44156,46020,44156,45840],
+  ["phone-mossmere-southeast-bank",48355,46188,48355,46008]
+ ]){
+  const point=await page.evaluate(async ([x,y,wetX,wetY])=>{
+   const world=window.surveyStream,point=world.footprint.safePoint(x,y);
+   if(world.blocked(point.x,point.y)||world.geometry.waterFootprintAt(point.x,point.y))throw Error("Expected dry source shore");
+   if(!world.blocked(wetX,wetY)||!world.geometry.waterFootprintAt(wetX,wetY))throw Error("Expected the painted shallows to retain water collision");
+   Object.assign(world.player,point,{moving:false});
+   const {zoom,anchorY}=world.framing(innerWidth,innerHeight);
+   Object.assign(world.camera,{x:point.x-innerWidth/(2*zoom),y:point.y-innerHeight*anchorY/zoom});
+   await world.prepareGround(point.x,point.y);
+   world.warm(point.x,point.y,1900,1040);
+   return point
+  },[x,y,wetX,wetY]);
+  const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
+  for(const url of sources)preparedSources.add(url);
+  await capture(name,{...point,backingPixels,deviceScaleFactor:2});
+ }
+ assert.equal(preparedSources.size,69,"All sixty-nine regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

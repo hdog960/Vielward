@@ -70,10 +70,13 @@ const REGIONAL_TRAIL_GROUND=[
  ["falls_e--mossmere_e","./assets/veilward_falls_mossmere_e_high.webp?v=1",[.306,.365,.424,.481],[1970,1120]],
  ["falls_e--mossmere_e","./assets/veilward_falls_mossmere_e_heath.webp?v=1",[.542,.601,.658,.713],[1960,1120]],
  ["falls_e--mossmere_e","./assets/veilward_falls_mossmere_e_bank.webp?v=1",[.766,.821,.876,.926,.967],[1930,1200,0,0]],
+ ["mossmere_w--mossmere_s","./assets/veilward_mossmere_southwest_ground.webp?v=1",[.095,.253,.408,.568,.724,.879],[1980,1190,0,0]],
  ["mossmere_w--island","./assets/veilward_mossmere_west_bridge_ground.webp?v=1",[.077,.828,.955],[1840,1040]],
  ["mossmere_w--island","./assets/veilward_mossmere_west_bridge_water.webp?v=1",[.30,.63],[1980,1180],"mossmere-water"],
  ["island--mossmere_e","./assets/veilward_mossmere_causeway_ground.webp?v=1",[.076,.185,.869,.955],[1900,1070]],
  ["island--mossmere_e","./assets/veilward_mossmere_causeway_water.webp?v=1",[.301,.514,.714],[2040,1190],"mossmere-water"],
+ ["mossmere_south_water","./assets/veilward_mossmere_south_east_water.webp?v=1",[.097,.265,.435],[2135,665,175],"mossmere-water"],
+ ["mossmere_south_water","./assets/veilward_mossmere_south_west_water.webp?v=1",[.605,.765,.916],[2135,665,175],"mossmere-water"],
  ["worldscar_return--oldroad_e","./assets/veilward_crown_upper_grade_ground.webp?v=1",[.095,.29,.49]],
  ["worldscar_return--oldroad_e","./assets/veilward_crown_lower_grade_ground.webp?v=1",[.69,.89]],
  ["oldroad_tower--worldscar_foothill","./assets/veilward_crown_foothill_ground.webp?v=1",[.165,.50,.835],[1915,1080]],
@@ -309,11 +312,12 @@ function loadShoreScenery(){
 }
 const REGION_TILE=384, REGION_CELL=16, REGION_COLUMNS=4, REGION_PERIOD=REGION_TILE/REGION_CELL;
 const CLOSE_BASE_GROUND="./assets/veilward_close_base_floor.webp?v=1";
+const CLOSE_WETLAND_GROUND="./assets/veilward_close_wetland_floor.webp?v=1";
 const CLOSE_BASE_TILE=768,CLOSE_BASE_CELL=32;
 const regionMaterials=["forest","meadow","wetland","scree","highland","thaw","snow","frost"];
 const surfaceMaterials={forest:"forest",moss:"forest",grass:"meadow",wetland:"wetland",cliff:"scree",
  arcane:"highland",ruin:"highland",frost:"frost",thaw:"thaw",snow:"snow",stone:"highland",road:"scree",dirt:"scree"};
-let regionAtlas=null,regionAtlasLoad=null,ravinePlate=null,closeBaseGround=null;
+let regionAtlas=null,regionAtlasLoad=null,ravinePlate=null,closeBaseGround=null,closeWetlandGround=null;
 function loadRegionalGround(){
  if(regionAtlasLoad)return regionAtlasLoad;
  const regional=new Promise(resolve=>{
@@ -335,15 +339,19 @@ function loadRegionalGround(){
   image.src=REGION_MATERIAL
  }).catch(()=>false);
  const close=loadShoreSheet(CLOSE_BASE_GROUND,CLOSE_BASE_TILE*2,CLOSE_BASE_TILE);
- regionAtlasLoad=Promise.all([regional,close]).then(([ready,ground])=>{closeBaseGround=ground;return ready});
+ const wetland=loadShoreSheet(CLOSE_WETLAND_GROUND,CLOSE_BASE_TILE,CLOSE_BASE_TILE);
+ regionAtlasLoad=Promise.all([regional,close,wetland]).then(([ready,ground,wetlandGround])=>{
+  closeBaseGround=ground;closeWetlandGround=wetlandGround;return ready
+ });
  return regionAtlasLoad
 }
 function drawRegionalCell(ctx,kind,gx,gy,x,y,size){
  const column=(gx%REGION_PERIOD+REGION_PERIOD)%REGION_PERIOD;
  const row=(gy%REGION_PERIOD+REGION_PERIOD)%REGION_PERIOD;
- if(closeBaseGround&&(kind==="forest"||kind==="meadow")){
-  const tile=kind==="forest"?0:1;
-  ctx.drawImage(closeBaseGround,tile*CLOSE_BASE_TILE+column*CLOSE_BASE_CELL,row*CLOSE_BASE_CELL,
+ const close=kind==="wetland"?closeWetlandGround:kind==="forest"||kind==="meadow"?closeBaseGround:null;
+ if(close){
+  const offset=kind==="meadow"?CLOSE_BASE_TILE:0;
+  ctx.drawImage(close,offset+column*CLOSE_BASE_CELL,row*CLOSE_BASE_CELL,
    CLOSE_BASE_CELL,CLOSE_BASE_CELL,x,y,size,size);
   return
  }
@@ -490,10 +498,13 @@ function create(model,geometry,options={}){
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
  const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
+ const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
  const fallsChannel=frostbridge?.line.slice(6)||[];
  const chasmReach=waterPaintingReach(chasm),fallsReach=waterPaintingReach(frostbridge,fallsChannel);
  const fordWaterClip=waterPaintingReach(frostbridge)?.clip;
- const waterPaintingReaches=new Map([["smugglers_chasm",chasmReach],["frostbridge_river",fallsReach]]);
+ const southernLakeReach=waterPaintingReach(lake,lake?.polygon.slice(4));
+ const waterPaintingReaches=new Map([["smugglers_chasm",chasmReach],["frostbridge_river",fallsReach],
+  ["mossmere_south_water",southernLakeReach]]);
  const lane=roads.find(road=>road.id==="village--bridge_w");
  const ridgeDistance=(lane?.total??0)*.77;
  const ridgePart=lane?.parts.find(([, , prior,length])=>prior+length>=ridgeDistance);
@@ -740,7 +751,6 @@ function create(model,geometry,options={}){
 
  // A round stroke represents the same union of segment radii as waterAt.
  // Repeat the native terrain plate in world coordinates under the decks.
- const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
  function crossingBankMarks(crossingId,{reach,spacing,width,depth,pigment,submerged}){
   const marks=[],crossing=roads.find(road=>road.crossing===crossingId);
   const crossingSpan=routeArt?.crossings?.find(item=>item.id===crossing?.id)?.wetSpan;
@@ -1780,7 +1790,7 @@ function create(model,geometry,options={}){
   hollowreachShoreCount:hollowreach?.shoreCount||0,
   woodlandJourney:!!woodland,woodlandRouteFloor:!!woodland?.routeFloorReady,woodlandFallsDeck:!!woodland?.fallsDeckReady,
   mossmereWestDeck:!!woodland?.mossmereWestDeckReady,mossmereWestRail:!!woodland?.mossmereRailReady,
-  mossmereWestShore:woodland?.mossmere?.westShorePieces||0,
+  mossmereWestShore:woodland?.mossmere?.westShorePieces||0,mossmereSouthShore:woodland?.mossmere?.southShorePieces||0,
   mossmereEastDeck:!!woodland?.mossmereEastDeckReady,mossmereEastShore:woodland?.mossmere?.eastShorePieces||0,
   woodlandRouteGround:woodland?.routeFloorPlacements??[],
   woodlandVerges:woodland?.vergeCount||0,woodlandShelves:woodland?.shelfCount||0,
@@ -1794,6 +1804,7 @@ window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGr
  get sceneGroundReady(){return !!sceneGround},
  get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
- get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeBaseGround},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
+ get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeBaseGround},
+ get closeWetlandGroundReady(){return !!closeWetlandGround},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};
 })();

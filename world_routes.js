@@ -219,6 +219,7 @@ function create(model,geometry,options={}){
  const fallsBankWear={material:"earth",shade:"70,57,42",dust:"170,144,105",contrast:.34};
  const fallsSouthWear={material:"earth",shade:"62,53,43",dust:"151,128,91",contrast:.31};
  const eastLakeWear={material:"earth",shade:"64,54,44",dust:"121,103,76",contrast:.24};
+ const mossmereWetWear={material:"earth",shade:"54,51,38",dust:"139,117,83",contrast:.27};
  const lowerThawWear={material:"earth",shade:"71,60,53",dust:"168,147,123",contrast:.28};
  const thawFordWear={material:"slate",shade:"65,56,52",dust:"161,142,112",contrast:.32};
  const fordWear={material:"slate",shade:"61,57,52",dust:"162,143,115",contrast:.31};
@@ -257,6 +258,10 @@ function create(model,geometry,options={}){
    [.35,.38,.25],[.47,-.72,.71],[.59,.64,.79],[.72,-.55,.47],[.86,.74,.72],[1,0,.76]]]],
   ["ford_w--falls_w",[fallsBankWear,[[0,0,.73],[.15,-.66,.80],[.28,.67,.70],[.43,.31,.39],
    [.53,-.74,.71],[.64,.77,.77],[.75,.37,.42],[.88,-.75,.74],[1,0,.78]]]],
+  ["mossmere_w--mossmere_s",[mossmereWetWear,[[0,0,.69],[.057,.65,.75],[.119,-.68,.64],
+   [.180,-.25,.23],[.249,.72,.75],[.32,-.77,.72],[.38,-.24,.19],[.444,.65,.72],
+   [.504,-.59,.60],[.572,.30,.26],[.641,.72,.74],[.698,-.68,.58],[.761,-.19,.18],
+   [.832,.75,.75],[.902,-.72,.68],[.952,.32,.29],[1,0,.66]]]],
   ["falls_e--mossmere_e",[eastLakeWear,[[0,0,.71],[.030,-.67,.68],[.061,.71,.77],[.093,.41,.29],
    [.123,-.75,.79],[.155,.66,.57],[.185,.38,.30],[.216,-.70,.76],[.247,.71,.68],[.279,.30,.27],
    [.311,-.68,.68],[.344,.75,.80],[.374,.22,.32],[.405,-.80,.71],[.436,.67,.58],[.469,-.37,.26],
