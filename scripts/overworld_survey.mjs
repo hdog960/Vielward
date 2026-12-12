@@ -230,12 +230,13 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeBaseGroundReady),true,"Native woodland and meadow base terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWetlandGroundReady),true,"Native wetland soil must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeScreeGroundReady),true,"Native shale and scree base terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 234, "Native terrain follows both sides of the southern Mossmere loop");
+ assert.equal(winter.regionalGround.length, 247, "Native terrain follows the southern Mossmere loop and approach to Worldscar");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -676,6 +677,19 @@ try {
   ["mossmere-east-gravel-turn","mossmere_s--mossmere_e",.808],
   ["mossmere-east-ochre-turn","mossmere_s--mossmere_e",.885],
   ["mossmere-east-causeway-approach","mossmere_s--mossmere_e",.962],
+  ["worldscar-approach-woodland-edge","north_woods--worldscar_foothill",.038],
+  ["worldscar-approach-woodland-loam","north_woods--worldscar_foothill",.115],
+  ["worldscar-approach-iron-soil","north_woods--worldscar_foothill",.192],
+  ["worldscar-approach-warm-scree","north_woods--worldscar_foothill",.269],
+  ["worldscar-approach-woodland-slate","north_woods--worldscar_foothill",.346],
+  ["worldscar-approach-old-crown-rock","north_woods--worldscar_foothill",.423],
+  ["worldscar-approach-shale-shelves","north_woods--worldscar_foothill",.500],
+  ["worldscar-approach-mica-slope","north_woods--worldscar_foothill",.577],
+  ["worldscar-approach-maroon-shale","north_woods--worldscar_foothill",.654],
+  ["worldscar-approach-frost-pocket","north_woods--worldscar_foothill",.731],
+  ["worldscar-approach-lower-skarn","north_woods--worldscar_foothill",.808],
+  ["worldscar-approach-cool-bench","north_woods--worldscar_foothill",.885],
+  ["worldscar-approach-foothill","north_woods--worldscar_foothill",.962],
   ["falls-mossmere-deep-loam","falls_w--mossmere_w",.36],
   ["falls-mossmere-slate-bend","falls_w--mossmere_w",.50],
   ["falls-mossmere-fern-glade","falls_w--mossmere_w",.64],
@@ -763,6 +777,8 @@ try {
   "The rooted alders and native south shore profiles must decode offline");
  assert.ok(await page.evaluate(()=>window.surveyStream.illustration.stats().mossmereEastVergeCount>=18),
   "The eastern wetland verges must fit on clear dry ground away from the foot trail");
+ assert.ok(await page.evaluate(()=>window.VeilwardIllustration.worldscarTreesReady),
+  "The original wooded foothill contacts must load their native replacement trees offline");
  for(const [name,x,y,wetX,wetY] of [
   ["phone-mossmere-southwest-bank",42620,45117,42800,45117],
   ["phone-mossmere-southern-bank",44156,46020,44156,45840],
@@ -783,7 +799,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,73,"All seventy-three regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,77,"All seventy-seven regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();
