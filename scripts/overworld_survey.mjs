@@ -1501,18 +1501,21 @@ try {
  const nativeCliffVisit=(id,x,y)=>page.evaluate(async([id,x,y])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);
-  const wall=world.geometry.solids.find(solid=>solid.id===id);
-  const center=wall.polygon.reduce(([x,y],[px,py])=>[x+px*.25,y+py*.25],[0,0]);
-  if(world.blocked(point.x,point.y)||!world.blocked(...center))
-   throw Error("Expected the original wall and a walkable foothold at "+id);
+  if(world.blocked(point.x,point.y))throw Error("Expected a walkable foothold at "+[x,y].join(","));
+  if(id){
+   const wall=world.geometry.solids.find(solid=>solid.id===id);
+   const center=wall.polygon.reduce(([x,y],[px,py])=>[x+px*.25,y+py*.25],[0,0]);
+   if(!world.blocked(...center))throw Error("Expected the original wall at "+id);
+  }
   Object.assign(world.player,point,{moving:false});
   const {zoom,anchorY}=world.framing(innerWidth,innerHeight);
   Object.assign(world.camera,{x:point.x-innerWidth/(2*zoom),y:point.y-innerHeight*anchorY/zoom});
   await world.prepareGround(point.x,point.y);
   world.warm(point.x,point.y,1900,1040);
+  if(!id)return {...point,zoom};
   const cliff=world.art.diagnostics().nativeCliffs.find(cliff=>cliff.id===id);
   if(!cliff)throw Error("The local native wall must decode offline at "+id);
-  return {...point,cliff};
+  return {...point,zoom,cliff};
  },[id,x,y]);
  for(const [name,id,x,y] of [
   ["coldpine-wall-west-toe","colpine_cliff_face",8980,7270],
@@ -1535,7 +1538,7 @@ try {
   ["coldpine-open-northern-fade",10300,4235],
   ["coldpine-open-northern-exit",11200,3540]
  ]){
-  const view=await nativeCliffVisit("colpine_cliff_face",x,y);
+  const view=await nativeCliffVisit(null,x,y);
   assert.equal(view.zoom,.78,"The open Coldpine field must stay at the usual walking camera");
   assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.coldpineOpenGroundReady),true,"The native Coldpine floor must be ready offline");
   await capture(name,{...view,backingPixels,deviceScaleFactor:2});
