@@ -907,6 +907,14 @@ try {
    const elevation=await page.evaluate(({x,y})=>window.surveyStream.geometry.elevationAt(x,y),point);
    assert.equal(elevation,3,`The original level Old Crown corridor must remain level at ${name}`)
   }
+  const ravineSurface=id==="ravine_w--ravine_bridge_w"?"west_approach":id==="ravine_bridge_e--ravine_high"?"east_grade":
+   id==="worldscar_return--ravine_high"?(position<.5?"upper_rim":"lower_rim"):null;
+  if(ravineSurface){
+   assert.ok(sources.includes(`./assets/veilward_ravine_${ravineSurface}_ground.webp?v=2`),`Native Ravine footing must decode at ${name}`);
+   const elevation=await page.evaluate(({x,y})=>window.surveyStream.geometry.elevationAt(x,y),point);
+   const expected=ravineSurface==="west_approach"?3:ravineSurface==="east_grade"?3+position:4;
+   assert.ok(Math.abs(elevation-expected)<.01,`The original Ravine grade must stay continuous at ${name}`);
+  }
   if(name==="worldscar-descent-upper-flight"||name==="worldscar-descent-slate-shoulder")
    assert.ok(sources.includes("./assets/veilward_worldscar_descent_landings.webp?v=1"),`The original crushed-slate landing must be resident at ${name}`);
   if(id==="northwatch_stairs--northwatch_plaza"){
