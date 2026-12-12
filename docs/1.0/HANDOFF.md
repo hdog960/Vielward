@@ -96,7 +96,8 @@
 | Coldpine escarpment | [R186 216654f](https://github.com/hdog960/Vielward/commit/216654fd6b1637ea5b2e2b00e9aa1aaf02f062fd) |
 | Three native escarpments | [R187 5ef7348](https://github.com/hdog960/Vielward/commit/5ef73489c36404118596c264938c844b90f7ff1b) |
 | Old Crown watchtower and rear foundation | [R188 e241818](https://github.com/hdog960/Vielward/commit/e241818efebf1970829659fce76d7c0c5d56cfa4) |
-| Current development runtime | [R191 438e4c0](https://github.com/hdog960/Vielward/commit/438e4c0a6df856e69138a03ccefcc15acabedc19) |
+| Coldpine terrain loading | [R191 438e4c0](https://github.com/hdog960/Vielward/commit/438e4c0a6df856e69138a03ccefcc15acabedc19) |
+| Current development runtime | [R192 305c2b6](https://github.com/hdog960/Vielward/commit/305c2b6d88c53d559e2ccabba96cb754300ae77e) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -496,6 +497,18 @@ The 844 × 390 recording starts at Joren, passes through Hollowreach square and 
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
 
+## R192 The Northwatch tree memorial
+
+The previous 138 × 144 memorial sprite enlarged a cropped stone base beyond legibility on the original Northwatch Heights approach. The new 1,359 × 1,158 original painting places the carved tree, candle and snow-lined plinth at the existing solid stone footprint. Its contact shadow tucks under the plinth. The original stairs and surrounding walkable ground stay in use. [Matched daylight and night views](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#northwatch-tree-memorial)
+
+At the original landing on the 844 × 390 viewport, the full painting occupies about 338 × 288 CSS pixels and the Wanderer is visible below it. The camera moves from the ordinary 0.78 scale to about 0.44 near the front of the memorial and returns to the original scale on the ridge. The wider 932 × 430 landscape view also keeps the whole memorial visible. [Camera measurements](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r192-northwatch-memorial-camera.json) · [Wider desktop WebKit view](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r192-northwatch-tree-memorial.png)
+
+The exact isolated walk began at the normal Northwatch Heights Atlas arrival, followed both directions of the original climb and ended after three stops along the landing. It covered 8,913 world units in 54.2 seconds, with no missing terrain frames. The 95th-percentile interval was 18.0 ms, with 1 interval over 100 ms and a 137 ms worst interval. [Full-speed walk and frame timings](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#northwatch-tree-memorial)
+
+The exact local Node suite, historical launch browser check and 443-view live browser survey passed. The survey covers 315 native terrain paintings on 101 sheets, all 65 routes both ways, 48 anchors and seven crossings. An old R110 installation restored its campaign offline after updating and retrieved 166 art files. Chromium and desktop WebKit both sought the published recording. [Exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r192-survey/survey.json)
+
+Hosted checks at publication were [regression](https://github.com/hdog960/Vielward/actions/runs/48967784234) and [browser QA](https://github.com/hdog960/Vielward/actions/runs/48967784240). The local exact checks passed before publication.
+
 ## R191 Close terrain cropping during the Coldpine walk
 
 The earlier isolated Coldpine walks repeated several long frame intervals near the same three terrain chunks. The browser diagnostic traced those stalls to main-thread `createImageBitmap` calls, which took 149, 326 and 270 ms while cropping a native painting from an older sheet. The existing terrain worker now handles those crops using the same source rectangles, and the original bounded cache and browser fallback remain available. The texture art, size and placement are preserved. [Crop timing measurements](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r191-crop-thread-probe.json)
@@ -508,7 +521,7 @@ The exact isolated 844 × 390 recording covered 9,727 world units in 59.1 second
 
 The exact local browser survey includes 438 views, 315 native terrain paintings on 101 sheets, 65 routes in both directions, 48 anchors and seven crossings. The runtime survey observed the worker return a native crop from a multi-column sheet. The local Node and historical browser checks passed. The old R110 install restored its campaign save offline and retrieved 165 art assets. Desktop WebKit rendered the wider Coldpine scene offline both with and without the terrain worker. Both browser engines loaded and sought the exact recording. [Exact game survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r191-survey/survey.json) · [Wider WebKit view](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r191-coldpine-worker-ground.png)
 
-Hosted checks are [regression](https://github.com/hdog960/Vielward/actions/runs/48967419570) and [visual QA](https://github.com/hdog960/Vielward/actions/runs/48967419574). The exact local results are recorded above.
+Hosted regression and visual results later passed. [Regression](https://github.com/hdog960/Vielward/actions/runs/48967419570) · [Browser QA](https://github.com/hdog960/Vielward/actions/runs/48967419574) · [Visual artifact](https://github.com/hdog960/Vielward/actions/runs/48967419574/artifacts/16614865113)
 
 ## R188 The Old Crown watchtower
 
@@ -648,4 +661,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R191 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R192 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
