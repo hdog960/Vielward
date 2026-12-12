@@ -1,6 +1,6 @@
 # Veilward road to 1.0
 
-The existing client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, starting from [main e9fb2f0](https://github.com/hdog960/Vielward/commit/e9fb2f03c6f34c4202e555e7ed0346f84113dd20). The live Pages source is the root of `main`. Pages publication is limited to the original main build.
+The client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, starting from [main e9fb2f0](https://github.com/hdog960/Vielward/commit/e9fb2f03c6f34c4202e555e7ed0346f84113dd20). The original Home Screen shortcut uses GitHub Pages, which serves R230 from the root of `main`. [Public game](https://hdog960.github.io/Vielward/) · [Pages deployment](https://github.com/hdog960/Vielward/actions/runs/49025859642)
 
 **Technical progress verified locally** · 5% of the weighted 1.0 roadmap. Phase 0 is qualified locally. Phase 1 has evidence and working art changes, with its exit still pending.
 
