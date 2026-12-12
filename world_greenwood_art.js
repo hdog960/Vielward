@@ -1628,7 +1628,7 @@ function create({footprint,geometry,model,composedLookout=false}={}){
    // material, not a translucent bridge across the actual river/road.
    // The same world-aligned stencil used by the woodland floor keeps
    // this broad root shadow off crossings and physical obstructions.
-   withDryForestClip(ctx,px,py,rx,()=>{
+   withDryForestClip(ctx,bounds,px,py,rx,()=>{
     ctx.fillStyle=shade;
     ctx.fillRect(px-rx,py-rx,rx*2,rx*2);
    });
@@ -1950,7 +1950,7 @@ function create({footprint,geometry,model,composedLookout=false}={}){
    bank.addColorStop(1,"rgba(77,112,87,0)");
    // A broad shaded ground plane connects the three native paintings.
    // The entire plane is clipped against actual roads, water and solids.
-   withDryForestClip(ctx,o.x,o.y,w*.92,()=>{
+   withDryForestClip(ctx,bounds,o.x,o.y,w*.92,()=>{
     ctx.save();ctx.fillStyle=bank;
     ctx.fillRect(o.x-w,o.y-w,w*2,w*2);ctx.restore()
    });
@@ -2182,7 +2182,7 @@ function create({footprint,geometry,model,composedLookout=false}={}){
      const span=220+hash(o.segment,i,o.side)*65;
      // R63: terrace pigment belongs to the dry native bank only.
      // Clip the whole elliptical gradient, not just its centre point.
-     withDryForestClip(ctx,p.x,p.y,span,()=>{
+     withDryForestClip(ctx,bounds,p.x,p.y,span,()=>{
       ctx.save();ctx.translate(p.x,p.y);ctx.scale(span,span*.43);
       const stone=ctx.createRadialGradient(0,0,.05,0,0,1);
       stone.addColorStop(0,"rgba(53,84,68,.15)");
@@ -2754,27 +2754,44 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
  // R62: one world-anchored source-land stencil for every forest-floor light
  // layer, including rooted canopy shade and old-growth sunlight. The stencil
  // is visual-only and cannot alter the source's path/collision geometry.
- function withDryForestClip(ctx,x,y,r,paint){
+ const dryForestMasks=new Map();
+ function dryForestMask(bounds){
   const step=32;
-  const minX=Math.floor((x-r)/step)*step;
-  const minY=Math.floor((y-r)/step)*step;
+  const key=bounds.join(":"),cached=dryForestMasks.get(key);
+  if(cached){
+   dryForestMasks.delete(key);dryForestMasks.set(key,cached);return cached
+  }
+  const left=Math.floor(bounds[0]/step)*step,top=Math.floor(bounds[1]/step)*step;
+  const columns=Math.ceil((bounds[2]-left)/step),rows=Math.ceil((bounds[3]-top)/step);
+  const mask={left,top,columns,cells:new Uint8Array(columns*rows)};
+  dryForestMasks.set(key,mask);
+  if(dryForestMasks.size>24)dryForestMasks.delete(dryForestMasks.keys().next().value);
+  return mask
+ }
+ const forestSampleOffsets=[4,16,28];
+ function dryForestCell(mask,x,y){
+  const index=(y-mask.top)/32*mask.columns+(x-mask.left)/32;
+  if(mask.cells[index])return mask.cells[index]===1;
+  for(const dy of forestSampleOffsets)for(const dx of forestSampleOffsets){
+   const px=x+dx,py=y+dy;
+   if(!forest(px,py)||geometry.waterAt(px,py,4)||geometry.nearRoad(px,py,()=>true,4)||
+      geometry.obstacle(px,py,4)||footprint.blocked?.(px,py,4)){
+    mask.cells[index]=2;return false
+   }
+  }
+  mask.cells[index]=1;return true
+ }
+ function withDryForestClip(ctx,bounds,x,y,r,paint){
+  const step=32,mask=dryForestMask(bounds);
+  const minX=Math.max(mask.left,Math.floor((x-r)/step)*step);
+  const minY=Math.max(mask.top,Math.floor((y-r)/step)*step);
+  const maxX=Math.min(bounds[2],x+r),maxY=Math.min(bounds[3],y+r);
   ctx.save();ctx.beginPath();
   let accepted=0;
-  for(let yy=minY;yy<y+r;yy+=step)
-   for(let xx=minX;xx<x+r;xx+=step){
+  for(let yy=minY;yy<maxY;yy+=step)
+   for(let xx=minX;xx<maxX;xx+=step){
     if(Math.hypot(xx+16-x,yy+16-y)>r+step)continue;
-    let dry=true;
-    for(const dy of [4,16,28]){
-     for(const dx of [4,16,28]){
-      const px=xx+dx,py=yy+dy;
-      if(!forest(px,py)||geometry.waterAt(px,py,4)||
-         geometry.nearRoad(px,py,()=>true,4)||
-         geometry.obstacle(px,py,4)||
-         footprint.blocked?.(px,py,4)){dry=false;break}
-     }
-     if(!dry)break
-    }
-    if(!dry)continue;
+    if(!dryForestCell(mask,xx,yy))continue;
     if(typeof ctx.rect==="function")ctx.rect(xx,yy,step,step);
     else{
      ctx.moveTo(xx,yy);ctx.lineTo(xx+step,yy);
@@ -3021,27 +3038,8 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   // patches give a woodland underpainting rather than 96px checkerboard,
   // isolated flower confetti or invented new collision blockers.
   const zone=460;
-  const step=32;
-  const maskLeft=Math.floor(bounds[0]/step)*step,
-   maskTop=Math.floor(bounds[1]/step)*step;
-  const columns=Math.ceil((bounds[2]-maskLeft)/step),
-   rows=Math.ceil((bounds[3]-maskTop)/step);
-  // Each world-aligned cell may cover multiple overlapping light pools.
-  // Within this paint pass it only needs one physical clearance check.
-  const dryMask=new Uint8Array(columns*rows), sampleOffsets=[4,step*.5,step-4];
-  function dryGround(xx,yy){
-   const index=(yy-maskTop)/step*columns+(xx-maskLeft)/step;
-   if(dryMask[index])return dryMask[index]===1;
-   for(const dy of sampleOffsets)for(const dx of sampleOffsets){
-    const px=xx+dx,py=yy+dy;
-    if(!forest(px,py)||geometry.waterAt(px,py,4)||
-       geometry.nearRoad(px,py,()=>true,4)||geometry.obstacle(px,py,4)||
-       footprint.blocked?.(px,py,4)){
-     dryMask[index]=2;return false
-    }
-   }
-   dryMask[index]=1;return true
-  }
+  const step=32,mask=dryForestMask(bounds);
+  const {left:maskLeft,top:maskTop}=mask;
   for(let gy=Math.floor((bounds[1]-200)/zone);
       !composedLookout&&gy<=Math.ceil((bounds[3]+200)/zone);gy++)
    for(let gx=Math.floor((bounds[0]-200)/zone);
@@ -3065,7 +3063,7 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
       for(let xx=firstX;xx<endX;xx+=step){
        const mx=xx+step*.5,my=yy+step*.5;
        if(Math.hypot(mx-cx,my-cy)>r+step)continue;
-       if(dryGround(xx,yy)){
+       if(dryForestCell(mask,xx,yy)){
         // Canvas path rectangles are optional in the lightweight Node
         // regression context. Draw the identical closed square using the
         // universal path primitives when rect() is absent; the browser
@@ -3152,7 +3150,7 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
      // world-anchored volume. The old circular gradient was painted inside
      // an ellipse, creating abrupt oval edges rather than a soft fade.
      // Keep the light entirely decorative and within the R40z road guards.
-     withDryForestClip(ctx,x,y,spread*1.15,()=>{
+     withDryForestClip(ctx,bounds,x,y,spread*1.15,()=>{
       ctx.save();
       ctx.translate(x,y);
       ctx.rotate(theta*.12);
@@ -3240,7 +3238,7 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
     shade.addColorStop(.42,"rgba(33,69,44,.19)");
     shade.addColorStop(.80,"rgba(67,104,65,.065)");
     shade.addColorStop(1,"rgba(72,107,67,0)");
-    withDryForestClip(ctx,o.x,o.y,reach,()=>{
+    withDryForestClip(ctx,bounds,o.x,o.y,reach,()=>{
      ctx.fillStyle=shade;
      ctx.fillRect(o.x-reach,o.y-reach,reach*2,reach*2)
     })
@@ -3251,7 +3249,7 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
     sun.addColorStop(0,"rgba(201,193,123,.105)");
     sun.addColorStop(.60,"rgba(159,176,106,.04)");
     sun.addColorStop(1,"rgba(160,179,111,0)");
-    withDryForestClip(ctx,o.x,o.y,reach,()=>{
+    withDryForestClip(ctx,bounds,o.x,o.y,reach,()=>{
      ctx.fillStyle=sun;
      ctx.fillRect(o.x-reach,o.y-reach,reach*2,reach*2)
     })
