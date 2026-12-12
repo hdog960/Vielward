@@ -716,8 +716,11 @@ try {
   ["crown-foothill-bench","oldroad_tower--worldscar_foothill",.50],
   ["crown-worldscar-foot","oldroad_tower--worldscar_foothill",.835],
   ["crown-ravine-high-exit","oldroad_e--ravine_w",.125],
+  ["crown-ravine-grit-blend","oldroad_e--ravine_w",.248],
   ["crown-ravine-limestone-bench","oldroad_e--ravine_w",.374],
+  ["crown-ravine-bench-exit","oldroad_e--ravine_w",.50],
   ["crown-ravine-shale-shelf","oldroad_e--ravine_w",.623],
+  ["crown-ravine-clay-transition","oldroad_e--ravine_w",.75],
   ["crown-ravine-junction","oldroad_e--ravine_w",.872],
   ["crown-woodland-edge","greenwood_east--oldroad_w",.157],
   ["crown-woodland-slope","greenwood_east--oldroad_w",.49],
@@ -887,6 +890,11 @@ try {
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
   assert.ok(sources.length>0, `The regional ground must decode offline at ${name}`);
+  if(id==="oldroad_e--ravine_w"){
+   assert.ok(sources.includes("./assets/veilward_crown_ravine_crossroad_ground.webp?v=2"),`Native dry ground must decode at ${name}`);
+   const elevation=await page.evaluate(({x,y})=>window.surveyStream.geometry.elevationAt(x,y),point);
+   assert.equal(elevation,3,`The original level Old Crown corridor must remain level at ${name}`)
+  }
   if(name==="worldscar-descent-upper-flight"||name==="worldscar-descent-slate-shoulder")
    assert.ok(sources.includes("./assets/veilward_worldscar_descent_landings.webp?v=1"),`The original crushed-slate landing must be resident at ${name}`);
   for(const url of sources)preparedSources.add(url);
