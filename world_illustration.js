@@ -252,8 +252,9 @@ function create(model,geometry,options={}){
   oval(ctx,x-r*.82,y-21,10,14,"#c3a384");oval(ctx,x-r*.82,y-21,5,8,"#5f4b43");
   for(let i=0;i<5;i++)line(ctx,[x-r*.65+i*r*.34,y-27-i*2],[x-r*.63+i*r*.34,y-22-i*2],"#b99a79",3)
  }
- function nearLowerThaw(o){
-  return geometry.nearRoad(o.x,o.y,edge=>edge.id==="thaw_camp--thaw_lower"||edge.id==="thaw_lower--ford_w",570)
+ function nearThawTrail(o){
+  return geometry.nearRoad(o.x,o.y,edge=>edge.id==="village_south--thaw_camp"||
+   edge.id==="thaw_camp--thaw_lower"||edge.id==="thaw_lower--ford_w",570)
  }
  function paintThawSapling(ctx,o){
   const pine=o.kind==="pine",variant=hash(Math.round(o.x),Math.round(o.y),379);
@@ -270,6 +271,18 @@ function create(model,geometry,options={}){
  }
  function nearSouthernMossmere(o){
   return o.y>wetlandY||geometry.nearRoad(o.x,o.y,edge=>edge.id==="mossmere_w--mossmere_s"||edge.id==="mossmere_s--mossmere_e",600)
+ }
+ function nearWorldscarApproach(o){
+  return geometry.nearRoad(o.x,o.y,edge=>edge.id==="north_woods--worldscar_foothill",530)
+ }
+ function liveNativeTree(o){
+  if(o.kind!=="oak"&&o.kind!=="pine")return false;
+  const region=footprint.regionAt(o.x,o.y)?.id;
+  if(region==="greenwood"||region==="greenwood_falls")return true;
+  if(!o.solid||raster?.covers(o.x,o.y))return false;
+  if(region==="mossmere")return !!mossAlders&&o.kind==="oak"&&nearSouthernMossmere(o);
+  if(region==="thawline")return !!thawSaplings&&nearThawTrail(o);
+  return !!worldscarTrees&&(region==="worldscar"||region==="old_crown")&&nearWorldscarApproach(o)
  }
  function paintMossmereAlder(ctx,o){
   if(!mossAlders||!nearSouthernMossmere(o))return false;
@@ -295,10 +308,9 @@ function create(model,geometry,options={}){
    if(winterArt?.ready&&o.kind==="pine"&&(region==="coldpine"||region==="frost_river")){
     winterArt.paintTreeContact(ctx,o);winterArt.paintWinterTree(ctx,o);return true
    }
-   if(thawSaplings&&region==="thawline"&&nearLowerThaw(o)){paintThawSapling(ctx,o);return true}
+   if(thawSaplings&&region==="thawline"&&nearThawTrail(o)){paintThawSapling(ctx,o);return true}
    if(region==="mossmere"&&o.kind==="oak"&&paintMossmereAlder(ctx,o))return true;
-   if(worldscarTrees&&(region==="worldscar"||region==="old_crown")&&
-      geometry.nearRoad(o.x,o.y,edge=>edge.id==="north_woods--worldscar_foothill",530)){
+   if(worldscarTrees&&(region==="worldscar"||region==="old_crown")&&nearWorldscarApproach(o)){
     const variant=hash(Math.round(o.x),Math.round(o.y),971),cell=o.kind==="pine"?Math.floor(variant*2):2;
     return paintRootedTree(ctx,o,worldscarTrees,WORLDSCAR_TREE_EXTENTS[cell],cell,variant)
    }
@@ -313,14 +325,14 @@ function create(model,geometry,options={}){
     kind=o.kind==="pine"?"windpine":"thawBirch";
    if(kind==="uplandLarch")return stampHabitat(ctx,kind,o.x,o.y,clamp(radius*4.65,148,335),flip);
    const width=clamp(kind==="spruce"?radius*2.65:radius*(kind==="juniper"?3.9:3.45),95,310);
-   if(region==="old_crown"||region==="thawline"&&nearLowerThaw(o)||region==="heatherwood"&&nearMossmereHeath(o))
+   if(region==="old_crown"||region==="thawline"&&nearThawTrail(o)||region==="heatherwood"&&nearMossmereHeath(o))
     paintPlantContact(ctx,Math.round(o.x),Math.round(o.y),width*1.25);
    return stampHabitat(ctx,kind,o.x,o.y,width,flip)
   }
   if(o.kind==="boulder"||o.kind==="snowstone"){
    const kind=lightSnow(o.x,o.y)>.63?(flip?"snowbank":"micaScrub"):"scree";
    const width=clamp(radius*2.9,75,251);
-   if(region==="thawline"&&nearLowerThaw(o))paintPlantContact(ctx,Math.round(o.x),Math.round(o.y),width*1.36);
+   if(region==="thawline"&&nearThawTrail(o))paintPlantContact(ctx,Math.round(o.x),Math.round(o.y),width*1.36);
    return stampHabitat(ctx,kind,o.x,o.y,width,flip)
   }
   if(region==="mossmere"&&mossHeath&&(o.kind==="scrub"||o.kind==="flowerbed")&&nearSouthernMossmere(o))
@@ -580,9 +592,7 @@ function create(model,geometry,options={}){
   }
   for(const f of features){
    if(skipWinter&&raster?.covers(f.x,f.y))continue;
-   if(ctx.dynamicGreenwoodTrees&&["oak","pine"].includes(f.kind)&&
-      ["greenwood","greenwood_falls"].includes(
-       footprint.regionAt(f.x,f.y)?.id))continue;
+   if(ctx.dynamicGreenwoodTrees&&liveNativeTree(f))continue;
    drawFeature(ctx,f)
   }
   for(const h of hubs)if(inView(h.x,h.y,bounds,h.r+460)){
@@ -597,14 +607,13 @@ function create(model,geometry,options={}){
  }
  function drawStatic(ctx,s){
   if(s.material!=="pine-trunk"&&s.material!=="tree-trunk")return false;
-  if(ctx.dynamicGreenwoodTrees&&
-     ["greenwood","greenwood_falls"].includes(
-      footprint.regionAt(s.cx,s.cy)?.id))return true;
-  if(raster?.drawStatic(ctx,s))return true;
-  const pineType=s.material==="pine-trunk",x=s.cx,y=s.cy;
+  const x=s.cx,y=s.cy;
   if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(s.radius))return false;
-  drawFeature(ctx,{id:s.id,x,y,radius:s.radius,kind:pineType?"pine":"oak",
-   variant:hash(Math.floor(x/100),Math.floor(y/100),3),snow:lightSnow(x,y)});
+  const tree={id:s.id,x,y,radius:s.radius,kind:s.material==="pine-trunk"?"pine":"oak",solid:true,
+   variant:hash(Math.floor(x/100),Math.floor(y/100),3)};
+  if(ctx.dynamicGreenwoodTrees&&liveNativeTree(tree))return true;
+  if(raster?.drawStatic(ctx,s))return true;
+  drawFeature(ctx,{...tree,snow:lightSnow(x,y)});
   return true
  }
 
@@ -627,10 +636,7 @@ function create(model,geometry,options={}){
     variant:hash(Math.floor(s.cx/100),Math.floor(s.cy/100),3)})
   }
   const seen=new Set(),trees=features.filter(o=>{
-   if(!o?.solid||!o.id||seen.has(o.id)||
-     !["oak","pine"].includes(o.kind)||
-     !["greenwood","greenwood_falls"].includes(
-       footprint.regionAt(o.x,o.y)?.id))return false;
+   if(!o?.solid||!o.id||seen.has(o.id)||!liveNativeTree(o))return false;
    seen.add(o.id);return true
   }).sort((a,b)=>a.y-b.y);
   liveForestCache={x,y,w,h,trees};return trees
@@ -639,12 +645,13 @@ function create(model,geometry,options={}){
   if(!greenwood||!ctx?.drawImage||!player)return 0;
   const roots=livingForest(bounds);
   if(pass==="back"){
-   // Existing cropped foliage remains attached only to its physical
-   // source trees. Draw before characters, not into a fake backdrop.
-   greenwood.paintCanopyLinks(ctx,bounds,roots);
-   greenwood.paintHearthEdgeBoughs(ctx,bounds,roots);
-   greenwood.paintHearthUpperForest(ctx,bounds,roots);
-   greenwood.paintFallsCanopyBoughs(ctx,bounds,roots)
+   // The broad Greenwood canopy paintings use their original root set.
+   const woodland=roots.filter(tree=>["greenwood","greenwood_falls"].includes(
+    footprint.regionAt(tree.x,tree.y)?.id));
+   greenwood.paintCanopyLinks(ctx,bounds,woodland);
+   greenwood.paintHearthEdgeBoughs(ctx,bounds,woodland);
+   greenwood.paintHearthUpperForest(ctx,bounds,woodland);
+   greenwood.paintFallsCanopyBoughs(ctx,bounds,woodland)
   }
   let count=0;
   for(const tree of roots){
@@ -661,8 +668,11 @@ function create(model,geometry,options={}){
    // Unlike a static background tree, this entire real tree can fade
    // while the Wanderer walks *under* its branches. The original
    // walkable ground now genuinely remains visible under the sprite.
-   if(inLeaves)ctx.globalAlpha=(typeof ctx.globalAlpha==="number"?
-    ctx.globalAlpha:1)*.24;
+   if(inLeaves){
+    const region=footprint.regionAt(tree.x,tree.y)?.id;
+    const opacity=(region==="greenwood"||region==="greenwood_falls") ? .24 : .56;
+    ctx.globalAlpha=(typeof ctx.globalAlpha==="number"?ctx.globalAlpha:1)*opacity
+   }
    drawFeature(ctx,tree);
    ctx.restore();count++
   }
@@ -683,6 +693,7 @@ function create(model,geometry,options={}){
   for(const o of [...footprint.cells([player.x-320,player.y-320,player.x+320,player.y+240],175),
   ...footprint.groves([player.x-320,player.y-320,player.x+320,player.y+240],175)]){
    if(!["pine","oak"].includes(o.kind)||o.y<=player.y||Math.abs(o.x-player.x)>o.radius*1.4||o.y-player.y>o.radius*2)continue;
+   if(ctx.dynamicGreenwoodLive&&liveNativeTree(o))continue;
    ctx.save();ctx.globalAlpha=.25;
    oval(ctx,o.x,o.y-o.radius*1.8,o.radius*.95,o.radius*.45,o.kind==="pine"?"#416171":"#5b8a68");
    ctx.restore()

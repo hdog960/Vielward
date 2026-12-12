@@ -237,7 +237,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 261, "Native terrain follows the southern winter road from Hollowreach to the Thawline camp");
+ assert.equal(winter.regionalGround.length, 273, "Native ground connects Greenwood Gate with the south trail and Hearth");
  assert.deepEqual(winter.residentGroundSources,[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1"
@@ -267,6 +267,35 @@ try {
   return alphas;
  });
  assert.ok(spruceContacts.every(alpha=>alpha>=128), `Every winter spruce must reach its footpoint: ${spruceContacts}`);
+ const nativeCanopies=await page.evaluate(()=>{
+  const world=window.surveyStream;
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=320;
+  const ctx=canvas.getContext("2d");
+  return [
+   ["grove_193_205",42562,45184],
+   ["grove_116_123",25680,27228],
+   ["grove_244_85",53772,18765]
+  ].map(([id,x,y])=>{
+   const root=world.footprint.groves([x-25,y-25,x+25,y+25]).find(tree=>tree.id===id);
+   if(!root||!world.blocked(root.x,root.y))throw Error("The painted trunk must sit at its original solid root");
+   const bounds=[root.x-101,root.y-218,root.x+101,root.y+83];
+   const poses=[-1,1].map(side=>{
+    const player={x:root.x,y:root.y+side*(root.radius+36)};
+    if(world.blocked(player.x,player.y,21))throw Error("The tree-depth camera must stand on passable ground");
+    return ["back","front"].map(pass=>{
+     ctx.resetTransform();
+     ctx.clearRect(0,0,320,320);
+     ctx.translate(160-root.x,268-root.y);
+     world.illustration.drawDynamicForest(ctx,bounds,player,pass);
+     return ctx.getImageData(160,268,1,1).data[3]
+    })
+   });
+   return {id,behind:poses[0],ahead:poses[1]}
+  })
+ });
+ assert.ok(nativeCanopies.every(({behind,ahead})=>behind[0]===0&&behind[1]>=120&&ahead[0]>=225&&ahead[1]===0),
+  `Native alders, pines and saplings must use the correct live depth at their roots: ${JSON.stringify(nativeCanopies)}`);
  const ravinePlantContacts=await page.evaluate(async()=>{
   const canvas=document.createElement("canvas");
   canvas.width=canvas.height=1;
@@ -707,6 +736,18 @@ try {
   ["upper-thaw-wet-shale","village_south--thaw_camp",.630],
   ["upper-thaw-camp-clay","village_south--thaw_camp",.772],
   ["upper-thaw-camp-outskirts","village_south--thaw_camp",.911],
+  ["greenwood-south-gate-fordwood","greenwood_south--greenwood_gate",.063],
+  ["greenwood-south-gate-root-loam","greenwood_south--greenwood_gate",.205],
+  ["greenwood-south-gate-fern-margin","greenwood_south--greenwood_gate",.348],
+  ["greenwood-south-gate-limestone-grit","greenwood_south--greenwood_gate",.491],
+  ["greenwood-south-gate-cool-floor","greenwood_south--greenwood_gate",.634],
+  ["greenwood-south-gate-clearing","greenwood_south--greenwood_gate",.777],
+  ["greenwood-south-gate-verge","greenwood_south--greenwood_gate",.920],
+  ["greenwood-gate-hearth-gravel","greenwood_gate--greenwood_hearth",.087],
+  ["greenwood-gate-hearth-oak-earth","greenwood_gate--greenwood_hearth",.270],
+  ["greenwood-gate-hearth-lichen","greenwood_gate--greenwood_hearth",.454],
+  ["greenwood-gate-hearth-clay","greenwood_gate--greenwood_hearth",.639],
+  ["greenwood-gate-hearth-landing","greenwood_gate--greenwood_hearth",.825],
   ["falls-mossmere-deep-loam","falls_w--mossmere_w",.36],
   ["falls-mossmere-slate-bend","falls_w--mossmere_w",.50],
   ["falls-mossmere-fern-glade","falls_w--mossmere_w",.64],
@@ -818,7 +859,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,81,"All eighty-one regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,85,"All eighty-five regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();
