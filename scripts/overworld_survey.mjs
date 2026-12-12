@@ -232,7 +232,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 27, "The regional paintings cover Heatherwood roads and the Frostbridge landings");
+ assert.equal(winter.regionalGround.length, 34, "The regional paintings cover Heatherwood, Frostbridge and the Thawline roads");
  assert.equal(winter.residentGroundSheets, 0, "Distant ground should remain outside the Hollowreach entry view");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
@@ -462,7 +462,14 @@ try {
   ["frostbridge-west-drift","bridge_w--bridge_e",.155],
   ["frostbridge-west-landing","bridge_w--bridge_e",.405],
   ["frostbridge-east-landing","bridge_w--bridge_e",.652],
-  ["frostbridge-east-thaw","bridge_w--bridge_e",.90]
+  ["frostbridge-east-thaw","bridge_w--bridge_e",.90],
+  ["thawline-east-drift","bridge_e--thaw_upper",.155],
+  ["thawline-drift-slate","bridge_e--thaw_upper",.49],
+  ["thawline-melt-pockets","bridge_e--thaw_upper",.825],
+  ["thawline-snow-rims","thaw_upper--greenwood_gate",.12],
+  ["thawline-camp-gravel","thaw_upper--greenwood_gate",.31],
+  ["thawline-woodland-loam","thaw_upper--greenwood_gate",.50],
+  ["thawline-woodland-verge","thaw_upper--greenwood_gate",.69]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -470,7 +477,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,9,"All nine regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,11,"All eleven regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await jump("village");
  await page.waitForFunction(()=>window.surveyStream.art.diagnostics().residentGroundSheets===0);
