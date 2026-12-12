@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 154, "The regional paintings include the Mossmere timber bridge approaches and water");
+ assert.equal(winter.regionalGround.length, 161, "The regional paintings include both Mossmere crossings and their shores");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -605,7 +605,14 @@ try {
   ["mossmere-west-footbridge-water","mossmere_w--island",.30],
   ["mossmere-island-footbridge-water","mossmere_w--island",.63],
   ["mossmere-island-loam-landing","mossmere_w--island",.828],
-  ["mossmere-island-west-approach","mossmere_w--island",.955]
+  ["mossmere-island-west-approach","mossmere_w--island",.955],
+  ["mossmere-causeway-island-rise","island--mossmere_e",.076],
+  ["mossmere-causeway-island-lip","island--mossmere_e",.185],
+  ["mossmere-causeway-inner-water","island--mossmere_e",.301],
+  ["mossmere-causeway-basin-water","island--mossmere_e",.514],
+  ["mossmere-causeway-east-water","island--mossmere_e",.714],
+  ["mossmere-causeway-east-landing","island--mossmere_e",.869],
+  ["mossmere-causeway-meadow","island--mossmere_e",.955]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -652,7 +659,7 @@ try {
    await tap("#pauseBtn");await tap("#lightPreviewBtn");
   }
  }
- assert.equal(preparedSources.size,53,"All fifty-three regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,55,"All fifty-five regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();
@@ -661,6 +668,15 @@ try {
  await capture("phone-mossmere-west-timber",{...westFootbridge,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("night-mossmere-west-timber",{...westFootbridge,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ const eastCauseway=await routeVisit("mossmere_east_causeway",2,true);
+ assert.equal(await page.evaluate(()=>{
+  const {mossmereEastDeck,mossmereEastShore}=window.surveyStream.art.diagnostics();
+  return mossmereEastDeck&&mossmereEastShore>=3;
+ }),true,"The east causeway and its source-placed shore must decode offline");
+ await capture("phone-mossmere-east-causeway",{...eastCauseway,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("night-mossmere-east-causeway",{...eastCauseway,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});

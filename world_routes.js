@@ -812,7 +812,7 @@ function create(model,geometry,options={}){
   const cap=span?"butt":"round";
   let paintedDeck=false;
   if(woodedApproach)woodland.bridgeDeck(ctx,e,span,bounds);
-  else if(westMossmere&&woodland.mossmereWestDeck?.(ctx,e,span,bounds))paintedDeck=true;
+  else if(lakeApproach&&woodland.mossmereDeck?.(ctx,e,span,bounds))paintedDeck=true;
   else if(paintedRavine){
    const [a,b]=deckPath,run=Math.hypot(b[0]-a[0],b[1]-a[1]),width=e.halfWidth*2.16;
    ctx.save();ctx.imageSmoothingEnabled=true;
