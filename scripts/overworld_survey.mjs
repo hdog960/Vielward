@@ -935,6 +935,8 @@ try {
   "The close slate and weathered stonework source must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardIllustration.westWorldscarTreesReady),true,
   "Distinct source-rooted western Worldscar silhouettes must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardIllustration.westWorldscarStonesReady),true,
+  "Distinct western Worldscar rock profiles must decode offline");
  for(const [name,x,y,asset] of [
   ["worldscar-west-lower-ash",56827.47,17251.87,"ash"],
   ["worldscar-west-mica-wash",57615.27,16997.35,"ash"],
