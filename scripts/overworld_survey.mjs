@@ -243,6 +243,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.landmarkSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.watchtowerNativeReady), true, "Both native Old Crown masonry paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.northwatchMemorialReady), true, "The original Northwatch tree memorial must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.worldscarStonesReady), true, "All original Worldscar standing stone profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.marketStallsReady), true, "Both market tent paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
@@ -258,8 +259,8 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
- assert.equal(winter.gameplayGround.length, 17, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 329, "Native paintings cover the Coldpine pass and Worldscar landings");
+ assert.equal(winter.gameplayGround.length, 16, "The retained full-density ground paintings must decode offline");
+ assert.equal(winter.regionalGround.length, 334, "Native paintings cover the Coldpine pass and the Worldscar stairs and court");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -1058,7 +1059,53 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("old-crown-native-night",{...oldCrownNight,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,108,"All regional ground sheets must decode at the gameplay camera");
+ const visitWorldscarStone=([x,y,direction,behind])=>page.evaluate(async ([x,y,direction,behind])=>{
+  const world=window.surveyStream;
+  const point=world.footprint.safePoint(x,y);
+  const id=direction?"worldscar_pillar_"+direction:"";
+  const stone=world.geometry.solids.find(solid=>solid.id===id);
+  if(world.blocked(point.x,point.y)||id&&(!stone||!world.blocked(stone.cx,stone.cy)))
+   throw Error("The native Worldscar stone must use the original solid and a walkable view");
+  Object.assign(world.player,point,{moving:false});
+  const {zoom,anchorY,centerX=point.x,landmark}=world.framing(innerWidth,innerHeight);
+  Object.assign(world.camera,{x:centerX-innerWidth/(zoom*2),y:point.y-innerHeight*anchorY/zoom});
+  await world.prepareGround(point.x,point.y);
+  world.warm(point.x,point.y,1900,1040);
+  const frame=new Map(world.raster.worldscarStoneFrames).get(id);
+  const source=world.art.diagnostics().residentGroundSources;
+  if(!id){
+   if(zoom!==.78)throw Error("The Worldscar arrival should keep the usual route camera");
+   return {...point,zoom,source};
+  }
+  if(!frame)throw Error("Missing native painting frame for "+id);
+  const {x:camX,y:camY}=world.camera;
+  const left=(frame.x-frame.width*.5-camX)*zoom,right=left+frame.width*zoom;
+  const top=(frame.footY-frame.foot-camY)*zoom,bottom=top+frame.height*zoom;
+  const layer=document.createElement("canvas").getContext("2d");
+  const foreground=world.raster.drawArchitectureForeground(layer,world.player);
+  if(behind?foreground!==1:foreground!==0||landmark!==id||top<25||bottom>=innerHeight||left<0||right>innerWidth)
+   throw Error("The original Worldscar stone should occlude from behind and fit fully from the front");
+  return {...point,zoom,landmark,source,foreground,art:{left,top,right,bottom}};
+ },[x,y,direction,behind]);
+ for(const [name,x,y,direction,source,behind=false] of [
+  ["worldscar-native-ring-arrival",64140,14820,"","ceremonial_court"],
+  ["worldscar-native-north-front",63300,13654,"n","northern_stone_ground"],
+  ["worldscar-native-east-front",66060,15401,"e","eastern_stone_ground"],
+  ["worldscar-native-west-front",62880,15794,"w","western_stone_ground"],
+  ["worldscar-native-south-front",63540,17334,"s","southern_court_ground"],
+  ["worldscar-native-west-depth",62880,15325,"w","western_stone_ground",true]
+ ]){
+  const view=await visitWorldscarStone([x,y,direction,behind]);
+  const url=`./assets/veilward_worldscar_${source}.webp?v=1`;
+  assert.ok(view.source.includes(url),`The original Worldscar ground must be available at ${name}`);
+  preparedSources.add(url);
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
+ const worldscarNight=await visitWorldscarStone([62880,15794,"w",false]);
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("worldscar-native-west-night",{...worldscarNight,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,113,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);

@@ -322,6 +322,11 @@ function create(model,geometry,options={}){
  function worldscarBench(o){
   return (o.x>=56250&&o.x<=60800&&o.y>=15100&&o.y<=18000)||nearWorldscarWall(o)
  }
+ const worldscarCourt=model.nodes.find(node=>node.id==="worldscar_ring")?.point.map(coordinate=>coordinate*model.worldDesign.worldUnitScale);
+ function worldscarGrove(o){
+  if(worldscarBench(o))return true;
+  return !!worldscarCourt&&Math.abs(o.x-worldscarCourt[0])<2480&&o.y>worldscarCourt[1]-2080&&o.y<worldscarCourt[1]+2620
+ }
  function paintWorldscarStone(ctx,o){
   const sample=hash(Math.round(o.x),Math.round(o.y),978);
   const cell=nearWorldscarWall(o)?(Math.floor(o.x/440)+Math.floor(o.y/360))%4:
@@ -343,7 +348,7 @@ function create(model,geometry,options={}){
   if(!o.solid||raster?.covers(o.x,o.y))return false;
   if(region==="mossmere")return !!mossAlders&&o.kind==="oak"&&nearSouthernMossmere(o);
   if(region==="thawline")return !!thawSaplings&&nearThawTrail(o);
-  if(region==="worldscar"&&westWorldscarTrees&&worldscarBench(o))return true;
+  if(region==="worldscar"&&westWorldscarTrees&&worldscarGrove(o))return true;
   return !!worldscarTrees&&(region==="worldscar"||region==="old_crown")&&nearWorldscarApproach(o)
  }
  function paintMossmereAlder(ctx,o){
@@ -372,7 +377,7 @@ function create(model,geometry,options={}){
    }
    if(thawSaplings&&region==="thawline"&&nearThawTrail(o)){paintThawSapling(ctx,o);return true}
    if(region==="mossmere"&&o.kind==="oak"&&paintMossmereAlder(ctx,o))return true;
-   if(westWorldscarTrees&&region==="worldscar"&&worldscarBench(o)){
+   if(westWorldscarTrees&&region==="worldscar"&&worldscarGrove(o)){
     const variant=hash(Math.round(o.x),Math.round(o.y),974);
     const cell=variant<.22?2:o.kind==="pine"?1:0;
     return paintRootedTree(ctx,o,westWorldscarTrees,WEST_WORLDSCAR_TREE_EXTENTS[cell],cell,variant)

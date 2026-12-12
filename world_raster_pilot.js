@@ -14,6 +14,14 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
 const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
+const WORLDSCAR_STONES="./assets/veilward_worldscar_standing_stones.webp?v=1";
+const WORLDSCAR_STONE_WIDTH=1748,WORLDSCAR_STONE_HEIGHT=1971;
+const WORLDSCAR_STONE_CELLS=new Map([
+ ["worldscar_pillar_n",[12,12,431,1180,3.79]],
+ ["worldscar_pillar_e",[455,12,801,1180,2.75]],
+ ["worldscar_pillar_w",[1268,12,468,1180,3.85]],
+ ["worldscar_pillar_s",[12,1216,1120,743,1.34]]
+]);
 const WATCHTOWER_NATIVE="./assets/veilward_old_crown_watchtower.webp?v=1";
 const WATCHTOWER_WIDTH=1672,WATCHTOWER_HEIGHT=941,WATCHTOWER_FOOT=922;
 const WATCHTOWER_REAR="./assets/veilward_old_crown_rear_wall.webp?v=1";
@@ -60,7 +68,7 @@ const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,
  worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158],
  mossmere_shrine:[610,212,230,200],
  heatherwood_dyer:[0,412,218,172],heatherwood_herbalist:[230,412,230,172]};
-let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,landmarkSceneryLoad=null;
+let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,worldscarStones=null,landmarkSceneryLoad=null;
 function loadLandmarkScenery(){
  if(!landmarkSceneryLoad)landmarkSceneryLoad=Promise.all([
   decode(LANDMARK_SCENERY,950,584,"landmark scenery")
@@ -68,10 +76,11 @@ function loadLandmarkScenery(){
   decode(MARKET_STALLS,MARKET_STALL_WIDTH*2,MARKET_STALL_HEIGHT,"Heatherwood market stalls").catch(()=>null),
   decode(WATCHTOWER_NATIVE,WATCHTOWER_WIDTH,WATCHTOWER_HEIGHT,"Old Crown watchtower").catch(()=>null),
   decode(WATCHTOWER_REAR,WATCHTOWER_REAR_WIDTH,WATCHTOWER_REAR_HEIGHT,"Old Crown rear wall").catch(()=>null),
-  decode(NORTHWATCH_MEMORIAL,MEMORIAL_WIDTH,MEMORIAL_HEIGHT,"Northwatch memorial").catch(()=>null)
- ]).then(([scenery,stalls,tower,rear,memorial])=>{
+  decode(NORTHWATCH_MEMORIAL,MEMORIAL_WIDTH,MEMORIAL_HEIGHT,"Northwatch memorial").catch(()=>null),
+  decode(WORLDSCAR_STONES,WORLDSCAR_STONE_WIDTH,WORLDSCAR_STONE_HEIGHT,"Worldscar standing stones").catch(()=>null)
+ ]).then(([scenery,stalls,tower,rear,memorial,stones])=>{
   landmarkScenery=scenery;marketStalls=stalls;watchtowerNative=tower;watchtowerRear=rear;
-  northwatchMemorial=memorial;return scenery
+  northwatchMemorial=memorial;worldscarStones=stones;return scenery
  });
  return landmarkSceneryLoad
 }
@@ -244,6 +253,15 @@ function create(model,geometry,options={}){
  }
  const memorialPolygon=geometry.solids.find(solid=>solid.id==="northwatch_plinth")?.polygon;
  const memorialFrame=landmarkFrame(memorialPolygon,MEMORIAL_WIDTH,MEMORIAL_HEIGHT,MEMORIAL_FOOT);
+ const worldscarStoneFrames=new Map(geometry.solids.flatMap(({id,cx,cy,radius})=>{
+  const source=WORLDSCAR_STONE_CELLS.get(id);
+  if(!source)return [];
+  const [,,sourceWidth,sourceHeight,heightToRadius]=source;
+  const height=radius*heightToRadius;
+  const width=height*sourceWidth/sourceHeight;
+  const footY=cy+radius*.36,foot=height*.97;
+  return [[id,{x:cx,footY,width,height,foot,radius,source,fitFromPlayer:true}]]
+ }));
  function regionOfAnchor(id){return nodes.get(id)?.region}
  const supported=new Set(["snow_cottage","brazier","bridge_post","sign"]);
  const workshop=o=>o.kind==="forge_stall"&&o.anchor==="joren";
@@ -490,7 +508,23 @@ function create(model,geometry,options={}){
   ctx.drawImage(watchtowerRear,backX-rearWidth*.5,rearTop,rearWidth,rearHeight);
   ctx.restore()
  }
+ function paintWorldscarStone(ctx,frame,contact){
+  const {x,footY,width,height,foot,radius,source}=frame;
+  ctx.save();
+  if(contact&&typeof ctx.createRadialGradient==="function"){
+   ctx.translate(x+radius*.13,footY-6);ctx.scale(radius*1.05,radius*.46);
+   const shade=ctx.createRadialGradient(0,0,.20,0,0,1);
+   shade.addColorStop(0,"rgba(35,25,40,.55)");shade.addColorStop(.62,"rgba(35,25,40,.19)");
+   shade.addColorStop(1,"rgba(35,25,40,0)");ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);
+   ctx.restore();ctx.save()
+  }
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(worldscarStones,...source.slice(0,4),x-width*.5,footY-foot,width,height);
+  ctx.restore()
+ }
  function paintLandmarkSolid(ctx,solid){
+  const stone=worldscarStones&&worldscarStoneFrames.get(solid.id);
+  if(stone){paintWorldscarStone(ctx,stone,true);return true}
   if(watchtowerNative&&watchtowerFrame&&solid.id==="old_crown_tower"){
    const {x,footY,width,height,foot}=watchtowerFrame;
    paintWatchtowerRear(ctx);
@@ -895,6 +929,12 @@ function create(model,geometry,options={}){
     Math.abs(player.x-tower.backX)<tower.rearWidth*.5+25){
     ctx.save();ctx.beginPath();ctx.rect(player.x-38,player.y-113,76,126);ctx.clip();
     paintWatchtowerRear(ctx);ctx.restore();return 1
+   }
+   if(worldscarStones)for(const stone of worldscarStoneFrames.values()){
+    const {x,footY,width,foot}=stone;
+    if(player.y>=footY||player.y<footY-foot||Math.abs(player.x-x)>width*.5+29)continue;
+    ctx.save();ctx.beginPath();ctx.rect(player.x-38,player.y-113,76,126);ctx.clip();
+    paintWorldscarStone(ctx,stone,false);ctx.restore();return 1
    }
    return drawMarketForeground(ctx,player,objects)
   }
@@ -1596,11 +1636,11 @@ function create(model,geometry,options={}){
   fullBackgroundPasted:false,creatorApproved:false}}
  return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
-  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintLandmarkSolid,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},paintWetlandReeds,paintPassFeature,stats}
+  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintLandmarkSolid,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},get worldscarStoneFrames(){return worldscarStones?[...worldscarStoneFrames]:[]},paintWetlandReeds,paintPassFeature,stats}
 }
 window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,loadWorkshopScenery,create,
  get workshopSceneryReady(){return !!workshopScenery},
- get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},
+ get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},get worldscarStonesReady(){return !!worldscarStones},
  get winterSceneryReady(){return !!winterScenery},
  get ready(){return !!picture&&!!detail&&!!ground&&!!neighborhood},
  get materialPlateMode(){return groundPlates?"seam-composed":"single-cell fallback"},

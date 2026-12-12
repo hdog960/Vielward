@@ -85,7 +85,8 @@ function create(model,options={}){
  const points=Object.fromEntries(model.nodes.map(n=>[n.id,n]));
  const landmarkFrames=[
   ["oldroad_tower",raster?.watchtowerFrame,820,550],
-  ["northwatch_plaza",raster?.memorialFrame,780,560]
+  ["northwatch_plaza",raster?.memorialFrame,780,560],
+  ...(raster?.worldscarStoneFrames??[]).map(([id,frame])=>[id,frame,frame.height>420?640:420,frame.height>420?460:265])
  ].filter(([,frame])=>frame);
  const edges=model.edges.map(e=>({
   ...e,polyline:[points[e.from].point,...(e.via||[]),points[e.to].point]
@@ -141,7 +142,8 @@ function create(model,options={}){
    const distance=Math.hypot(player.x-frame.x,player.y-(frame.footY+92));
    const t=clamp((radius-distance)/range,0,1),focus=t*t*(3-2*t);
    if(focus>0){
-    const safeZoom=Math.min(baseZoom,Math.max(.39,screenH*.84/(frame.foot+112)));
+    const clearance=frame.fitFromPlayer?Math.max(112,player.y-frame.footY):112;
+    const safeZoom=Math.min(baseZoom,Math.max(frame.fitFromPlayer?.34:.39,screenH*.84/(frame.foot+clearance)));
     const centerX=player.x+(frame.x-player.x)*focus*.65;
     return {zoom:baseZoom+(safeZoom-baseZoom)*focus,anchorY:.52+.39*focus,focus,centerX,landmark}
    }

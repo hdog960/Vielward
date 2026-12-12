@@ -58,6 +58,11 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_return_ground.webp?v=1",[.13,.38,.63,.88]],
  ["worldscar_stairs--worldscar_ring","./assets/veilward_worldscar_stair_landings.webp?v=1",[.15,.49,.833],[2080,1190,0,-.19]],
  ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_descent_landings.webp?v=1",[.13,.39],[2130,1190,0,1.18]],
+ ["worldscar_ring","./assets/veilward_worldscar_ceremonial_court.webp?v=1",[0],[2110,1190,0,-.10]],
+ ["worldscar_pillar_e","./assets/veilward_worldscar_eastern_stone_ground.webp?v=1",[0],[2080,1175,18,.20]],
+ ["worldscar_pillar_s","./assets/veilward_worldscar_southern_court_ground.webp?v=1",[0],[2110,1180,-26,-.19]],
+ ["worldscar_pillar_n","./assets/veilward_worldscar_northern_stone_ground.webp?v=1",[0],[2110,1190,0,.19]],
+ ["worldscar_pillar_w","./assets/veilward_worldscar_western_stone_ground.webp?v=1",[0],[2110,1190,0,-.24]],
  ["falls_w--falls_e","./assets/veilward_falls_landings_ground.webp?v=1",[.08,.45,.81]],
  ["ford_w--falls_w","./assets/veilward_stoneford_falls_river_loam.webp?v=1",[.075,.225,.375],[1910,1120]],
  ["ford_w--falls_w","./assets/veilward_stoneford_falls_river_slate.webp?v=1",[.525,.675,.808],[1925,1130]],
@@ -593,7 +598,7 @@ function create(model,geometry,options={}){
  }
  for(const [id,cell,dx,dy,width,height,opacity] of [["island",2,311,230,1680,1040,1],["market",3,16,60,1720,1070,1],
   ["village",4,0,62,1720,1070,.73],["greenwood_hearth",5,56,-11,1730,1070,.90],
-  ["cave_mouth",6,100,77,1700,1070,.89],["worldscar_ring",7,68,90,1710,1050,.85],
+  ["cave_mouth",6,100,77,1700,1070,.89],
   ["northwatch_plaza",8,-145,-105,1740,1100,.73],
   ["bridge_w",10,48,31,1740,1090,.61],["thaw_upper",11,20,46,1730,1055,.85],
   ["oldroad_tower",12,135,-78,1720,1080,.72]]){
@@ -616,7 +621,13 @@ function create(model,geometry,options={}){
  const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent,layer="trail"])=>{
   const reach=waterPaintingReaches.get(id)??roads.find(road=>road.id===id);
   const [width,height,shoulder=0,orientation]=extent??[2140,1200];
-  const areas=stations.map((at,cell)=>roadPainting(reach,cell,at,width,height)).filter(Boolean);
+  const areas=reach?stations.map((at,cell)=>roadPainting(reach,cell,at,width,height)).filter(Boolean):[];
+  if(!reach&&stations.length===1){
+   const node=model.nodes.find(node=>node.id===id);
+   const solid=solids.find(solid=>solid.id===id&&solid.shape==="circle");
+   const anchor=node?.point.map(coordinate=>coordinate*unit)??(solid?[solid.cx,solid.cy]:null);
+   if(anchor)areas.push({cell:0,x:anchor[0],y:anchor[1],width,height,angle:0})
+  }
   if(!areas.length)return [];
   for(const area of areas){
    area.x-=Math.sin(area.angle)*shoulder;
@@ -696,7 +707,7 @@ function create(model,geometry,options={}){
   ["falls_overlook",36,-84,2250,1760],
   ["village",80,24,1510,920],
   ["northwatch_plaza",-285,-240,2660,2110],
-  ["worldscar_ring",90,180,2770,2980],
+  null, // The Worldscar court now uses a native painting at the original landmark.
   ["commons",8,36,3400,2380],
   ["oldroad_tower",220,-135,2480,1960],
   null, // The Coldpine court now uses a native painting. Keep the atlas cell indices.
