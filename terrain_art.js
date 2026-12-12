@@ -158,14 +158,15 @@ function loadGroundSheet(url,columns,rows=1){
   image.src=url
  }).catch(()=>null)
 }
-const GROUND_WORKER="./terrain-image-worker.js?v=1";
+const GROUND_WORKER="./terrain-image-worker.js?v=2";
 let groundWorker,groundWorkerUnavailable=false,nextGroundRequest=0;
 const groundRequests=new Map();
-function loadRegionalSheet(url,rows){
- if(groundWorkerUnavailable||typeof Worker!=="function")return loadGroundSheet(url,1,rows);
+function loadRegionalSheet(url,rows,cells){
+ const loadWhole=()=>loadGroundSheet(url,1,rows).then(panels=>panels&&{panels,whole:true});
+ if(groundWorkerUnavailable||typeof Worker!=="function")return loadWhole();
  if(!groundWorker){
   try{groundWorker=new Worker(GROUND_WORKER)}catch{
-   groundWorkerUnavailable=true;return loadGroundSheet(url,1,rows)
+   groundWorkerUnavailable=true;return loadWhole()
   }
   const worker=groundWorker;
   worker.onmessage=({data:{id,bitmaps}})=>{
@@ -185,8 +186,13 @@ function loadRegionalSheet(url,rows){
   const id=++nextGroundRequest;
   const timeout=setTimeout(()=>{groundRequests.delete(id);resolve(null)},7000);
   groundRequests.set(id,bitmaps=>{clearTimeout(timeout);resolve(bitmaps)});
-  groundWorker.postMessage({id,url:new URL(url,document.baseURI).href,width:DETAIL_WIDTH,height:DETAIL_HEIGHT,rows})
- }).then(bitmaps=>bitmaps?.map(image=>({image,source:[0,0,DETAIL_WIDTH,DETAIL_HEIGHT]}))||loadGroundSheet(url,1,rows))
+  groundWorker.postMessage({id,url:new URL(url,document.baseURI).href,width:DETAIL_WIDTH,height:DETAIL_HEIGHT,rows,cells})
+ }).then(bitmaps=>{
+  if(!bitmaps)return loadWhole();
+  const panels=Array(rows);
+  for(const [i,image] of bitmaps.entries())panels[cells[i]]={image,source:[0,0,DETAIL_WIDTH,DETAIL_HEIGHT]};
+  return {panels,whole:false}
+ })
 }
 function loadDetailGround(){
  if(!detailGroundLoad)detailGroundLoad=Promise.all(DETAIL_ATLASES.map(sheet=>loadGroundSheet(...sheet))).then(atlases=>{
@@ -579,27 +585,52 @@ function create(model,geometry,options={}){
   }
   const bounds=[Math.min(...areas.map(area=>area.bounds[0])),Math.min(...areas.map(area=>area.bounds[1])),
    Math.max(...areas.map(area=>area.bounds[2])),Math.max(...areas.map(area=>area.bounds[3]))];
-  return [{url,layer,rows:stations.length,areas,bounds,panels:null,request:null,failed:false,usedAt:0}]
+  const rows=stations.length;
+  return [{url,layer,rows,areas,bounds,panels:Array(rows),requests:Array(rows),failed:false,whole:false,usedAt:Array(rows).fill(0)}]
  });
  const fordCurrent=regionalGround.find(sheet=>sheet.layer==="ford-current");
  function prepareGround(bounds){
   const now=Date.now();
+  const legacy=groundWorkerUnavailable||typeof Worker!=="function";
   let pending;
   for(const sheet of regionalGround){
-   if(!groundIntersects(bounds,sheet.bounds)){
-    if(sheet.panels&&now-sheet.usedAt>6000){
-     for(const {image} of sheet.panels)image.close?.();
-     sheet.panels=null
+   const nearby=groundIntersects(bounds,sheet.bounds);
+   if(!nearby&&!sheet.panels.some(Boolean))continue;
+   let missing;
+   for(const {cell,bounds:paintingBounds} of sheet.areas){
+    const panel=sheet.panels[cell];
+    if(nearby&&(legacy||sheet.whole||groundIntersects(bounds,paintingBounds))){
+     sheet.usedAt[cell]=now;
+     if(sheet.requests[cell])(pending??=new Set()).add(sheet.requests[cell]);
+     else if(!panel&&!sheet.failed)(missing??=[]).push(cell)
+    }else if(panel&&now-sheet.usedAt[cell]>6000){
+     panel.image.close?.();
+     sheet.panels[cell]=undefined
     }
-    continue
    }
-   sheet.usedAt=now;
-   if(sheet.panels||sheet.failed)continue;
-   if(!sheet.request)sheet.request=loadRegionalSheet(sheet.url,sheet.rows).then(panels=>{
-    sheet.request=null;sheet.panels=panels;sheet.failed=!panels;
-    if(panels)options.onGroundReady?.(sheet.bounds)
+   if(!missing)continue;
+   const request=loadRegionalSheet(sheet.url,sheet.rows,missing).then(result=>{
+    for(const cell of missing)sheet.requests[cell]=undefined;
+    if(!result){sheet.failed=true;return}
+    const {panels,whole}=result;
+    if(whole){
+     for(const panel of sheet.panels)panel?.image.close?.();
+     sheet.panels=panels;
+     sheet.whole=true;
+     for(const area of sheet.areas)sheet.usedAt[area.cell]=Math.max(now,sheet.usedAt[area.cell]);
+     options.onGroundReady?.(sheet.bounds);
+     return
+    }
+    for(const {cell,bounds:paintingBounds} of sheet.areas){
+     const panel=panels[cell];
+     if(!panel)continue;
+     if(sheet.panels[cell]||sheet.whole){panel.image.close?.();continue}
+     sheet.panels[cell]=panel;
+     options.onGroundReady?.(paintingBounds)
+    }
    });
-   (pending??=[]).push(sheet.request)
+   for(const cell of missing)sheet.requests[cell]=request;
+   (pending??=new Set()).add(request)
   }
   if(pending)return Promise.all(pending)
  }
@@ -1038,7 +1069,7 @@ function create(model,geometry,options={}){
    }
   }
   ctx.restore();
-  if(fordWaterClip&&fordCurrent?.panels&&groundIntersects(fordCurrent.bounds,bounds)){
+  if(fordWaterClip&&fordCurrent?.panels[0]&&groundIntersects(fordCurrent.bounds,bounds)){
    ctx.save();ctx.clip(fordWaterClip);
    drawGameplayGround(ctx,bounds,"ford-current");
    ctx.restore()
@@ -1443,7 +1474,7 @@ function create(model,geometry,options={}){
   }
   if(layer==="trail")for(const area of detailAreas)draw(area,detailGround[area.cell],true);
   for(const sheet of regionalGround){
-   if(sheet.layer!==layer||!sheet.panels||!groundIntersects(sheet.bounds,bounds))continue;
+   if(sheet.layer!==layer||!groundIntersects(sheet.bounds,bounds))continue;
    for(const area of sheet.areas)draw(area,sheet.panels[area.cell],false)
   }
   ctx.restore()
@@ -1796,7 +1827,11 @@ function create(model,geometry,options={}){
   }
  }
  function diagnostics(){
-  const resident=regionalGround.filter(sheet=>sheet.panels);
+  const resident=regionalGround.filter(sheet=>sheet.panels.some(Boolean));
+  const residentPanels=resident.flatMap(sheet=>sheet.panels.filter(Boolean));
+  const residentImages=new Set(residentPanels.map(panel=>panel.image));
+  const regionalDecodedBytes=[...residentImages].reduce((sum,image)=>
+   sum+(image.naturalWidth??image.width)*(image.naturalHeight??image.height)*4,0);
   return{version:VERSION,atlasWidth:atlas.width,atlasHeight:atlas.height,
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
   gameplayGround:detailAreas.filter(({cell})=>detailGround[cell])
@@ -1804,7 +1839,8 @@ function create(model,geometry,options={}){
   regionalGround:regionalGround.flatMap(sheet=>sheet.areas.map(({width,height})=>
    ({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT}))),
   residentGroundSheets:resident.length,residentGroundSources:resident.map(sheet=>sheet.url),
-  workerGroundSheets:typeof ImageBitmap==="function"?resident.filter(sheet=>sheet.panels[0].image instanceof ImageBitmap).length:0,
+  workerGroundSheets:typeof ImageBitmap==="function"?resident.filter(sheet=>sheet.panels.some(panel=>panel?.image instanceof ImageBitmap)).length:0,
+  regionalPanelCount:residentPanels.length,regionalDecodedBytes,
   groundBitmapCount:groundBitmaps.size,groundBitmapLimit:MAX_GROUND_BITMAPS,
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,paintedFallsBanks:paintedFallsBanks.length,paintedStonefordBanks:paintedStonefordBanks.length,
