@@ -242,6 +242,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.winterSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.landmarkSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.watchtowerNativeReady), true, "Both native Old Crown masonry paintings must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.northwatchMemorialReady), true, "The original Northwatch tree memorial must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.marketStallsReady), true, "Both market tent paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
@@ -1043,6 +1044,35 @@ try {
  await capture("old-crown-native-night",{...oldCrownNight,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  assert.equal(preparedSources.size,101,"All one hundred and one regional ground sheets must decode at the gameplay camera");
+ const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
+  const world=window.surveyStream;
+  const point=world.footprint.safePoint(x,y);
+  if(world.blocked(point.x,point.y)||!world.blocked(30000,10200))
+   throw Error("Expected the original Northwatch plinth and walkable snowfields");
+  Object.assign(world.player,point,{moving:false});
+  const {zoom,anchorY,centerX=point.x,landmark}=world.framing(innerWidth,innerHeight);
+  const cameraX=centerX-innerWidth/(2*zoom),cameraY=point.y-innerHeight*anchorY/zoom;
+  Object.assign(world.camera,{x:cameraX,y:cameraY});
+  await world.prepareGround(point.x,point.y,innerWidth/zoom+400,innerHeight/zoom+400);
+  world.warm(point.x,point.y,innerWidth/zoom+200,innerHeight/zoom+200);
+  const memorial=world.raster.memorialFrame;
+  const top=(memorial.footY-memorial.foot-cameraY)*zoom;
+  const bottom=(memorial.footY-memorial.foot+memorial.height-cameraY)*zoom;
+  const left=(memorial.x-memorial.width*.5-cameraX)*zoom,right=(memorial.x+memorial.width*.5-cameraX)*zoom;
+  if(front&&(landmark!=="northwatch_plaza"||top<26||bottom>innerHeight||left<0||right>innerWidth))
+   throw Error("The normal landscape camera should fit the carved memorial and the player at its footing");
+  return {...point,zoom,landmark,art:{top,bottom,left,right}};
+ },[x,y,front]);
+ for(const [name,x,y,front] of [
+  ["northwatch-memorial-native-arrival",30780,11040,false],
+  ["northwatch-memorial-native-west",29620,10770,false],
+  ["northwatch-memorial-native-east",30440,10965,false],
+  ["northwatch-memorial-native-frontage",30000,10652,true]
+ ]) await capture(name,{...await visitMemorial([x,y],front),backingPixels,deviceScaleFactor:2});
+ const memorialNight=await visitMemorial([30000,10652],true);
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("northwatch-memorial-native-night",{...memorialNight,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
  const nativeCliffVisit=(id,x,y)=>page.evaluate(async([id,x,y])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);

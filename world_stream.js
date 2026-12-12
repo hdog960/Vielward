@@ -83,7 +83,10 @@ function create(model,options={}){
    window.VeilwardTerrainArt.create(model,geometry,{canvasFactory:factory,footprint,climate,routeArt,illustration,setpieces,raster,hollowreach,woodland,
     onGroundReady:markGroundChanged}):null);
  const points=Object.fromEntries(model.nodes.map(n=>[n.id,n]));
- const watchtower=raster?.watchtowerFrame;
+ const landmarkFrames=[
+  ["oldroad_tower",raster?.watchtowerFrame,820,550],
+  ["northwatch_plaza",raster?.memorialFrame,780,560]
+ ].filter(([,frame])=>frame);
  const edges=model.edges.map(e=>({
   ...e,polyline:[points[e.from].point,...(e.via||[]),points[e.to].point]
    .map(([x,y])=>[x*unit,y*unit])
@@ -133,14 +136,14 @@ function create(model,options={}){
      landmark:"greenwood_forest_edge"}
    }
   }
-  if(watchtower&&player.y>=watchtower.footY-70){
-   const distance=Math.hypot(player.x-watchtower.x,player.y-(watchtower.footY+92));
-   const t=clamp((820-distance)/550,0,1),focus=t*t*(3-2*t);
+  for(const [landmark,frame,radius,range] of landmarkFrames){
+   if(player.y<frame.footY-70)continue;
+   const distance=Math.hypot(player.x-frame.x,player.y-(frame.footY+92));
+   const t=clamp((radius-distance)/range,0,1),focus=t*t*(3-2*t);
    if(focus>0){
-    const safeZoom=Math.min(baseZoom,Math.max(.39,screenH*.84/(watchtower.foot+112)));
-    const centerX=player.x+(watchtower.x-player.x)*focus*.65;
-    return {zoom:baseZoom+(safeZoom-baseZoom)*focus,anchorY:.52+.39*focus,
-     focus,centerX,landmark:"oldroad_tower"}
+    const safeZoom=Math.min(baseZoom,Math.max(.39,screenH*.84/(frame.foot+112)));
+    const centerX=player.x+(frame.x-player.x)*focus*.65;
+    return {zoom:baseZoom+(safeZoom-baseZoom)*focus,anchorY:.52+.39*focus,focus,centerX,landmark}
    }
   }
   const hx=hub.point[0]*unit,hy=hub.point[1]*unit;
