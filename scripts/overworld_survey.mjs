@@ -260,6 +260,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeBaseGroundReady),true,"Native woodland and meadow base terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.heatherwoodMeadowFloorReady),false,"Hollowreach entry does not decode the distant Heatherwood floor");
+ assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.coldpineOpenGroundReady),false,"Hollowreach entry does not decode the distant Coldpine floor");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWetlandGroundReady),true,"Native wetland soil must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeScreeGroundReady),true,"Native shale and scree base terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWinterGroundReady),true,"Native snow, frost and thaw soil must decode offline");
@@ -1528,6 +1529,17 @@ try {
   ["ravine-escarpment-foot","ravine_cliff_face",59700,39400],
   ["ravine-escarpment-west","ravine_cliff_face",58920,39715]
  ]) await capture(name,{...await nativeCliffVisit(id,x,y),backingPixels,deviceScaleFactor:2});
+ for(const [name,x,y] of [
+  ["coldpine-open-western-snowfield",8980,7270],
+  ["coldpine-open-upper-rim",10001,4886],
+  ["coldpine-open-northern-fade",10300,4235],
+  ["coldpine-open-northern-exit",11200,3540]
+ ]){
+  const view=await nativeCliffVisit("colpine_cliff_face",x,y);
+  assert.equal(view.zoom,.78,"The open Coldpine field must stay at the usual walking camera");
+  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.coldpineOpenGroundReady),true,"The native Coldpine floor must be ready offline");
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
  const coldpineNight=await nativeCliffVisit("colpine_cliff_face",10020,7060);
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("coldpine-wall-night",{...coldpineNight,backingPixels,deviceScaleFactor:2});
