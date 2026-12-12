@@ -37,11 +37,10 @@ const DETAIL_LANDMARK="./assets/veilward_ravine_worldscar_ground.webp?v=1";
 const DETAIL_ALPINE="./assets/veilward_northwatch_coldpine_ground.webp?v=1";
 const DETAIL_SNOWLINE="./assets/veilward_frostbridge_thawline_ground.webp?v=1";
 const DETAIL_CROWN="./assets/veilward_old_crown_ground.webp?v=1";
-const DETAIL_COLDPINE_PASS="./assets/veilward_coldpine_pass_ground.webp?v=1";
 const DETAIL_WORLDSCAR_RIDGE="./assets/veilward_worldscar_ridge_ground.webp?v=2";
 const DETAIL_WIDTH=1672,DETAIL_HEIGHT=941;
 const DETAIL_ATLASES=[[DETAIL_GROUND,2],[DETAIL_MIDLAND,2],[DETAIL_SETTLEMENT,2],[DETAIL_LANDMARK,2],
- [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1],[DETAIL_COLDPINE_PASS,2,3],[DETAIL_WORLDSCAR_RIDGE,2,4]];
+ [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1],[DETAIL_WORLDSCAR_RIDGE,2,4]];
 const REGIONAL_TRAIL_GROUND=[
  ["mossmere_e--commons","./assets/veilward_mossmere_meadow_ground.webp?v=1",[.16,.49,.82]],
  ["commons--heather_path","./assets/veilward_heatherwood_commons_ground.webp?v=1",[.16,.49,.82]],
@@ -122,6 +121,11 @@ const REGIONAL_TRAIL_GROUND=[
  ["village_north--north_bridge_w","./assets/veilward_hollowreach_northwatch_verge.webp?v=1",[.10,.335,.575,.815],[2040,1190]],
  ["village_north--colp_lodge","./assets/veilward_coldpine_lodge_route_frost.webp?v=1",[.09,.28,.47],[1970,1190,0,0]],
  ["village_north--colp_lodge","./assets/veilward_coldpine_lodge_route_apron.webp?v=1",[.66,.85],[1980,1190,0,0]],
+ ["colp_lodge--colp_ridge","./assets/veilward_coldpine_lodge_court.webp?v=1",[0],[2070,1180,24,-.18]],
+ ["colp_lodge--colp_ridge","./assets/veilward_coldpine_pass_climb.webp?v=1",[.18,.48,.78],[1990,1160,0,-.36]],
+ ["colp_lodge--colp_ridge","./assets/veilward_coldpine_saddle_crest.webp?v=1",[1],[2050,1180,0,.15]],
+ ["colp_ridge--north_bridge_w","./assets/veilward_coldpine_pass_saddle.webp?v=1",[.109,.36],[2110,1190,0,.49]],
+ ["colp_ridge--north_bridge_w","./assets/veilward_coldpine_pass_lower_shelf.webp?v=1",[.61,.86],[2110,1190,0,.49]],
  ["north_bridge_w--north_bridge_e","./assets/veilward_northwatch_landings_ground.webp?v=1",[.17,.49,.81]],
  ["north_bridge_e--northwatch_stairs","./assets/veilward_northwatch_stair_approach_ground.webp?v=1",[.51]],
  ["northwatch_stairs--northwatch_plaza","./assets/veilward_northwatch_ascent_ground.webp?v=1",[.18,.49,.80],[1820,1030]],
@@ -588,7 +592,7 @@ function create(model,geometry,options={}){
  for(const [id,cell,dx,dy,width,height,opacity] of [["island",2,311,230,1680,1040,1],["market",3,16,60,1720,1070,1],
   ["village",4,0,62,1720,1070,.73],["greenwood_hearth",5,56,-11,1730,1070,.90],
   ["cave_mouth",6,100,77,1700,1070,.89],["worldscar_ring",7,68,90,1710,1050,.85],
-  ["northwatch_plaza",8,-145,-105,1740,1100,.73],["colp_ridge",9,-66,17,1740,1090,.70],
+  ["northwatch_plaza",8,-145,-105,1740,1100,.73],
   ["bridge_w",10,48,31,1740,1090,.61],["thaw_upper",11,20,46,1730,1055,.85],
   ["oldroad_tower",12,135,-78,1720,1080,.72]]){
   const point=model.nodes.find(node=>node.id===id)?.point;
@@ -597,12 +601,9 @@ function create(model,geometry,options={}){
  // Align these original ground paintings to the physical trails, so the
  // near-camera detail continues through the reaches between landmarks.
  for(const [id,placements] of [
-  ["colp_lodge--colp_ridge",[[13,.26,2110,1190],[14,.73,2140,1180]]],
-  ["colp_ridge--north_bridge_w",[[15,.14,2140,1190],[16,.38,2140,1200],
-   [17,.62,2140,1190],[18,.86,2140,1190]]],
-  ["worldscar_foothill--worldscar_stairs",[[19,.24,2140,1200],[20,.65,2140,1200]]],
-  ["worldscar_stairs--worldscar_ring",[[21,.20,2140,1200],[25,.46,2140,1200],[22,.73,2140,1200]]],
-  ["worldscar_ring--worldscar_outlook",[[23,.23,2140,1200],[26,.52,2140,1200],[24,.80,2140,1200]]]
+  ["worldscar_foothill--worldscar_stairs",[[13,.24,2140,1200],[14,.65,2140,1200]]],
+  ["worldscar_stairs--worldscar_ring",[[15,.20,2140,1200],[19,.46,2140,1200],[16,.73,2140,1200]]],
+  ["worldscar_ring--worldscar_outlook",[[17,.23,2140,1200],[20,.52,2140,1200],[18,.80,2140,1200]]]
  ]){
   const reach=roads.find(road=>road.id===id);
   for(const placement of placements){
@@ -697,16 +698,18 @@ function create(model,geometry,options={}){
   ["worldscar_ring",90,180,2770,2980],
   ["commons",8,36,3400,2380],
   ["oldroad_tower",220,-135,2480,1960],
-  ["colp_lodge",-155,130,3140,2090],
+  null, // The Coldpine court now uses a native painting. Keep the atlas cell indices.
   ["bridge_w",-105,25,2190,1660],
   ["island",85,55,2190,1920],
   ["cave_mouth",155,140,2350,1830],
   ["heather_path",84,65,3360,2370],
   ["market",98,80,3020,2040],
-  ["colp_ridge",-155,50,3270,2240],
+  null, // The Coldpine crest now uses a native painting.
   ["worldscar_stairs",62,82,3090,2350],
   ["ravine_bridge_w",-175,40,3070,2160]
- ].flatMap(([id,dx,dy,width,height],cell)=>{
+ ].flatMap((placement,cell)=>{
+  if(!placement)return [];
+  const [id,dx,dy,width,height]=placement;
   const node=model.nodes.find(n=>n.id===id);
   if(!node)return [];
   const [x,y]=node.point;

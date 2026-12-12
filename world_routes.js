@@ -205,7 +205,7 @@ function create(model,geometry,options={}){
   ["commons",[78,290]],["market",[135,240]],["colp_ridge",[115,245]]]);
  // Drift and wear describe the line inside each physical route. Snow,
  // fractured slate and grass each expose different stretches of the tread.
- const snowWear={shade:"60,74,87",dust:"156,153,141",contrast:.55};
+ const snowWear={material:"limestone",shade:"87,98,108",dust:"203,195,177",contrast:.41,snowCover:true};
  const eastLaneWear={material:"slate",shade:"62,71,82",dust:"155,149,139",contrast:.27};
  const slateWear={shade:"91,69,86",dust:"151,128,113",contrast:.34};
  const highPassWear={material:"slate",shade:"79,75,84",dust:"151,140,127",contrast:.24};
@@ -350,10 +350,13 @@ function create(model,geometry,options={}){
    [.472,-.31,.50],[.491,.68,.76],[.511,.21,.44],[.574,-.74,.72],
    [.626,.72,.83],[.687,-.64,.56],[.739,.66,.83],[.803,.26,.43],[.856,-.73,.80],
    [.906,.73,.69],[.959,-.65,.83],[1,0,.75]]]],
-  ["colp_lodge--colp_ridge",[snowWear,[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
-   [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]]],
-  ["colp_ridge--north_bridge_w",[snowWear,[[0,0,.72],[.10,.78,.88],[.23,-.79,.90],[.35,.72,.38],
-   [.45,.30,.20],[.56,-.78,.91],[.67,.77,.64],[.81,-.83,.92],[.94,.63,.70],[1,0,.92]]]],
+  ["colp_lodge--colp_ridge",[snowWear,[[0,0,.68],[.081,.67,.73],[.166,-.71,.69],[.245,-.24,.18],
+   [.309,-.74,.78],[.395,.72,.80],[.478,.34,.28],[.552,-.75,.72],[.628,-.65,.83],[.721,.68,.64],
+   [.790,.72,.77],[.855,-.27,.15],[.931,-.71,.62],[1,0,.61]]]],
+  ["colp_ridge--north_bridge_w",[snowWear,[[0,0,.64],[.049,.74,.83],[.103,-.73,.72],[.162,-.25,.25],
+   [.217,.70,.69],[.271,.68,.74],[.320,-.77,.75],[.365,-.42,.29],[.407,.71,.63],[.446,-.66,.67],
+   [.490,-.24,.16],[.539,.72,.74],[.586,.63,.79],[.631,-.74,.71],[.678,-.31,.31],[.719,.76,.80],
+   [.774,-.79,.76],[.831,-.58,.62],[.876,.20,.26],[.925,.71,.65],[.965,-.68,.74],[1,0,.72]]]],
   ["worldscar_foothill--worldscar_stairs",[slateWear,[[0,0,.72],[.13,-.68,.82],[.29,.72,.68],[.44,.32,.38],
    [.59,-.82,.74],[.74,.73,.86],[.90,-.41,.54],[1,0,.82]]]],
   ["worldscar_ring--worldscar_outlook",[slateWear,[[0,0,.67],[.13,.76,.82],[.28,-.80,.72],[.42,-.33,.34],
@@ -407,6 +410,7 @@ function create(model,geometry,options={}){
   const packed=hollowreach?.treatsRoad(road);
   const forest=woodland?.treatsTrail(road);
   const weathered=weatheredTrails.get(road.id);
+  const snowCover=weathered?.[0].snowCover;
   const courtEntry=options.composedCourt&&paintedCourts.get(road.from);
   const courtExit=options.composedCourt&&paintedCourts.get(road.to);
   for(const [a,b,prior,len] of road.parts){
@@ -428,7 +432,7 @@ function create(model,geometry,options={}){
     const entry=courtEntry?clamp((distance-courtEntry[0])/courtEntry[1],0,1):1;
     const exit=courtExit?clamp((road.total-distance-courtExit[0])/courtExit[1],0,1):1;
     const approach=Math.min(entry,exit);
-    const exposed=weathered ? .42+lane.wear*.58 : 1;
+    const exposed=snowCover ? lane.wear*(.66+.34*roadNoise(distance,87,seed,127)) : weathered ? .42+lane.wear*.58 : 1;
     const shoulder=radius*(.28+.33*roadNoise(distance,packed||forest||weathered?389:251,seed,63))*exposed*approach*approach*(3-2*approach);
     const free=radius-Math.abs(offset)-6;
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
@@ -489,17 +493,19 @@ function create(model,geometry,options={}){
   const earth=materialPattern(ctx,material,first,seed%93,1.14,1.07);
   if(!earth)return false;
   if(wearProfile){
-   const [{shade,dust,contrast},stations]=wearProfile;
+   const [{shade,dust,contrast,snowCover},stations]=wearProfile;
    const weathered=ctx.createLinearGradient(...first,...last);
    const mineral=ctx.createLinearGradient(...first,...last);
    for(const [at,,wear] of stations){
     weathered.addColorStop(at,`rgba(${shade},${.15+wear*.44})`);
     mineral.addColorStop(at,`rgba(${dust},${.04+wear*.20})`)
    }
+   const bands=snowCover ? [[1.12,weathered,contrast*.27],[.89,weathered,contrast*.52],
+    [.74,earth,contrast*.72],[.57,mineral,.69]] : [[1,weathered,contrast],[.74,earth,contrast*.4],[.56,mineral,.84]];
    ctx.save();
    for(const samples of ranges){
     if(samples.length<2)continue;
-    for(const [width,material,alpha] of [[1,weathered,contrast],[.74,earth,contrast*.4],[.56,mineral,.84]]){
+    for(const [width,material,alpha] of bands){
      line(ctx,treadOutline(samples,width));ctx.closePath();ctx.globalAlpha=alpha;
      ctx.fillStyle=material;ctx.fill()
     }

@@ -257,8 +257,8 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
- assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 315, "Native paintings cover the Northwatch memorial arrival and the Old Crown apron");
+ assert.equal(winter.gameplayGround.length, 20, "The retained full-density ground paintings must decode offline");
+ assert.equal(winter.regionalGround.length, 324, "Native paintings cover the Coldpine lodge, climb, saddle and descent");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -522,13 +522,16 @@ try {
  await capture("phone-high-density-old-crown",{
   ...await visitStoneFrontage("old_crown_tower","oldroad_tower"),backingPixels,deviceScaleFactor:2
  });
- for (const [name, id, position] of [
-  ["coldpine-lodge-rise", "colp_lodge--colp_ridge", .26],
-  ["coldpine-upper-pass", "colp_lodge--colp_ridge", .73],
-  ["coldpine-east-saddle", "colp_ridge--north_bridge_w", .14],
-  ["coldpine-wind-gap", "colp_ridge--north_bridge_w", .38],
-  ["coldpine-gorge-descent", "colp_ridge--north_bridge_w", .62],
-  ["coldpine-span-approach", "colp_ridge--north_bridge_w", .86],
+ for (const [name, id, position, ground] of [
+  ["coldpine-native-lodge-court", "colp_lodge--colp_ridge", .014, "lodge_court"],
+  ["coldpine-lodge-rise", "colp_lodge--colp_ridge", .26, "pass_climb"],
+  ["coldpine-middle-pass", "colp_lodge--colp_ridge", .48, "pass_climb"],
+  ["coldpine-upper-pass", "colp_lodge--colp_ridge", .73, "pass_climb"],
+  ["coldpine-native-saddle-crest", "colp_lodge--colp_ridge", .987, "saddle_crest"],
+  ["coldpine-east-saddle", "colp_ridge--north_bridge_w", .14, "pass_saddle"],
+  ["coldpine-wind-gap", "colp_ridge--north_bridge_w", .38, "pass_saddle"],
+  ["coldpine-gorge-descent", "colp_ridge--north_bridge_w", .62, "pass_lower_shelf"],
+  ["coldpine-span-approach", "colp_ridge--north_bridge_w", .86, "pass_lower_shelf"],
   ["worldscar-lower-foothill", "worldscar_foothill--worldscar_stairs", .22],
   ["worldscar-upper-foothill", "worldscar_foothill--worldscar_stairs", .69],
   ["worldscar-lower-flight", "worldscar_stairs--worldscar_ring", .24],
@@ -537,7 +540,15 @@ try {
   ["worldscar-outlook-approach", "worldscar_ring--worldscar_outlook", .34],
   ["worldscar-outlook-transition", "worldscar_ring--worldscar_outlook", .52],
   ["worldscar-outlook-shelf", "worldscar_ring--worldscar_outlook", .70]
- ]) await capture(name, {...await routeVisit(id, 2, false, position),backingPixels,deviceScaleFactor:2});
+ ]) {
+  const visit=await routeVisit(id,2,false,position);
+  if(ground){
+   const source=`./assets/veilward_coldpine_${ground}.webp?v=1`;
+   const resident=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
+   assert.ok(resident.includes(source),`The native ground must be resident at ${name}`);
+  }
+  await capture(name,{...visit,backingPixels,deviceScaleFactor:2});
+ }
  const preparedSources=new Set();
  for(const [name,id,position] of [
   ["heatherwood-mossmere-exit","mossmere_e--commons",.16],
