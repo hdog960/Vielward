@@ -227,7 +227,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
- assert.equal(winter.gameplayGround.length, 2, "Both full-density ground paintings must decode offline");
+ assert.equal(winter.gameplayGround.length, 4, "The four full-density ground paintings must decode offline");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
@@ -349,6 +349,10 @@ try {
  await capture("phone-high-density-winter-ridge",{
   ...await routeVisit("village--bridge_w",2,false,.77),backingPixels,deviceScaleFactor:2
  });
+ await capture("phone-high-density-mossmere",{
+  ...await visitStoneFrontage("mossmere_shrine","island"),backingPixels,deviceScaleFactor:2
+ });
+ await capture("phone-high-density-heatherwood",{...await jump("market"),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");
  await tap("#worldPreviewBtn");
  await page.waitForFunction(() => document.querySelector("#game").width===844);

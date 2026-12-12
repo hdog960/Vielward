@@ -31,6 +31,7 @@ const REGION_MATERIAL="./assets/veilward_terrain_materials.webp?v=2";
 const SCENE_GROUND="./assets/veilward_ground_compositions.webp?v=9";
 const SCENE_WIDTH=704,SCENE_HEIGHT=544,SCENE_COLUMNS=3,SCENE_ROWS=6;
 const DETAIL_GROUND="./assets/veilward_gameplay_ground.webp?v=1";
+const DETAIL_MIDLAND="./assets/veilward_mossmere_heatherwood_ground.webp?v=1";
 const DETAIL_WIDTH=1672,DETAIL_HEIGHT=941;
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -46,17 +47,17 @@ function loadSceneGround(){
  }).catch(()=>false);
  return sceneGroundLoad
 }
-let detailGround=null,detailGroundLoad=null;
+let detailGround=[],detailGroundLoad=null;
 function loadDetailGround(){
- if(!detailGroundLoad)detailGroundLoad=new Promise(resolve=>{
+ if(!detailGroundLoad)detailGroundLoad=Promise.all([DETAIL_GROUND,DETAIL_MIDLAND].map(url=>new Promise(resolve=>{
   const image=new Image();image.decoding="async";
-  image.onload=()=>{
-   if(image.naturalWidth===2*DETAIL_WIDTH&&image.naturalHeight===DETAIL_HEIGHT)detailGround=image;
-   resolve(!!detailGround)
-  };
-  image.onerror=()=>resolve(false);
-  image.src=DETAIL_GROUND
- }).catch(()=>false);
+  image.onload=()=>resolve(image.naturalWidth===2*DETAIL_WIDTH&&image.naturalHeight===DETAIL_HEIGHT?image:null);
+  image.onerror=()=>resolve(null);
+  image.src=url
+ }).catch(()=>null))).then(atlases=>{
+  detailGround=atlases;
+  return atlases.every(Boolean)
+ });
  return detailGroundLoad
 }
 const SHORE_SCENERY="./assets/veilward_shore_setpieces.webp?v=1";
@@ -309,6 +310,10 @@ function create(model,geometry,options={}){
  if(fallsLanding){
   const [x,y]=fallsLanding.point;
   detailAreas.push({cell:1,x:x*unit-116,y:y*unit+72,width:1710,height:1100})
+ }
+ for(const [id,cell,dx,dy,width,height] of [["island",2,311,230,1680,1040],["market",3,16,60,1720,1070]]){
+  const point=model.nodes.find(node=>node.id===id)?.point;
+  if(point)detailAreas.push({cell,x:point[0]*unit+dx,y:point[1]*unit+dy,width,height})
  }
  const groundCompositions=[
   ["village",600,70,4920,3500],
@@ -1023,12 +1028,13 @@ function create(model,geometry,options={}){
   }
  }
  function drawGameplayGround(ctx,bounds){
-  if(!detailGround)return;
   for(const {cell,x,y,width,height} of detailAreas){
+   const sheet=detailGround[Math.floor(cell/2)];
+   if(!sheet)continue;
    const left=x-width*.5,top=y-height*.5;
    if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
    ctx.save();ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(detailGround,cell*DETAIL_WIDTH,0,DETAIL_WIDTH,DETAIL_HEIGHT,left,top,width,height);
+   ctx.drawImage(sheet,cell%2*DETAIL_WIDTH,0,DETAIL_WIDTH,DETAIL_HEIGHT,left,top,width,height);
    ctx.restore()
   }
  }
@@ -1376,7 +1382,8 @@ function create(model,geometry,options={}){
  }
  function diagnostics(){return{version:VERSION,atlasWidth:atlas.width,atlasHeight:atlas.height,
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
-  gameplayGround:detailGround?detailAreas.map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})):[],
+  gameplayGround:detailAreas.filter(({cell})=>detailGround[Math.floor(cell/2)])
+   .map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})),
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
