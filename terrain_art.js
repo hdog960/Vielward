@@ -149,7 +149,7 @@ const REGIONAL_TRAIL_GROUND=[
  ["colp_ridge--north_bridge_w","./assets/veilward_coldpine_pass_lower_shelf.webp?v=1",[.61,.86],[2110,1190,0,.49]],
  ["north_bridge_w--north_bridge_e","./assets/veilward_northwatch_landings_ground.webp?v=1",[.17,.49,.81]],
  ["north_bridge_e--northwatch_stairs","./assets/veilward_northwatch_stair_approach_ground.webp?v=1",[.51]],
- ["northwatch_stairs--northwatch_plaza","./assets/veilward_northwatch_ascent_ground.webp?v=1",[.18,.49,.80],[1820,1030]],
+ ["northwatch_stairs--northwatch_plaza","./assets/veilward_northwatch_ascent_ground.webp?v=2",[.18,.49,.80],[1820,1030]],
  ["northwatch_stairs--northwatch_plaza","./assets/veilward_northwatch_memorial_landing.webp?v=1",[.978],[1530,1150,-60,0]],
  ["northwatch_plaza--northwatch_loop","./assets/veilward_northwatch_ridge_loop_ground.webp?v=1",[.16,.49,.83],[1820,1030]],
  ["northwatch_loop--northwatch_stairs","./assets/veilward_northwatch_loop_upper_ground.webp?v=1",[.075,.285,.50],[1820,1030]],
@@ -170,7 +170,9 @@ const REGIONAL_TRAIL_GROUND=[
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_worldscar_western_scree_ground.webp?v=1",[.691,.741,.792,.842],[2010,1130]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_worldscar_outlook_sill_ground.webp?v=1",[.892,.942,.982],[2010,1130]],
  ["heather_path","./assets/veilward_heatherwood_north_track_junction.webp?v=1",[0],[1880,1160,0,-.16]],
- ["ravine_w","./assets/veilward_heatherwood_ravine_track_junction.webp?v=1",[0],[2000,1200,38,-.17]]
+ ["ravine_w","./assets/veilward_heatherwood_ravine_track_junction.webp?v=1",[0],[2000,1200,38,-.17]],
+ ["northwatch_plinth","./assets/veilward_northwatch_memorial_court.webp?v=1",[0],[1600,1600,340,0],"trail",[1254,1254]],
+ ["northwatch_plaza","./assets/veilward_northwatch_memorial_fork.webp?v=1",[0],[1600,1600,8,0],"trail",[1254,1254]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -756,15 +758,17 @@ function create(model,geometry,options={}){
   }
  }
  for(const painting of detailAreas)painting.bounds=paintingBounds(painting);
- const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent,layer="trail"])=>{
+ const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent,layer="trail",sourceSize])=>{
   const reach=waterPaintingReaches.get(id)??roads.find(road=>road.id===id);
   const [width,height,shoulder=0,orientation]=extent??[2140,1200];
   const areas=reach?stations.map((at,cell)=>roadPainting(reach,cell,at,width,height)).filter(Boolean):[];
   if(!reach&&stations.length===1){
    const node=model.nodes.find(node=>node.id===id);
-   const solid=solids.find(solid=>solid.id===id&&solid.shape==="circle");
+   const solid=solids.find(solid=>solid.id===id);
    const scenery=!node&&!solid&&setpieces?.objects.find(object=>object.id===id);
-   const anchor=node?.point.map(coordinate=>coordinate*unit)??(solid?[solid.cx,solid.cy]:scenery?[scenery.x,scenery.y]:null);
+   const solidCenter=solid?.polygon?.length?solid.polygon.reduce(([x,y],[px,py])=>
+    [x+px/solid.polygon.length,y+py/solid.polygon.length],[0,0]):solid&&[solid.cx,solid.cy];
+   const anchor=node?.point.map(coordinate=>coordinate*unit)??solidCenter??(scenery&&[scenery.x,scenery.y]);
    if(anchor)areas.push({cell:0,x:anchor[0],y:anchor[1],width,height,angle:0})
   }
   if(!areas.length)return [];
@@ -777,7 +781,7 @@ function create(model,geometry,options={}){
   const bounds=[Math.min(...areas.map(area=>area.bounds[0])),Math.min(...areas.map(area=>area.bounds[1])),
    Math.max(...areas.map(area=>area.bounds[2])),Math.max(...areas.map(area=>area.bounds[3]))];
   const rows=stations.length;
-  return [{url,layer,rows,areas,bounds,panels:Array(rows),requests:Array(rows),failed:false,whole:false,usedAt:Array(rows).fill(0)}]
+  return [{url,layer,rows,areas,bounds,sourceSize,panels:Array(rows),requests:Array(rows),failed:false,whole:false,usedAt:Array(rows).fill(0)}]
  });
  const fordCurrent=regionalGround.find(sheet=>sheet.layer==="ford-current");
  const fallsAscent=regionalGround.find(sheet=>sheet.layer==="falls-ascent");
@@ -820,7 +824,7 @@ function create(model,geometry,options={}){
     }
    }
    if(!missing)continue;
-   const request=loadRegionalSheet(sheet.url,sheet.rows,missing).then(result=>{
+   const request=loadRegionalSheet(sheet.url,sheet.rows,missing,...(sheet.sourceSize??[])).then(result=>{
     for(const cell of missing)sheet.requests[cell]=undefined;
     if(!result){sheet.failed=true;return}
     const {panels,whole}=result;
@@ -2084,8 +2088,8 @@ function create(model,geometry,options={}){
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
   gameplayGround:detailAreas.filter(({cell})=>detailGround[cell])
    .map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})),
-  regionalGround:regionalGround.flatMap(sheet=>sheet.areas.map(({width,height})=>
-   ({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT}))),
+  regionalGround:regionalGround.flatMap(({areas,sourceSize:[sourceWidth,sourceHeight]=[DETAIL_WIDTH,DETAIL_HEIGHT]})=>
+   areas.map(({width,height})=>({width,height,sourceWidth,sourceHeight}))),
   nativeCliffs:cliffs.map(([id,cliff])=>({id,worker:typeof ImageBitmap==="function"&&cliff.image instanceof ImageBitmap})),
   residentGroundSheets:resident.length,residentGroundSources:resident.map(sheet=>sheet.url),
   workerGroundSheets:typeof ImageBitmap==="function"?resident.filter(sheet=>sheet.panels.some(panel=>panel?.image instanceof ImageBitmap)).length:0,

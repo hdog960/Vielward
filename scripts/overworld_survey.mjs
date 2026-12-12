@@ -262,6 +262,7 @@ try {
  assert.equal(await page.evaluate(()=>window.VeilwardWoodlandArt.fallsFlightsReady),true,"All five native Falls flights must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardRoutes.crownEastFlightsReady),true,"The five Old Crown limestone flights must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.memorialStonesReady), true, "The four memorial tread profiles must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardRoutes.northwatchFlightsReady), true, "The six original Northwatch stair flights must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.worldscarStonesReady), true, "The original Worldscar tread profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeBaseGroundReady),true,"Native woodland and meadow base terrain must decode offline");
@@ -277,7 +278,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length,357,"Native ground covers the original Mossmere shores and the other regional routes");
+ assert.equal(winter.regionalGround.length,359,"Native ground covers the original Mossmere shores and the other regional routes");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -659,6 +660,8 @@ try {
   ["northwatch-channel-banks","north_bridge_w--north_bridge_e",.49],
   ["northwatch-east-approach","north_bridge_w--north_bridge_e",.81],
   ["northwatch-stair-approach","north_bridge_e--northwatch_stairs",.51],
+  ...[.087,.239,.390,.543,.704,.869].map((at,index)=>
+   [`northwatch-native-memorial-flight-${index+1}`,"northwatch_stairs--northwatch_plaza",at]),
   ["northwatch-lower-memorial-steps","northwatch_stairs--northwatch_plaza",.18],
   ["northwatch-memorial-wind-cut","northwatch_stairs--northwatch_plaza",.49],
   ["northwatch-upper-memorial-steps","northwatch_stairs--northwatch_plaza",.80],
@@ -906,6 +909,11 @@ try {
   }
   if(name==="worldscar-descent-upper-flight"||name==="worldscar-descent-slate-shoulder")
    assert.ok(sources.includes("./assets/veilward_worldscar_descent_landings.webp?v=1"),`The original crushed-slate landing must be resident at ${name}`);
+  if(id==="northwatch_stairs--northwatch_plaza"){
+   assert.ok(sources.includes("./assets/veilward_northwatch_ascent_ground.webp?v=2"),`Native gravel must decode at ${name}`);
+   const elevation=await page.evaluate(({x,y})=>window.surveyStream.geometry.elevationAt(x,y),point);
+   assert.ok(Math.abs(elevation-(5+position))<.01,`The Northwatch approach must keep its original grade at ${name}`)
+  }
   if(id==="oldroad_tower--oldroad_e"){
    assert.ok(sources.includes("./assets/veilward_crown_east_switchback_ground.webp?v=2"),`Native east descent ground must decode at ${name}`);
    const elevation=await page.evaluate(({x,y})=>window.surveyStream.geometry.elevationAt(x,y),point);
@@ -1490,7 +1498,6 @@ try {
   }else assert.ok(contacts.wet&&contacts.guarded,`The original wet span must retain its off-deck water hazard at ${name}`);
   await capture(name,{...view,wet:contacts.wet,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,129,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);
@@ -1508,14 +1515,23 @@ try {
   const left=(memorial.x-memorial.width*.5-cameraX)*zoom,right=(memorial.x+memorial.width*.5-cameraX)*zoom;
   if(front&&(landmark!=="northwatch_plaza"||top<26||bottom>innerHeight||left<0||right>innerWidth))
    throw Error("The normal landscape camera should fit the carved memorial and the player at its footing");
-  return {...point,zoom,landmark,art:{top,bottom,left,right}};
+  const sources=world.art.diagnostics().residentGroundSources;
+  return {...point,zoom,landmark,art:{top,bottom,left,right},sources,elevation:world.geometry.elevationAt(point.x,point.y)};
  },[x,y,front]);
  for(const [name,x,y,front] of [
   ["northwatch-memorial-native-arrival",30780,11040,false],
   ["northwatch-memorial-native-west",29620,10770,false],
   ["northwatch-memorial-native-east",30440,10965,false],
   ["northwatch-memorial-native-frontage",30000,10652,true]
- ]) await capture(name,{...await visitMemorial([x,y],front),backingPixels,deviceScaleFactor:2});
+ ]){
+  const point=await visitMemorial([x,y],front);
+  assert.equal(point.elevation,6,`The original memorial terrace stays level at ${name}`);
+  for(const source of ["./assets/veilward_northwatch_memorial_court.webp?v=1","./assets/veilward_northwatch_memorial_fork.webp?v=1"])
+   assert.ok(point.sources.includes(source),`The original terrace needs both native paintings at ${name}`);
+  for(const source of point.sources)preparedSources.add(source);
+  await capture(name,{...point,backingPixels,deviceScaleFactor:2});
+ }
+ assert.equal(preparedSources.size,131,"All regional ground sheets must decode at the gameplay camera");
  const memorialNight=await visitMemorial([30000,10652],true);
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("northwatch-memorial-native-night",{...memorialNight,backingPixels,deviceScaleFactor:2});
