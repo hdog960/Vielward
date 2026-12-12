@@ -9,7 +9,9 @@ const V="1.3.32",PI=Math.PI;
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const HABITAT_SCENERY="./assets/veilward_habitat_setpieces.webp?v=2";
 const HIGHLAND_STONES="./assets/veilward_worldscar_waystones.webp?v=1";
+const RAVINE_STONES="./assets/veilward_ravine_rim_features.webp?v=1";
 const WAYSTONE_WIDTH=544,WAYSTONE_HEIGHT=528,WAYSTONE_FOOT=502;
+const RIM_WIDTH=736,RIM_HEIGHT=576,RIM_FOOT=553;
 const habitatCells={
  alder:[0,0,152,152],birch:[152,0,118,158],spruce:[270,0,96,174],juniper:[366,0,162,120],
  scree:[0,174,156,98],snowbank:[156,174,162,88],tent:[318,174,150,142],fire:[468,174,127,78],
@@ -19,7 +21,7 @@ const habitatCells={
 // Contacts in the original atlas cells, measured at the visible base of each trunk.
 const treeContacts={alder:[.49,.94],birch:[.50,.94],spruce:[.40,.96],juniper:[.40,.88],
  windpine:[.46,.94],thawBirch:[.45,.94],meadowOak:[.51,.94],uplandLarch:[.46,.94]};
-let habitatAtlas=null,waystoneAtlas=null,habitatLoad=null;
+let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,habitatLoad=null;
 function loadHabitat(){
  function loadSheet(url,width,height){return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -28,17 +30,18 @@ function loadHabitat(){
   image.src=url
  }).catch(()=>null)}
  if(!habitatLoad)habitatLoad=Promise.all([
-  loadSheet(HABITAT_SCENERY,608,724),loadSheet(HIGHLAND_STONES,WAYSTONE_WIDTH*3,WAYSTONE_HEIGHT)
- ]).then(([habitat,waystones])=>{
-  habitatAtlas=habitat;waystoneAtlas=waystones;
+  loadSheet(HABITAT_SCENERY,608,724),loadSheet(HIGHLAND_STONES,WAYSTONE_WIDTH*3,WAYSTONE_HEIGHT),
+  loadSheet(RAVINE_STONES,RIM_WIDTH*3,RIM_HEIGHT)
+ ]).then(([habitat,waystones,ravine])=>{
+  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;
   return !!habitatAtlas
  });
  return habitatLoad
 }
-function stampHabitat(ctx,kind,x,y,width,flip=false){
+function stampHabitat(ctx,kind,x,y,width,flip=false,contact=treeContacts[kind]||[.5,1]){
  if(!habitatAtlas)return false;
  const source=habitatCells[kind],height=width*source[3]/source[2];
- const [rootX,rootY]=treeContacts[kind]||[.5,1];
+ const [rootX,rootY]=contact;
  ctx.save();ctx.imageSmoothingEnabled=false;
  ctx.translate(Math.round(x),Math.round(y));ctx.scale(flip?-1:1,1);
  ctx.drawImage(habitatAtlas,...source,-width*rootX,-height*rootY,width,height);
@@ -211,6 +214,10 @@ function create(model,geometry,options={}){
    const kind=lightSnow(o.x,o.y)>.63?(flip?"snowbank":"micaScrub"):"scree";
    return stampHabitat(ctx,kind,o.x,o.y,clamp(radius*2.9,75,251),flip)
   }
+  if(region==="smugglers"&&(o.kind==="scrub"||o.kind==="flowerbed")){
+   const width=clamp(radius*(o.kind==="scrub"?1.95:1.55),62,123);
+   return stampHabitat(ctx,"heather",o.x,o.y,width,flip,[.43,.951])
+  }
   if(o.kind==="scrub"){
    if(lightSnow(o.x,o.y)>.48)return stampHabitat(ctx,"micaScrub",o.x,o.y,clamp(radius*2.1,62,140),flip);
    if(region==="heatherwood"||region==="worldscar"||region==="thawline")
@@ -218,16 +225,27 @@ function create(model,geometry,options={}){
   }
   return false
  }
+ function drawHighlandStone(ctx,o){
+  const marker=o.kind==="cairn"||o.kind==="ruin";
+  const crystal=o.biome==="worldscar"&&o.kind==="crystal";
+  const atRavine=o.biome==="smugglers"&&marker;
+  const atUpland=(o.biome==="worldscar"||o.biome==="old_crown")&&marker;
+  if(!crystal&&!atRavine&&!atUpland)return false;
+  const rim=crystal||atRavine;
+  const atlas=rim?ravineAtlas:waystoneAtlas;
+  if(!atlas)return false;
+  const cellW=rim?RIM_WIDTH:WAYSTONE_WIDTH,cellH=rim?RIM_HEIGHT:WAYSTONE_HEIGHT;
+  const foot=rim?RIM_FOOT:WAYSTONE_FOOT;
+  const cell=crystal?0:o.kind==="ruin"?1:!rim&&o.variant<.64?0:2;
+  const width=clamp(o.radius*2.16,105,202),scale=width/cellW;
+  // The painted front foot lands on the same source point as collision.
+  ctx.save();ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(atlas,cell*cellW,0,cellW,cellH,
+   o.x-width*.5,o.y-foot*scale,width,cellH*scale);
+  ctx.restore();return true
+ }
  function drawFeature(ctx,o){
-  if(waystoneAtlas&&(o.biome==="worldscar"||o.biome==="old_crown")&&(o.kind==="cairn"||o.kind==="ruin")){
-   const variant=o.kind==="ruin"?1:o.variant<.64?0:2;
-   const width=clamp(o.radius*2.16,105,202),scale=width/WAYSTONE_WIDTH;
-   // The painted front foot lands on the same source point as collision.
-   ctx.save();ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(waystoneAtlas,variant*WAYSTONE_WIDTH,0,WAYSTONE_WIDTH,WAYSTONE_HEIGHT,
-    o.x-width*.5,o.y-WAYSTONE_FOOT*scale,width,WAYSTONE_HEIGHT*scale);
-   ctx.restore();return
-  }
+  if(drawHighlandStone(ctx,o))return;
   if(raster?.paintWetlandReeds?.(ctx,o)||drawHabitatFeature(ctx,o)||raster?.drawFeature(ctx,o))return;
   // R17: detailed, native-pixel art only on EXISTING Greenwood root objects.
   if(greenwood?.paintFeature(ctx,o))return;
@@ -553,5 +571,5 @@ function create(model,geometry,options={}){
  return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,stats}
 }
 window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get habitatReady(){return !!habitatAtlas},
- get waystonesReady(){return !!waystoneAtlas}};
+ get waystonesReady(){return !!waystoneAtlas},get ravineFeaturesReady(){return !!ravineAtlas}};
 })();

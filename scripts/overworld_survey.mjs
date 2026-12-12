@@ -232,7 +232,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 48, "The regional paintings include the five Old Crown grade surfaces");
+ assert.equal(winter.regionalGround.length, 54, "The regional paintings include the six high Ravine trail surfaces");
  assert.equal(winter.residentGroundSheets, 0, "Distant ground should remain outside the Hollowreach entry view");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
@@ -281,6 +281,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.cliffSceneryReady), true, "Cliff artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardIllustration.habitatReady), true, "Habitat artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardIllustration.waystonesReady), true, "Worldscar cairns must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardIllustration.ravineFeaturesReady), true, "Ravine markers and mineral outcrops must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.paintedReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardGreenwoodArt.woodlandSceneryReady), true);
  await tap("#pauseBtn");
@@ -485,7 +486,13 @@ try {
   ["crown-grade-dry-ridge","worldscar_return--oldroad_e",.29],
   ["crown-grade-fractured-shoulder","worldscar_return--oldroad_e",.49],
   ["crown-grade-old-track","worldscar_return--oldroad_e",.69],
-  ["crown-grade-limestone-verge","worldscar_return--oldroad_e",.89]
+  ["crown-grade-limestone-verge","worldscar_return--oldroad_e",.89],
+  ["ravine-rim-upper-lip","worldscar_return--ravine_high",.082],
+  ["ravine-rim-exposed-bed","worldscar_return--ravine_high",.251],
+  ["ravine-rim-split-stone","worldscar_return--ravine_high",.418],
+  ["ravine-rim-ochre-bench","worldscar_return--ravine_high",.585],
+  ["ravine-rim-inner-rim","worldscar_return--ravine_high",.752],
+  ["ravine-rim-lower-slate","worldscar_return--ravine_high",.919]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -493,7 +500,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,17,"All seventeen regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,19,"All nineteen regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await jump("village");

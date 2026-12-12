@@ -185,6 +185,7 @@ function create(model,geometry,options={}){
  const slateWear={shade:"91,69,86",dust:"151,128,113",contrast:.34};
  const meadowWear={material:"earth",shade:"79,68,45",dust:"161,138,91",contrast:.29};
  const ravineWear={material:"earth",shade:"83,57,46",dust:"151,112,87",contrast:.33};
+ const ravineRimWear={material:"slate",shade:"87,61,51",dust:"151,122,95",contrast:.35};
  const marketWear={material:"earth",shade:"86,72,50",dust:"171,150,114",contrast:.36};
  const oldRoadWear={material:"earth",shade:"70,60,43",dust:"150,131,101",contrast:.32};
  const crownGradeWear={material:"limestone",shade:"75,60,45",dust:"171,139,99",contrast:.36};
@@ -201,6 +202,8 @@ function create(model,geometry,options={}){
    [.57,.77,.78],[.66,-.65,.53],[.83,.78,.82],[.94,.47,.41],[1,0,.74]]]],
   ["worldscar_return--oldroad_e",[crownGradeWear,[[0,0,.63],[.09,.70,.78],[.17,-.73,.90],[.29,-.55,.44],
    [.39,.82,.84],[.53,.39,.27],[.64,-.77,.77],[.76,.72,.90],[.88,-.71,.68],[1,0,.82]]]],
+  ["worldscar_return--ravine_high",[ravineRimWear,[[0,0,.63],[.09,.71,.89],[.19,-.81,.70],[.28,-.28,.35],
+   [.41,.80,.77],[.53,-.72,.81],[.62,-.38,.48],[.73,.79,.88],[.84,.48,.31],[.92,-.69,.74],[1,0,.78]]]],
   ["mossmere_e--commons",[meadowWear,[[0,0,.68],[.12,-.75,.88],[.28,.61,.51],[.43,.70,.32],
    [.57,-.78,.73],[.72,.36,.42],[.87,.74,.79],[1,0,.78]]]],
   ["commons--heather_path",[meadowWear,[[0,0,.77],[.14,.72,.83],[.29,-.79,.64],[.40,-.31,.32],
