@@ -145,7 +145,7 @@ function create(model,options={}){
   player.x=spawn.x;player.y=spawn.y;
   player.groundHeight=geometry.elevationAt(player.x,player.y);
  }
- const cache=new Map(),dirtyGround=new Set();let renderSerial=0,tilesBuilt=0,peakCache=0,visibleTiles=0,previewTime=0;
+ const cache=new Map(),dirtyGround=new Set();let renderSerial=0,tilesBuilt=0,peakCache=0,visibleTiles=0,previewTime=0,partialTile=null;
  const chunkId=(col,row)=>col+":"+row;
  const bounds=(col,row)=>[col*size,row*size,(col+1)*size,(row+1)*size];
  function segmentTouchesBox(points,x0,y0,x1,y1,pad=0){
@@ -222,8 +222,21 @@ function create(model,options={}){
   while(cache.size>limit)discard(cache.keys().next().value)
  }
  function discard(key){cache.delete(key);dirtyGround.delete(key)}
+ function cancelPartialTile(){
+  if(!partialTile)return;
+  partialTile.passes.return();
+  partialTile=null
+ }
+ function clearCache(){
+  cancelPartialTile();
+  cache.clear();
+  dirtyGround.clear()
+ }
  function markGroundChanged([x,y,right,bottom]){
-  for(const {key} of cells(x,y,right-x,bottom-y))if(cache.has(key))dirtyGround.add(key)
+  for(const {key} of cells(x,y,right-x,bottom-y)){
+   if(cache.has(key))dirtyGround.add(key);
+   if(partialTile?.key===key)cancelPartialTile()
+  }
  }
  function cells(x,y,w,h,padding=0,focusX=player.x,focusY=player.y){
   const col0=clamp(Math.floor((x-padding)/size),0,columns-1),col1=clamp(Math.floor((x+w+padding)/size),0,columns-1);
@@ -234,10 +247,32 @@ function create(model,options={}){
  }
  function ensure(tile){
   if(cache.has(tile.key)&&!dirtyGround.has(tile.key)){const value=cache.get(tile.key);cache.delete(tile.key);cache.set(tile.key,value);return value}
+  if(partialTile?.key===tile.key){
+   while(!advancePartialTile(tile)){}
+   return cache.get(tile.key)
+  }
   const canvas=buildTile(tile.col,tile.row);
   discard(tile.key);
   cache.set(tile.key,canvas);
   return canvas
+ }
+ function advancePartialTile(tile){
+  if(partialTile?.key!==tile.key){
+   cancelPartialTile();
+   const canvas=factory();canvas.width=resolution;canvas.height=resolution;
+   const ctx=canvas.getContext("2d",{alpha:false});
+   if(!ctx)throw Error("Canvas unavailable for streamed outdoor chunk");
+   ctx.dynamicGreenwoodTrees=!!illustration?.drawDynamicForest;
+   partialTile={key:tile.key,canvas,ctx,passes:art.paintChunkSteps(ctx,bounds(tile.col,tile.row),resolution)}
+  }
+  if(!partialTile.passes.next().done)return false;
+  const {canvas,ctx}=partialTile;
+  delete ctx.dynamicGreenwoodTrees;
+  partialTile=null;
+  tilesBuilt++;
+  discard(tile.key);
+  cache.set(tile.key,canvas);
+  return true
  }
  function prepareGround(x,y,w=2400,h=1500){
   return art?.prepareGround?.([x-w*.5,y-h*.5,x+w*.5,y+h*.5])
@@ -332,12 +367,19 @@ function create(model,options={}){
   // Fill gaps first. Spread offscreen prefetch over successive frames.
   // Keep the previous tiles on screen as newly decoded ground is painted.
   const queue=[...missing,...stale,...nearby.filter(t=>dirtyGround.has(t.key)||!cache.has(t.key))];
-  for(const t of queue.slice(0,missing.length>1?2:1))ensure(t);
+  if(missing.length||!art?.paintChunkSteps){
+   for(const tile of queue.slice(0,missing.length>1?2:1))ensure(tile)
+  }else if(queue.length){
+   // Keep the old tile visible while foreground-safe work yields between layers.
+   const ongoing=partialTile&&queue.find(tile=>tile.key===partialTile.key);
+   advancePartialTile(ongoing||queue[0])
+  }else cancelPartialTile();
   trim(visible.concat(nearby),cacheLimit);peakCache=Math.max(peakCache,cache.size);
   visibleTiles=visible.length;renderSerial++;
   return {camera,viewWidth:viewW,viewHeight:viewH,zoom,missing:missing.length}
  }
  function jumpToNode(id){
+  cancelPartialTile();
   const node=points[id];if(!node)throw Error("Unknown terrain showcase landmark "+id);
   const x=node.point[0]*unit,y=node.point[1]*unit;
   const ground=footprint?footprint.safePoint(x,y):geometry?geometry.safePoint(x,y):{x,y};
@@ -384,7 +426,7 @@ function create(model,options={}){
   terrainArt:art?.diagnostics?.()??null}}
  return{version:VERSION,model,geometry,footprint,climate,routeArt,setpieces,raster,illustration,art,player,camera,size,width,height,move,framing,render,renderDebug,renderForeground,jumpToNode,
   warm,prepareGround,prepareNodeGround,cells,blocked,nearbyInteraction,regionName,stats,
-  clearCache:()=>{cache.clear();dirtyGround.clear()},
+  clearCache,
   tile:(col,row)=>cache.get(chunkId(col,row))||null}
 }
 window.VeilwardWorldStream={version:VERSION,validate,create,pointInside,colorAt,nearestRegion,segDist};

@@ -1773,50 +1773,58 @@ function create(model,geometry,options={}){
    }
   }
  }
- function paintChunk(ctx,bounds,resolution){
+ function* paintChunkSteps(ctx,bounds,resolution){
   const worldSize=bounds[2]-bounds[0];
   ctx.save();
-  ctx.imageSmoothingEnabled=false;
-  ctx.scale(resolution/worldSize,resolution/worldSize);
-  ctx.translate(-bounds[0],-bounds[1]);
-  drawBase(ctx,bounds);
-  if(footprint)footprint.draws(ctx,bounds);
-  drawSurfaces(ctx,bounds);
-  drawSceneGround(ctx,bounds);
-  hollowreach?.paintGround(ctx,bounds);
-  woodland?.paintGround(ctx,bounds,drawGroundPainting);
-  drawGameplayGround(ctx,bounds,"falls-bank");
-  drawGameplayGround(ctx,bounds);
-  // R35d: exact-world continuous native river beneath physical paths.
-  paintFallsWaterChannel(ctx,bounds);
-  paintFallsRapids(ctx,bounds);
-  paintMossmere(ctx,bounds);
-  paintRavine(ctx,bounds);
-  if(illustration)illustration.drawGround(ctx,bounds,!!regionAtlas);
-  // R40: overlay the native water/dry-bank contact AFTER forest floor,
-  // BEFORE source road/deck drawing. No physical geometry is touched.
-  paintFallsShorelineTransition(ctx,bounds);
-  paintCrossingMargins(ctx,bounds,frostMarks,["173,200,213","151,181,199","130,166,185"]);
-  paintCrossingMargins(ctx,bounds,northwatchMarks,["160,189,205","135,174,194","133,167,190"]);
-  paintCrossingMargins(ctx,bounds,fallsMarks,["55,75,66","68,91,74","65,93,85"]);
-  paintCrossingMargins(ctx,bounds,stonefordMarks,["77,86,66","91,102,80","69,81,67"]);
-  paintShoreArtwork(ctx,bounds);
-  hollowreach?.paintVerges(ctx,bounds);
-  woodland?.paintVerges(ctx,bounds);
-  if(raster)raster.drawVillageGround(ctx,bounds,setpieces?.objects||[]);
-  if(routeArt)routeArt.draw(ctx,bounds);else drawRoads(ctx,bounds);
-  // Actual boots have walked the original snowy roads; never stamp false paths.
-  if(!routeArt?.naturalTreads&&raster?.drawWinterFootpaths)raster.drawWinterFootpaths(ctx,bounds);
-  if(illustration)illustration.drawFeatures(ctx,bounds,!!raster?.drawWinterScene);
-  else if(footprint)footprint.drawScenery(ctx,bounds);
-  if(setpieces)setpieces.draw(ctx,bounds,o=>!!raster?.handlesSetpiece(o));
-  drawProps(ctx,bounds);
-  // Original illustrated elements share physical Y order, no longer a pile
-  // of "all trees / all cottages / all lanterns" painted over each other.
-  if(raster?.drawWinterScene)raster.drawWinterScene(ctx,bounds,setpieces?.objects||[]);
-  else if(raster)raster.drawSetpieces(ctx,bounds,setpieces?.objects||[]);
-  if(raster)raster.drawVillageAtmosphere(ctx,bounds,setpieces?.objects||[]);
-  ctx.restore()
+  try{
+   ctx.imageSmoothingEnabled=false;
+   ctx.scale(resolution/worldSize,resolution/worldSize);
+   ctx.translate(-bounds[0],-bounds[1]);
+   drawBase(ctx,bounds);
+   if(footprint)footprint.draws(ctx,bounds);
+   drawSurfaces(ctx,bounds);
+   yield;
+   drawSceneGround(ctx,bounds);
+   hollowreach?.paintGround(ctx,bounds);
+   woodland?.paintGround(ctx,bounds,drawGroundPainting);
+   drawGameplayGround(ctx,bounds,"falls-bank");
+   drawGameplayGround(ctx,bounds);
+   // R35d: exact-world continuous native river beneath physical paths.
+   paintFallsWaterChannel(ctx,bounds);
+   paintFallsRapids(ctx,bounds);
+   paintMossmere(ctx,bounds);
+   paintRavine(ctx,bounds);
+   yield;
+   if(illustration)illustration.drawGround(ctx,bounds,!!regionAtlas);
+   // R40: overlay the native water/dry-bank contact AFTER forest floor,
+   // BEFORE source road/deck drawing. No physical geometry is touched.
+   paintFallsShorelineTransition(ctx,bounds);
+   paintCrossingMargins(ctx,bounds,frostMarks,["173,200,213","151,181,199","130,166,185"]);
+   paintCrossingMargins(ctx,bounds,northwatchMarks,["160,189,205","135,174,194","133,167,190"]);
+   paintCrossingMargins(ctx,bounds,fallsMarks,["55,75,66","68,91,74","65,93,85"]);
+   paintCrossingMargins(ctx,bounds,stonefordMarks,["77,86,66","91,102,80","69,81,67"]);
+   paintShoreArtwork(ctx,bounds);
+   hollowreach?.paintVerges(ctx,bounds);
+   woodland?.paintVerges(ctx,bounds);
+   if(raster)raster.drawVillageGround(ctx,bounds,setpieces?.objects||[]);
+   if(routeArt)routeArt.draw(ctx,bounds);else drawRoads(ctx,bounds);
+   // Actual boots have walked the original snowy roads; never stamp false paths.
+   if(!routeArt?.naturalTreads&&raster?.drawWinterFootpaths)raster.drawWinterFootpaths(ctx,bounds);
+   yield;
+   if(illustration)illustration.drawFeatures(ctx,bounds,!!raster?.drawWinterScene);
+   else if(footprint)footprint.drawScenery(ctx,bounds);
+   if(setpieces)setpieces.draw(ctx,bounds,o=>!!raster?.handlesSetpiece(o));
+   drawProps(ctx,bounds);
+   // Original illustrated elements share physical Y order, no longer a pile
+   // of "all trees / all cottages / all lanterns" painted over each other.
+   if(raster?.drawWinterScene)raster.drawWinterScene(ctx,bounds,setpieces?.objects||[]);
+   else if(raster)raster.drawSetpieces(ctx,bounds,setpieces?.objects||[]);
+   if(raster)raster.drawVillageAtmosphere(ctx,bounds,setpieces?.objects||[]);
+  }finally{ctx.restore()}
+ }
+ function paintChunk(ctx,bounds,resolution){
+  const passes=paintChunkSteps(ctx,bounds,resolution);
+  while(!passes.next().done){}
  }
  function paintForeground(ctx,player){
   if(illustration)illustration.drawForeground(ctx,player);
@@ -1868,7 +1876,7 @@ function create(model,geometry,options={}){
   woodlandVerges:woodland?.vergeCount||0,woodlandShelves:woodland?.shelfCount||0,
   mossmereReeds:woodland?.mossmere?.reedCount||0,mossmerePads:woodland?.mossmere?.padCount||0,
   fallsShoreCollisionUntouchedR40:true,landmass:footprint?.stats()??null,climateEnabled:!!climate,routeNetworkEnabled:!!routeArt,illustrationEnabled:!!illustration,setpiecesEnabled:!!setpieces,rasterPilot:!!raster,usesAuthoritativeSolids:true}}
- return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintForeground,prepareGround,
+ return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintChunkSteps,paintForeground,prepareGround,
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
   paintFallsShorelineTransition,fallsShoreBands,diagnostics}
 }
