@@ -237,7 +237,7 @@ function create(model,geometry,options={}){
  const mossmereWetWear={material:"earth",shade:"54,51,38",dust:"139,117,83",contrast:.27};
  const mossmereEastWear={material:"earth",shade:"51,48,37",dust:"153,128,93",contrast:.31};
  const worldscarApproachWear={material:"slate",shade:"52,48,46",dust:"157,139,114",contrast:.29};
- const southHollowreachWear={material:"slate",shade:"83,100,116",dust:"176,179,176",contrast:.22};
+ const southHollowreachWear={material:"slate",shade:"83,100,116",dust:"176,179,176",contrast:.22,wearStampsOnly:true};
  const upperThawWear={material:"earth",shade:"69,72,73",dust:"152,146,127",contrast:.25};
  const northVillageWear={material:"slate",shade:"81,96,110",dust:"175,173,165",contrast:.22};
  const northwatchTrailWear={material:"slate",shade:"75,86,101",dust:"155,164,173",contrast:.26};
@@ -266,10 +266,11 @@ function create(model,geometry,options={}){
    [.192,.23,.24],[.260,.75,.69],[.327,-.67,.62],[.386,-.22,.23],[.451,.70,.67],
    [.518,-.76,.64],[.583,.28,.25],[.645,.71,.73],[.707,-.67,.67],[.770,-.21,.22],
    [.837,.72,.69],[.898,-.71,.65],[.956,.24,.43],[1,0,.67]]]],
-  ["village--village_south",[southHollowreachWear,[[0,0,.62],[.050,.61,.66],[.109,-.68,.62],
-   [.166,-.28,.22],[.229,.76,.65],[.290,-.69,.61],[.349,-.18,.17],[.410,.74,.62],
-   [.465,-.71,.61],[.525,.27,.25],[.585,.72,.67],[.643,-.68,.56],[.699,-.20,.16],
-   [.753,.72,.65],[.815,-.73,.55],[.871,.68,.66],[.936,.20,.32],[1,0,.64]]]],
+  ["village--village_south",[southHollowreachWear,[[0,0,.76],[.050,.61,.67],[.109,-.68,.62],
+   [.154,-.37,.10],[.197,.38,.31],[.229,.76,.72],[.290,-.69,.66],[.347,-.18,.08],
+   [.410,.74,.69],[.465,-.71,.66],[.504,-.53,.22],[.546,.09,.03],[.578,.73,.13],
+   [.610,.60,.66],[.651,-.68,.58],[.702,-.20,.12],[.753,.72,.71],[.815,-.73,.61],
+   [.871,.68,.64],[.928,-.25,.21],[.969,-.59,.53],[1,0,.75]]]],
   ["village_south--thaw_camp",[upperThawWear,[[0,0,.67],[.034,-.69,.61],[.078,.62,.65],
    [.116,.19,.20],[.155,-.72,.64],[.201,.72,.62],[.239,.27,.23],[.284,-.70,.70],
    [.328,.64,.68],[.372,-.69,.56],[.417,-.22,.23],[.461,.74,.64],[.502,.69,.71],
@@ -414,9 +415,10 @@ function create(model,geometry,options={}){
   const linear=clamp((t-a)/(b-a),0,1),ease=linear*linear*(3-2*linear);
   return {drift:driftA+(driftB-driftA)*ease,wear:wearA+(wearB-wearA)*ease}
  }
+ const usesWinterWear=road=>hollowreach&&(hollowreach.treatsRoad(road)||weatheredTrails.get(road.id)?.[0].wearStampsOnly);
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
-  const packed=hollowreach?.treatsRoad(road);
+  const packed=usesWinterWear(road);
   const forest=woodland?.treatsTrail(road);
   const weathered=weatheredTrails.get(road.id);
   const snowCover=weathered?.[0].snowCover;
@@ -476,7 +478,7 @@ function create(model,geometry,options={}){
  }
  const winterWear=new Map();
  if(hollowreach)for(const road of roads.filter(unbuiltTread)){
-  if(hollowreach.treatsRoad(road))winterWear.set(road.id,wearStations(treads.get(road.id),roadSeed(road.id)))
+  if(usesWinterWear(road))winterWear.set(road.id,wearStations(treads.get(road.id),roadSeed(road.id)))
  }
  const dryBridge=roads.find(e=>e.crossing==="frostbridge_main");
  const drySpan=dryBridge&&bridgeSpans.get(dryBridge.id);
@@ -503,9 +505,13 @@ function create(model,geometry,options={}){
  }
 
  function paintTread(ctx,e,bounds){
-  const full=treads.get(e.id),packed=hollowreach?.treatsRoad(e),forest=woodland?.treatsTrail(e);
+  const full=treads.get(e.id),packed=usesWinterWear(e),forest=woodland?.treatsTrail(e);
   const wearProfile=weatheredTrails.get(e.id);
   if(!full?.length||!materialTiles||typeof DOMMatrix==="undefined")return false;
+  if(packed&&wearProfile?.[0].wearStampsOnly){
+   hollowreach.paintWear(ctx,winterWear.get(e.id),bounds,Math.abs(roadSeed(e.id))%17);
+   return true
+  }
   // Keep adjacent samples outside the chunk so the polygon is clipped by
   // the same canvas edge on either side of a streaming seam.
   const visible=full.map(({x,y})=>x>=bounds[0]-180&&x<=bounds[2]+180&&
