@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 115, "The regional paintings include the Ravine bridge landings and dry chasm");
+ assert.equal(winter.regionalGround.length, 120, "The regional paintings include both Ravine rim routes and the chasm");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -261,6 +261,23 @@ try {
   return alphas;
  });
  assert.ok(spruceContacts.every(alpha=>alpha>=128), `Every winter spruce must reach its footpoint: ${spruceContacts}`);
+ const ravinePlantContacts=await page.evaluate(async()=>{
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=1;
+  const ctx=canvas.getContext("2d");
+  const contacts=[];
+  for(const name of ["scrub","junipers"]){
+   const atlas=new Image();atlas.src=`./assets/veilward_ravine_${name}.webp?v=1`;
+   await atlas.decode();
+   for(let cell=0;cell<3;cell++){
+    ctx.clearRect(0,0,1,1);
+    ctx.drawImage(atlas,cell*640+320,414,1,1,0,0,1,1);
+    contacts.push(ctx.getImageData(0,0,1,1).data[3])
+   }
+  }
+  return contacts
+ });
+ assert.ok(ravinePlantContacts.every(alpha=>alpha>=200),`The Ravine plant feet must stay opaque at their field contacts: ${ravinePlantContacts}`);
  assert.ok(winter.hollowreachVergeCount >= 8, "The east lane and banks must have distinct dry-ground verges");
  assert.ok(winter.hollowreachShoreCount >= 3, "The weathered shelves must meet the original river banks");
  assert.equal(winter.woodlandJourney, true, "The woodland journey must decode offline and resolve the source Falls bridge");
@@ -554,7 +571,12 @@ try {
   ["ravine-crossing-west-lip","ravine_bridge_w--ravine_bridge_e",.32],
   ["ravine-crossing-rope-span","ravine_bridge_w--ravine_bridge_e",.488],
   ["ravine-crossing-east-lip","ravine_bridge_w--ravine_bridge_e",.68],
-  ["ravine-crossing-east-cave-trail","ravine_bridge_w--ravine_bridge_e",.89]
+  ["ravine-crossing-east-cave-trail","ravine_bridge_w--ravine_bridge_e",.89],
+  ["ravine-east-clay","ravine_bridge_e--cave_mouth",.22],
+  ["ravine-cave-footslope","ravine_bridge_e--cave_mouth",.71],
+  ["ravine-east-rim-base","ravine_bridge_e--ravine_high",.15],
+  ["ravine-east-rim-slate","ravine_bridge_e--ravine_high",.49],
+  ["ravine-east-rim-head","ravine_bridge_e--ravine_high",.83]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -562,7 +584,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,39,"All thirty-nine regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,41,"All forty-one regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-northwatch-masonry",{...await routeVisit("northwatch_span",2,true),backingPixels,deviceScaleFactor:2});
