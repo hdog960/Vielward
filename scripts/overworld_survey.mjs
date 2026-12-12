@@ -167,6 +167,23 @@ try {
  browser = await chromium.launch({executablePath: process.env.VEILWARD_CHROMIUM_PATH || undefined,
   args: ["--no-sandbox", "--disable-dev-shm-usage"]});
  const context = await browser.newContext({viewport, deviceScaleFactor: 1, hasTouch: true});
+ await context.addInitScript(()=>{
+  if(typeof Worker!=="function")return;
+  const send=Worker.prototype.postMessage;
+  const crops=window.legacyTerrainWorkerCrops=[];
+  Worker.prototype.postMessage=function(message,...rest){
+   if(message?.columns>1){
+    const worker=this;
+    const capture=({data})=>{
+     if(data?.id!==message.id)return;
+     worker.removeEventListener("message",capture);
+     for(const bitmap of data.bitmaps??[])crops.push([message.columns,bitmap.width,bitmap.height])
+    };
+    worker.addEventListener("message",capture)
+   }
+   return send.call(this,message,...rest)
+  };
+ });
  page = await context.newPage();
  page.setDefaultTimeout(60000);
  page.on("pageerror", error => pageErrors.push(error.message));
@@ -410,6 +427,8 @@ try {
   window.surveyStream.art.diagnostics().groundBitmapCount>0);
  const {groundBitmapCount,groundBitmapLimit}=await page.evaluate(()=>window.surveyStream.art.diagnostics());
  assert.ok(groundBitmapLimit<=5&&groundBitmapCount<=groundBitmapLimit,"Detailed artwork must stay within the shared bitmap cache");
+ await page.waitForFunction(()=>window.legacyTerrainWorkerCrops?.some(([columns,width,height])=>
+  columns===2&&width===1672&&height===941));
  assert.equal(routeReplays.length, 65);
  const crossings = routeReplays.filter(road => road.crossing);
  assert.equal(crossings.length, 7);

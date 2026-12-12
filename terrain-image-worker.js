@@ -4,7 +4,7 @@
 let pending=Promise.resolve();
 self.onmessage=({data})=>{pending=pending.then(()=>decode(data))};
 
-async function decode({id,url,width,height,rows,cells}){
+async function decode({id,url,width,height,columns=1,rows,cells}){
  let atlas;
  const bitmaps=[];
  try{
@@ -12,8 +12,9 @@ async function decode({id,url,width,height,rows,cells}){
   const response=await fetch(url);
   if(!response.ok)throw Error("Painted terrain unavailable");
   atlas=await createImageBitmap(await response.blob());
-  if(atlas.width!==width||atlas.height!==height*rows)throw Error("Invalid painted terrain dimensions");
-  for(const cell of cells)bitmaps.push(await createImageBitmap(atlas,0,cell*height,width,height));
+  if(atlas.width!==width*columns||atlas.height!==height*rows)throw Error("Invalid painted terrain dimensions");
+  for(const cell of cells)bitmaps.push(await createImageBitmap(atlas,(cell%columns)*width,
+   Math.floor(cell/columns)*height,width,height));
   self.postMessage({id,bitmaps},bitmaps);
  }catch{
   for(const bitmap of bitmaps)bitmap.close();

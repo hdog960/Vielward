@@ -167,18 +167,19 @@ function loadGroundSheet(url,columns,rows=1,width=DETAIL_WIDTH,height=DETAIL_HEI
   const image=new Image();image.decoding="async";
   image.onload=()=>{
    if(image.naturalWidth!==columns*width||image.naturalHeight!==rows*height){resolve(null);return}
-   resolve(Array.from({length:columns*rows},(_,i)=>({image,
-    source:[(i%columns)*width,Math.floor(i/columns)*height,width,height]})))
+   resolve(Array.from({length:columns*rows},(_,cell)=>({image,
+    source:[(cell%columns)*width,Math.floor(cell/columns)*height,width,height],
+    sheet:{url,columns,rows,cell}})))
   };
   image.onerror=()=>resolve(null);
   image.src=url
  }).catch(()=>null)
 }
-const GROUND_WORKER="./terrain-image-worker.js?v=2";
+const GROUND_WORKER="./terrain-image-worker.js?v=3";
 let groundWorker,groundWorkerUnavailable=false,nextGroundRequest=0;
 const groundRequests=new Map();
-function loadRegionalSheet(url,rows,cells,width=DETAIL_WIDTH,height=DETAIL_HEIGHT){
- const loadWhole=()=>loadGroundSheet(url,1,rows,width,height).then(panels=>panels&&{panels,whole:true});
+function loadRegionalSheet(url,rows,cells,width=DETAIL_WIDTH,height=DETAIL_HEIGHT,columns=1){
+ const loadWhole=()=>loadGroundSheet(url,columns,rows,width,height).then(panels=>panels&&{panels,whole:true});
  if(groundWorkerUnavailable||typeof Worker!=="function")return loadWhole();
  if(!groundWorker){
   try{groundWorker=new Worker(GROUND_WORKER)}catch{
@@ -202,10 +203,10 @@ function loadRegionalSheet(url,rows,cells,width=DETAIL_WIDTH,height=DETAIL_HEIGH
   const id=++nextGroundRequest;
   const timeout=setTimeout(()=>{groundRequests.delete(id);resolve(null)},7000);
   groundRequests.set(id,bitmaps=>{clearTimeout(timeout);resolve(bitmaps)});
-  groundWorker.postMessage({id,url:new URL(url,document.baseURI).href,width,height,rows,cells})
+  groundWorker.postMessage({id,url:new URL(url,document.baseURI).href,width,height,columns,rows,cells})
  }).then(bitmaps=>{
   if(!bitmaps)return loadWhole();
-  const panels=Array(rows);
+  const panels=Array(columns*rows);
   for(const [i,image] of bitmaps.entries())panels[cells[i]]={image,source:[0,0,width,height]};
   return {panels,whole:false}
  })
@@ -264,7 +265,12 @@ function drawGroundPainting(ctx,panel,left,top,width,height,cache=true){
  // Composite directly from the source on first use. Prepare at most one
  // cropped painting in the background and retain only the recent set.
  groundBitmapPending=true;
- Promise.resolve().then(()=>createImageBitmap(panel.image,...panel.source)).then(prepared=>{
+ const fallback=()=>createImageBitmap(panel.image,...panel.source);
+ const sheet=panel.sheet;
+ const prepare=sheet&&!groundWorkerUnavailable&&typeof Worker==="function"?loadRegionalSheet(sheet.url,sheet.rows,
+  [sheet.cell],panel.source[2],panel.source[3],sheet.columns).then(result=>
+  result&&!result.whole?result.panels[sheet.cell].image:fallback()):Promise.resolve().then(fallback);
+ prepare.then(prepared=>{
   groundBitmaps.set(panel,prepared);
   if(groundBitmaps.size>MAX_GROUND_BITMAPS){
    const oldest=groundBitmaps.keys().next().value;
