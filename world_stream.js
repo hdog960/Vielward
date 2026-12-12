@@ -80,7 +80,8 @@ function create(model,options={}){
    window.VeilwardIllustration.create(model,geometry,{footprint,climate,setpieces,raster,
     composedLookout:composedGround}):null;
  const art=options.terrainArt||(geometry&&window.VeilwardTerrainArt?
-   window.VeilwardTerrainArt.create(model,geometry,{canvasFactory:factory,footprint,climate,routeArt,illustration,setpieces,raster,hollowreach,woodland}):null);
+   window.VeilwardTerrainArt.create(model,geometry,{canvasFactory:factory,footprint,climate,routeArt,illustration,setpieces,raster,hollowreach,woodland,
+    onGroundReady:markGroundChanged}):null);
  const points=Object.fromEntries(model.nodes.map(n=>[n.id,n]));
  const edges=model.edges.map(e=>({
   ...e,polyline:[points[e.from].point,...(e.via||[]),points[e.to].point]
@@ -144,7 +145,7 @@ function create(model,options={}){
   player.x=spawn.x;player.y=spawn.y;
   player.groundHeight=geometry.elevationAt(player.x,player.y);
  }
- const cache=new Map();let renderSerial=0,tilesBuilt=0,peakCache=0,visibleTiles=0,previewTime=0;
+ const cache=new Map(),dirtyGround=new Set();let renderSerial=0,tilesBuilt=0,peakCache=0,visibleTiles=0,previewTime=0;
  const chunkId=(col,row)=>col+":"+row;
  const bounds=(col,row)=>[col*size,row*size,(col+1)*size,(row+1)*size];
  function segmentTouchesBox(points,x0,y0,x1,y1,pad=0){
@@ -217,8 +218,12 @@ function create(model,options={}){
  function trim(visible,limit=maxTiles){
   if(cache.size<=limit)return;
   const keep=new Set(visible.map(t=>chunkId(t.col,t.row)));
-  for(const [key] of cache){if(cache.size<=limit)break;if(!keep.has(key))cache.delete(key)}
-  while(cache.size>limit){const oldest=cache.keys().next().value;cache.delete(oldest)}
+  for(const [key] of cache){if(cache.size<=limit)break;if(!keep.has(key))discard(key)}
+  while(cache.size>limit)discard(cache.keys().next().value)
+ }
+ function discard(key){cache.delete(key);dirtyGround.delete(key)}
+ function markGroundChanged([x,y,right,bottom]){
+  for(const {key} of cells(x,y,right-x,bottom-y))if(cache.has(key))dirtyGround.add(key)
  }
  function cells(x,y,w,h,padding=0,focusX=player.x,focusY=player.y){
   const col0=clamp(Math.floor((x-padding)/size),0,columns-1),col1=clamp(Math.floor((x+w+padding)/size),0,columns-1);
@@ -228,12 +233,21 @@ function create(model,options={}){
   return out.sort((a,b)=>Math.hypot((a.col+.5)*size-focusX,(a.row+.5)*size-focusY)-Math.hypot((b.col+.5)*size-focusX,(b.row+.5)*size-focusY))
  }
  function ensure(tile){
-  if(cache.has(tile.key)){const value=cache.get(tile.key);cache.delete(tile.key);cache.set(tile.key,value);return value}
+  if(cache.has(tile.key)&&!dirtyGround.has(tile.key)){const value=cache.get(tile.key);cache.delete(tile.key);cache.set(tile.key,value);return value}
   const canvas=buildTile(tile.col,tile.row);
+  discard(tile.key);
   cache.set(tile.key,canvas);
   return canvas
  }
+ function prepareGround(x,y,w=2400,h=1500){
+  return art?.prepareGround?.([x-w*.5,y-h*.5,x+w*.5,y+h*.5])
+ }
+ function prepareNodeGround(id){
+  const node=points[id];
+  if(node)return prepareGround(node.point[0]*unit,node.point[1]*unit)
+ }
  function warm(x,y,w=2100,h=1300){
+  prepareGround(x,y,w+400,h+400);
   // Reserve room before drawing and keep the closest tiles when the warm
   // area exceeds the cache, including warm requests ahead of the player.
   const list=cells(x-w/2,y-h/2,w,h,200,x,y).slice(0,maxTiles);
@@ -286,6 +300,8 @@ function create(model,options={}){
   const smooth=1-Math.exp(-Math.max(0,dt)*9);
   camera.x+=(targetX-camera.x)*smooth;
   camera.y+=(targetY-camera.y)*smooth;
+  const groundMargin=size+TERRAIN_PREFETCH_DISTANCE;
+  prepareGround(camera.x+viewW*.5,camera.y+viewH*.5,viewW+2*groundMargin,viewH+2*groundMargin);
   const visible=cells(camera.x,camera.y,viewW,viewH,0);
   const visibleKeys=new Set(visible.map(t=>t.key));
   const cacheLimit=Math.max(maxTiles,visible.length);
@@ -298,12 +314,15 @@ function create(model,options={}){
   // fallback rather than black; nearby tiles stream within a bounded budget.
   ctx.save();ctx.imageSmoothingEnabled=false;
   ctx.scale(zoom,zoom);ctx.translate(-Math.floor(camera.x),-Math.floor(camera.y));
-  let missing=[];
+  const missing=[],stale=[];
   for(const t of visible){
    const key=chunkId(t.col,t.row);
    const px=t.col*size,py=t.row*size;
    const tile=cache.get(key);
-   if(tile){ctx.drawImage(tile,px,py,size,size)}
+   if(tile){
+    ctx.drawImage(tile,px,py,size,size);
+    if(dirtyGround.has(key))stale.push(t)
+   }
    else{ctx.fillStyle=tint(colorAt(model,px+size*.5,py+size*.5),0);ctx.fillRect(px,py,size,size);missing.push(t)}
   }
   if(illustration?.drawDynamicForest)
@@ -311,7 +330,8 @@ function create(model,options={}){
     [camera.x,camera.y,camera.x+viewW,camera.y+viewH],player,"back");
   ctx.restore();
   // Fill gaps first. Spread offscreen prefetch over successive frames.
-  const queue=[...missing,...nearby.filter(t=>!cache.has(t.key))];
+  // Keep the previous tiles on screen as newly decoded ground is painted.
+  const queue=[...missing,...stale,...nearby.filter(t=>dirtyGround.has(t.key)||!cache.has(t.key))];
   for(const t of queue.slice(0,missing.length>1?2:1))ensure(t);
   trim(visible.concat(nearby),cacheLimit);peakCache=Math.max(peakCache,cache.size);
   visibleTiles=visible.length;renderSerial++;
@@ -363,7 +383,8 @@ function create(model,options={}){
   climate:climate?.sample(player.x,player.y)??null,
   terrainArt:art?.diagnostics?.()??null}}
  return{version:VERSION,model,geometry,footprint,climate,routeArt,setpieces,raster,illustration,art,player,camera,size,width,height,move,framing,render,renderDebug,renderForeground,jumpToNode,
-  warm,cells,blocked,nearbyInteraction,regionName,stats,clearCache:()=>cache.clear(),
+  warm,prepareGround,prepareNodeGround,cells,blocked,nearbyInteraction,regionName,stats,
+  clearCache:()=>{cache.clear();dirtyGround.clear()},
   tile:(col,row)=>cache.get(chunkId(col,row))||null}
 }
 window.VeilwardWorldStream={version:VERSION,validate,create,pointInside,colorAt,nearestRegion,segDist};

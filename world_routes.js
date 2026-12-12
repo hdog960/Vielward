@@ -177,10 +177,12 @@ function create(model,geometry,options={}){
  }
  const paintedCourts=new Map([["village",[155,215]],["northwatch_plaza",[195,265]],["worldscar_ring",[120,230]],
   ["commons",[78,290]],["market",[135,240]],["colp_ridge",[115,245]]]);
- // Drift and wear describe the line inside each physical route. Weather
- // buries stretches in Coldpine and exposes fractured slate in Worldscar.
+ // Drift and wear describe the line inside each physical route. Snow,
+ // fractured slate and grass each expose different stretches of the tread.
  const snowWear={shade:"60,74,87",dust:"156,153,141",contrast:.55};
  const slateWear={shade:"91,69,86",dust:"151,128,113",contrast:.34};
+ const meadowWear={material:"earth",shade:"79,68,45",dust:"161,138,91",contrast:.29};
+ const ravineWear={material:"earth",shade:"83,57,46",dust:"151,112,87",contrast:.33};
  const weatheredTrails=new Map([
   ["colp_lodge--colp_ridge",[snowWear,[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
    [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]]],
@@ -189,7 +191,13 @@ function create(model,geometry,options={}){
   ["worldscar_foothill--worldscar_stairs",[slateWear,[[0,0,.72],[.13,-.68,.82],[.29,.72,.68],[.44,.32,.38],
    [.59,-.82,.74],[.74,.73,.86],[.90,-.41,.54],[1,0,.82]]]],
   ["worldscar_ring--worldscar_outlook",[slateWear,[[0,0,.67],[.13,.76,.82],[.28,-.80,.72],[.42,-.33,.34],
-   [.57,.77,.78],[.66,-.65,.53],[.83,.78,.82],[.94,.47,.41],[1,0,.74]]]]
+   [.57,.77,.78],[.66,-.65,.53],[.83,.78,.82],[.94,.47,.41],[1,0,.74]]]],
+  ["mossmere_e--commons",[meadowWear,[[0,0,.68],[.12,-.75,.88],[.28,.61,.51],[.43,.70,.32],
+   [.57,-.78,.73],[.72,.36,.42],[.87,.74,.79],[1,0,.78]]]],
+  ["commons--heather_path",[meadowWear,[[0,0,.77],[.14,.72,.83],[.29,-.79,.64],[.40,-.31,.32],
+   [.53,.72,.76],[.68,-.78,.54],[.84,.71,.72],[1,0,.64]]]],
+  ["heather_path--ravine_w",[ravineWear,[[0,0,.64],[.15,-.83,.77],[.35,.79,.82],[.46,.34,.38],
+   [.63,-.72,.74],[.77,.72,.90],[.91,-.47,.59],[1,0,.80]]]]
  ]);
  function trailWear(profile,t){
   const upper=Math.max(1,profile.findIndex(([at])=>at>=t));
@@ -197,8 +205,7 @@ function create(model,geometry,options={}){
   const linear=clamp((t-a)/(b-a),0,1),ease=linear*linear*(3-2*linear);
   return {drift:driftA+(driftB-driftA)*ease,wear:wearA+(wearB-wearA)*ease}
  }
- const heathTrails=new Set(["mossmere_e--commons","commons--market","commons--heather_path","heather_path--ravine_w",
-  "heather_path--greenwood_east","market--cave_mouth"]);
+ const heathTrails=new Set(["commons--market","heather_path--greenwood_east","market--cave_mouth"]);
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
   const packed=hollowreach?.treatsRoad(road);
@@ -281,7 +288,8 @@ function create(model,geometry,options={}){
    ranges.push(full.slice(Math.max(0,start-1),i+2))
   }
   const seed=roadSeed(e.id),first=e.path[0],last=e.path[e.path.length-1];
-  const earth=materialPattern(ctx,wearProfile?"slate":"earth",first,seed%93,1.14,1.07);
+  const material=wearProfile?(wearProfile[0].material??"slate"):"earth";
+  const earth=materialPattern(ctx,material,first,seed%93,1.14,1.07);
   if(!earth)return false;
   if(wearProfile){
    const [{shade,dust,contrast},stations]=wearProfile;

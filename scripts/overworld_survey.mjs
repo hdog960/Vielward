@@ -52,7 +52,8 @@ const begin = () => page.getByRole("button", {name: "ENTER HOLLOWREACH"}).tap({t
 const tap = selector => page.locator(selector).tap();
 const readSave = () => page.evaluate(() => JSON.parse(localStorage.getItem("veilward-hollowreach-v01")));
 const compareSave = ({lastSave, ...save}) => save;
-const jump = id => page.evaluate(node => {
+const jump = id => page.evaluate(async node => {
+ await window.surveyStream.prepareNodeGround(node);
  const point = window.surveyStream.jumpToNode(node);
  if (window.surveyStream.blocked(point.x, point.y)) throw Error(`Blocked camera anchor ${node}`);
  return point;
@@ -137,7 +138,7 @@ async function replayRoads() {
  });
 }
 
-const routeVisit = (id, replayedDirections = 0, wet = false, fraction = .5) => page.evaluate(({id, replayedDirections, wet, position}) => {
+const routeVisit = (id, replayedDirections = 0, wet = false, fraction = .5) => page.evaluate(async ({id, replayedDirections, wet, position}) => {
  const world = window.surveyStream;
  const road = world.geometry.roads.find(edge => edge.crossing === id || edge.id === id);
  if (!road) throw Error(`Unknown material survey route ${id}`);
@@ -152,6 +153,7 @@ const routeVisit = (id, replayedDirections = 0, wet = false, fraction = .5) => p
  if (world.blocked(x, y)) throw Error(`Blocked route camera for ${id}`);
  if (wet && world.geometry.waterFootprintAt(x, y)?.id !== road.waterway)
   throw Error(`Deck frame ${id} missed the source water footprint`);
+ await world.prepareGround(x, y);
  Object.assign(world.player, {x, y, moving: false});
  world.warm(x, y, 2400, 1500);
  return {route: road.id, deck: road.deck, x, y, replayedDirections, overSourceWater: wet};
@@ -229,12 +231,14 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
+ assert.equal(winter.heatherwoodGround.length, 9, "Nine paintings cover the Heatherwood main path");
+ assert.equal(winter.residentHeatherwoodSheets, 0, "The Heatherwood paintings should remain offscreen at Hollowreach entry");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
  });
  assert.ok(cameraScale.zoom*cameraScale.chunkWidth/cameraScale.pixelsPerChunk<=1.05, "The terrain cache must cover the normal camera at close to one texel per CSS pixel");
- for(const {width,height,sourceWidth,sourceHeight} of winter.gameplayGround)
+ for(const {width,height,sourceWidth,sourceHeight} of [...winter.gameplayGround,...winter.heatherwoodGround])
   assert.ok(Math.max(width/sourceWidth,height/sourceHeight)*cameraScale.zoom<=1, "Detail artwork must stay within its native pixel density at game zoom");
  assert.equal(winter.hollowreachLandscape, true, "The Hollowreach journey must load offline and use the source bridge");
  const spruceContacts = await page.evaluate(() => {
@@ -407,6 +411,24 @@ try {
   ["worldscar-outlook-transition", "worldscar_ring--worldscar_outlook", .52],
   ["worldscar-outlook-shelf", "worldscar_ring--worldscar_outlook", .70]
  ]) await capture(name, {...await routeVisit(id, 2, false, position),backingPixels,deviceScaleFactor:2});
+ for(const [name,id,position] of [
+  ["heatherwood-mossmere-exit","mossmere_e--commons",.16],
+  ["heatherwood-wet-meadow","mossmere_e--commons",.49],
+  ["heatherwood-commons-approach","mossmere_e--commons",.82],
+  ["heatherwood-commons-verge","commons--heather_path",.16],
+  ["heatherwood-heath-rise","commons--heather_path",.49],
+  ["heatherwood-heath-shelf","commons--heather_path",.82],
+  ["heatherwood-ravine-heath","heather_path--ravine_w",.16],
+  ["heatherwood-ravine-shelf","heather_path--ravine_w",.49],
+  ["heatherwood-ravine-edge","heather_path--ravine_w",.82]
+ ]){
+  const point=await routeVisit(id,2,false,position);
+  const residentSheets=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentHeatherwoodSheets);
+  assert.ok(residentSheets>0, `The Heatherwood ground must decode offline at ${name}`);
+  await capture(name,{...point,residentSheets,backingPixels,deviceScaleFactor:2})
+ }
+ await jump("village");
+ await page.waitForFunction(()=>window.surveyStream.art.diagnostics().residentHeatherwoodSheets===0);
  await tap("#pauseBtn");
  await tap("#worldPreviewBtn");
  await page.waitForFunction(() => document.querySelector("#game").width===844);

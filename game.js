@@ -34,9 +34,10 @@ function cycleTerrainShowcase(){
  if(!worldPreview.enabled||!worldPreview.stream){notify("Enter the outdoor material preview first");return}
  worldPreview.showcaseIndex=(worldPreview.showcaseIndex+1)%showcaseStops.length;
  const [id,name]=showcaseStops[worldPreview.showcaseIndex];
- worldPreview.stream.jumpToNode(id);
- clearJoystick();closeAll();
- notify("Overworld region survey: "+name+" · Continue walking to explore")
+ jumpPreviewNode(id,()=>{
+  clearJoystick();closeAll();
+  notify("Overworld region survey: "+name+" · Continue walking to explore")
+ })
 }
 
 const crossingStops=[
@@ -52,10 +53,23 @@ function cycleCrossingShowcase(){
  if(!worldPreview.enabled||!worldPreview.stream?.routeArt){notify("Enter the outdoor road network preview first");return}
  worldPreview.crossingIndex=(worldPreview.crossingIndex+1)%crossingStops.length;
  const [id,name]=crossingStops[worldPreview.crossingIndex];
- worldPreview.stream.jumpToNode(id);clearJoystick();closeAll();
- notify("Physical crossing "+(worldPreview.crossingIndex+1)+"/7: "+name+" · Walk across to verify")
+ jumpPreviewNode(id,()=>{
+  clearJoystick();closeAll();
+  notify("Physical crossing "+(worldPreview.crossingIndex+1)+"/7: "+name+" · Walk across to verify")
+ })
 }
-const reviewState={epoch:0};
+const reviewState={epoch:0,jump:0};
+function jumpPreviewNode(id,arrive){
+ const stream=worldPreview.stream,epoch=reviewState.epoch;
+ const request=++reviewState.jump;
+ function jump(){
+  if(!worldPreview.enabled||worldPreview.stream!==stream||reviewState.epoch!==epoch||reviewState.jump!==request)return;
+  stream.jumpToNode(id);
+  arrive()
+ }
+ const pending=stream.prepareNodeGround?.(id);
+ if(pending)pending.then(jump);else jump()
+}
 function closeReviewAtlas(){
  reviewState.epoch++;
  closeAll();
@@ -64,9 +78,10 @@ function jumpReviewRegion(id){
  const review=worldPreview.review;
  if(!worldPreview.enabled||!review)return;
  const target=review.safeAnchor(id);
- worldPreview.stream.jumpToNode(target.node);
- clearJoystick();closeReviewAtlas();
- notify("Now reviewing "+review.caption(id).name+" · Explore the real outdoor terrain");
+ jumpPreviewNode(target.node,()=>{
+  clearJoystick();closeReviewAtlas();
+  notify("Now reviewing "+review.caption(id).name+" · Explore the real outdoor terrain")
+ });
 }
 function openReviewAtlas(){
  const s=worldPreview.stream,review=worldPreview.review;
@@ -135,7 +150,8 @@ function showWorldPreviewStatus(show){
 }
 async function toggleWorldPreview(){
  if(worldPreview.enabled){
-  worldPreview.enabled=false;clearJoystick();closeAll();showWorldPreviewStatus(false);
+  worldPreview.enabled=false;worldPreview.stream=null;worldPreview.review=null;
+  clearJoystick();closeAll();showWorldPreviewStatus(false);
   $("location").textContent=C[p.zone].label;
   notify("Returned to your saved Hollowreach adventure · No quest progress altered");
   return;
@@ -281,7 +297,7 @@ function setHint(s){hint=s;$("hint").textContent=s;$("hint").style.display=s?"bl
 function save(silent=false){try{p.lastSave=Date.now();localStorage.setItem(SAVE,JSON.stringify(p));if(!silent)notify("Journey saved at Hollowreach")}catch(e){if(!silent)notify("Saving is unavailable in this browser")}}
 function load(){try{let v=JSON.parse(localStorage.getItem(SAVE));if(v&&v.zone&&C[v.zone])p={...JSON.parse(JSON.stringify(DEFAULT)),...v,skills:{...DEFAULT.skills,...(v.skills||{})}}}catch(e){}}
 function reset(){
- if(worldPreview.enabled){worldPreview.enabled=false;worldPreview.stream=null;showWorldPreviewStatus(false)}
+ if(worldPreview.enabled){worldPreview.enabled=false;worldPreview.stream=null;worldPreview.review=null;showWorldPreviewStatus(false)}
  localStorage.removeItem(SAVE);p=Q.migrate(JSON.parse(JSON.stringify(DEFAULT)));
  pendingTravel=null;travelCooldown=0;arrivalPulse=0;clearJoystick();
  projectiles=[];particles=[];effects=[];enemies={village:[],wilds:[],cave:[],forge:[]};

@@ -42,6 +42,11 @@ const DETAIL_WORLDSCAR_RIDGE="./assets/veilward_worldscar_ridge_ground.webp?v=2"
 const DETAIL_WIDTH=1672,DETAIL_HEIGHT=941;
 const DETAIL_ATLASES=[[DETAIL_GROUND,2],[DETAIL_MIDLAND,2],[DETAIL_SETTLEMENT,2],[DETAIL_LANDMARK,2],
  [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1],[DETAIL_COLDPINE_PASS,2,3],[DETAIL_WORLDSCAR_RIDGE,2,4]];
+const HEATHERWOOD_GROUND=[
+ ["mossmere_e--commons","./assets/veilward_mossmere_meadow_ground.webp?v=1",[.16,.49,.82]],
+ ["commons--heather_path","./assets/veilward_heatherwood_commons_ground.webp?v=1",[.16,.49,.82]],
+ ["heather_path--ravine_w","./assets/veilward_heatherwood_ravine_ground.webp?v=1",[.16,.49,.82]]
+];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
@@ -59,8 +64,8 @@ function loadSceneGround(){
 let detailGround=[],detailGroundLoad=null;
 const MAX_GROUND_BITMAPS=5,groundBitmaps=new Map(),groundBitmapFailures=new WeakSet();
 let groundBitmapPending=false;
-function loadDetailGround(){
- if(!detailGroundLoad)detailGroundLoad=Promise.all(DETAIL_ATLASES.map(([url,columns,rows=1])=>new Promise(resolve=>{
+function loadGroundSheet(url,columns,rows=1){
+ return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
    if(image.naturalWidth!==columns*DETAIL_WIDTH||image.naturalHeight!==rows*DETAIL_HEIGHT){resolve(null);return}
@@ -69,21 +74,41 @@ function loadDetailGround(){
   };
   image.onerror=()=>resolve(null);
   image.src=url
- }).catch(()=>null))).then(atlases=>{
+ }).catch(()=>null)
+}
+function loadDetailGround(){
+ if(!detailGroundLoad)detailGroundLoad=Promise.all(DETAIL_ATLASES.map(sheet=>loadGroundSheet(...sheet))).then(atlases=>{
   detailGround=DETAIL_ATLASES.flatMap(([,columns,rows=1],i)=>atlases[i]??Array(columns*rows).fill(null));
   return atlases.every(Boolean)
  });
  return detailGroundLoad
 }
-function drawGroundPainting(ctx,panel,left,top,width,height){
- const bitmap=groundBitmaps.get(panel);
+function roadPainting(road,cell,at,width,height){
+ if(!road)return null;
+ const distance=road.total*at;
+ const part=road.parts.find(([, ,prior,length])=>length&&prior+length>=distance);
+ if(!part)return null;
+ const [a,b,prior,length]=part,t=(distance-prior)/length;
+ const dx=b[0]-a[0],dy=b[1]-a[1];
+ return {cell,x:a[0]+dx*t,y:a[1]+dy*t,width,height,angle:Math.atan2(dy,dx)}
+}
+function paintingBounds({x,y,width,height,angle=0}){
+ const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+ const halfX=(width*c+height*s)*.5,halfY=(width*s+height*c)*.5;
+ return [x-halfX,y-halfY,x+halfX,y+halfY]
+}
+function groundIntersects(a,b){
+ return a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]
+}
+function drawGroundPainting(ctx,panel,left,top,width,height,cache=true){
+ const bitmap=cache&&groundBitmaps.get(panel);
  if(bitmap){
   groundBitmaps.delete(panel);groundBitmaps.set(panel,bitmap);
   ctx.drawImage(bitmap,left,top,width,height);
   return
  }
  ctx.drawImage(panel.image,...panel.source,left,top,width,height);
- if(groundBitmapPending||typeof createImageBitmap!=="function"||groundBitmapFailures.has(panel))return;
+ if(!cache||groundBitmapPending||typeof createImageBitmap!=="function"||groundBitmapFailures.has(panel))return;
  // Composite directly from the source on first use. Prepare at most one
  // cropped painting in the background and retain only the recent set.
  groundBitmapPending=true;
@@ -366,15 +391,38 @@ function create(model,geometry,options={}){
   ["worldscar_ring--worldscar_outlook",[[23,.23,2140,1200],[26,.52,2140,1200],[24,.80,2140,1200]]]
  ]){
   const reach=roads.find(road=>road.id===id);
-  if(!reach)continue;
-  for(const [cell,at,width,height] of placements){
-   const distance=reach.total*at;
-   const part=reach.parts.find(([, ,prior,length])=>length&&prior+length>=distance);
-   if(!part)continue;
-   const [a,b,prior,length]=part,t=(distance-prior)/length;
-   const dx=b[0]-a[0],dy=b[1]-a[1];
-   detailAreas.push({cell,x:a[0]+dx*t,y:a[1]+dy*t,width,height,angle:Math.atan2(dy,dx)})
+  for(const placement of placements){
+   const painting=roadPainting(reach,...placement);
+   if(painting)detailAreas.push(painting)
   }
+ }
+ for(const painting of detailAreas)painting.bounds=paintingBounds(painting);
+ const heatherwoodGround=HEATHERWOOD_GROUND.flatMap(([id,url,stations])=>{
+  const reach=roads.find(road=>road.id===id);
+  const areas=stations.map((at,cell)=>roadPainting(reach,cell,at,2140,1200)).filter(Boolean);
+  if(!areas.length)return [];
+  for(const area of areas)area.bounds=paintingBounds(area);
+  const bounds=[Math.min(...areas.map(area=>area.bounds[0])),Math.min(...areas.map(area=>area.bounds[1])),
+   Math.max(...areas.map(area=>area.bounds[2])),Math.max(...areas.map(area=>area.bounds[3]))];
+  return [{url,areas,bounds,panels:null,request:null,failed:false,usedAt:0}]
+ });
+ function prepareGround(bounds){
+  const now=Date.now();
+  let pending;
+  for(const sheet of heatherwoodGround){
+   if(!groundIntersects(bounds,sheet.bounds)){
+    if(sheet.panels&&now-sheet.usedAt>6000)sheet.panels=null;
+    continue
+   }
+   sheet.usedAt=now;
+   if(sheet.panels||sheet.failed)continue;
+   if(!sheet.request)sheet.request=loadGroundSheet(sheet.url,1,3).then(panels=>{
+    sheet.request=null;sheet.panels=panels;sheet.failed=!panels;
+    if(panels)options.onGroundReady?.(sheet.bounds)
+   });
+   (pending??=[]).push(sheet.request)
+  }
+  if(pending)return Promise.all(pending)
  }
  const groundCompositions=[
   ["village",600,70,4920,3500],
@@ -1090,18 +1138,20 @@ function create(model,geometry,options={}){
  }
  function drawGameplayGround(ctx,bounds){
   ctx.save();ctx.imageSmoothingEnabled=true;
-  for(const {cell,x,y,width,height,opacity=1,angle=0} of detailAreas){
-   const panel=detailGround[cell];
-   if(!panel)continue;
-   const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
-   const halfX=(width*c+height*s)*.5,halfY=(width*s+height*c)*.5;
-   if(x+halfX<bounds[0]||x-halfX>bounds[2]||y+halfY<bounds[1]||y-halfY>bounds[3])continue;
+  function draw(area,panel,cache){
+   if(!panel||!groundIntersects(area.bounds,bounds))return;
+   const {x,y,width,height,opacity=1,angle=0}=area;
    ctx.globalAlpha=opacity;
    if(angle){
     ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-    drawGroundPainting(ctx,panel,-width*.5,-height*.5,width,height);
+    drawGroundPainting(ctx,panel,-width*.5,-height*.5,width,height,cache);
     ctx.restore()
-   }else drawGroundPainting(ctx,panel,x-width*.5,y-height*.5,width,height)
+   }else drawGroundPainting(ctx,panel,x-width*.5,y-height*.5,width,height,cache)
+  }
+  for(const area of detailAreas)draw(area,detailGround[area.cell],true);
+  for(const sheet of heatherwoodGround){
+   if(!sheet.panels||!groundIntersects(sheet.bounds,bounds))continue;
+   for(const area of sheet.areas)draw(area,sheet.panels[area.cell],false)
   }
   ctx.restore()
  }
@@ -1451,6 +1501,9 @@ function create(model,geometry,options={}){
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
   gameplayGround:detailAreas.filter(({cell})=>detailGround[cell])
    .map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})),
+  heatherwoodGround:heatherwoodGround.flatMap(sheet=>sheet.areas.map(({width,height})=>
+   ({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT}))),
+  residentHeatherwoodSheets:heatherwoodGround.filter(sheet=>sheet.panels).length,
   groundBitmapCount:groundBitmaps.size,groundBitmapLimit:MAX_GROUND_BITMAPS,
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
@@ -1461,7 +1514,7 @@ function create(model,geometry,options={}){
   woodlandVerges:woodland?.vergeCount||0,woodlandShelves:woodland?.shelfCount||0,
   mossmereReeds:woodland?.mossmere?.reedCount||0,mossmerePads:woodland?.mossmere?.padCount||0,
   fallsShoreCollisionUntouchedR40:true,landmass:footprint?.stats()??null,climateEnabled:!!climate,routeNetworkEnabled:!!routeArt,illustrationEnabled:!!illustration,setpiecesEnabled:!!setpieces,rasterPilot:!!raster,usesAuthoritativeSolids:true}}
- return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintForeground,
+ return{version:VERSION,atlas,materials:MATERIALS,climate,routeArt,illustration,setpieces,raster,paintChunk,paintForeground,prepareGround,
   materialAt,waterAt,sameSourceCell,atlasRect,boundsCells,paintFallsWaterChannel,
   paintFallsShorelineTransition,fallsShoreBands,diagnostics}
 }
