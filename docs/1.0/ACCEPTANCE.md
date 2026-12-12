@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R163 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R164 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 | Original issues | Evidence in this build | Still open |
 |---|---|---|
@@ -50,7 +50,7 @@ R118 gives the Worldscar stair foot and the ravine approach their own painted ro
 
 Review terrain paintings, paths and contact points in the running game at the closest supported camera zoom. Capture the equivalent source position in the baseline and the new build at the same viewport and zoom. Use wide ground paintings for substantial land features and tighter native artwork where small detail falls within the camera. The renderer survey checks both dimensions of new close artwork against the actual screen-space placement. It also captures actual gameplay in a high-density phone viewport.
 
-At the normal 0.78 zoom, a 1,500-world-unit chunk occupies 1,170 CSS pixels. R118 rendered the chunk at 375 × 375. R126 rendered it at 750 × 750 and R133 raised it to 1,125 × 1,125. The number of CSS pixels covered by a cached texel fell from 3.12 to 1.56 to 1.04. The twenty-seven eagerly decoded close ground paintings and one hundred and fifty-four regional paintings use 1,672 × 941 source pixels and stay within their source dimensions in CSS pixels at the normal camera. The six separate Greenwood and Falls route paintings also use 1,672 × 941 source pixels and remain within 1.07 CSS pixels per source texel in that view. At a device scale factor of 2, the 844 × 390 landscape view uses a 1,688 × 780 game canvas. Frostbridge’s 1,672 × 337 timber artwork covers about 1,092 × 220 pixels in that backing canvas. The ordinary adventure uses its existing canvas size.
+At the normal 0.78 zoom, a 1,500-world-unit chunk occupies 1,170 CSS pixels. R118 rendered the chunk at 375 × 375. R126 rendered it at 750 × 750 and R133 raised it to 1,125 × 1,125. The number of CSS pixels covered by a cached texel fell from 3.12 to 1.56 to 1.04. The twenty-seven eagerly decoded close ground paintings and one hundred and sixty-six regional paintings use 1,672 × 941 source pixels and stay within their source dimensions in CSS pixels at the normal camera. The six separate Greenwood and Falls route paintings also use 1,672 × 941 source pixels and remain within 1.07 CSS pixels per source texel in that view. At a device scale factor of 2, the 844 × 390 landscape view uses a 1,688 × 780 game canvas. Frostbridge’s 1,672 × 337 timber artwork covers about 1,092 × 220 pixels in that backing canvas. The ordinary adventure uses its existing canvas size.
 
 The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the same samples for water, route, solid and foliage clearance. Three matched 844 × 390 captures before and after the mask change were pixel-identical. Desktop profiling showed the Falls was recomputing the same clip across overlapping layers. The initial scene can still take time to warm, and device frame pacing remains unverified on a physical iPhone.
 
@@ -159,6 +159,7 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_falls_west_grove_ground.webp` | 1672 × 1882. Distinct west bank ground above and below the bridge. | `7ae3f99c17c3b61895f84b1eeced5c588c564531d964c219c2f3542d606c074d` |
 | `assets/veilward_falls_east_grove_ground.webp` | 1672 × 1882. Two east bank paintings with slate, compact moss and damp leaves. | `0a686c8cbb8f4ff8de4a808755605f69b16e32d9c00f5cdcd34de1a35412f11c` |
 | `assets/veilward_falls_south_loam.webp` | 1672 × 941. A close detail at the first south bank bend toward Mossmere. | `24318af08a7493b527fd8148ec0fd069e30fbc0749dacedd926a9b0768a28a58` |
+| `assets/veilward_falls_mossmere_west_ground.webp` | 1672 × 4705. Five distinct close paintings connect the lower Falls west bank to the dry Mossmere approach. | `5bba0f8d42dd6d08c9a2b289b953d9a5a93b00e9bd7b54a71a3dd4634b6a56b8` |
 | `assets/veilward_mossmere_west_bridge_ground.webp` | 1672 × 2823. Three original paintings for the west landing, the island bank and the sanctuary approach. | `6cb0d02e4150ed252f31d13099da115c38d379680a34a8635db95dfff7f06a4b` |
 | `assets/veilward_mossmere_west_bridge_water.webp` | 1672 × 1882. Open lake and submerged island stones are clipped to the real lake. | `b8b821c013abd6f742f12f3103cf0844fb06f9c9acf2d1bba4bcf4ba426154aa` |
 | `assets/veilward_mossmere_west_timber.webp` | 2000 × 480. Two native deck segments with individual oak planks over the source west footbridge. | `474ebce170f4d1740bd7cff1927c94bbbdc71efb94a007644e9554aa6906c452` |
