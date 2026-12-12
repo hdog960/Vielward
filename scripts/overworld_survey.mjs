@@ -1211,6 +1211,24 @@ try {
  await capture("old-crown-stair-shoulder-contact",{
   ...await visitOldCrown(toe),backingPixels,deviceScaleFactor:2
  });
+ assert.ok(await page.evaluate(()=>window.VeilwardRoutes.crownWestFlightsReady),
+  "The six native flights on the original western staircase must load offline");
+ for(const [name,fraction] of [
+  ["crown-west-first-native-flight",.085],["crown-west-second-native-flight",.255],
+  ["crown-west-short-native-flight",.419],["crown-west-open-native-flight",.612],
+  ["crown-west-lichen-native-flight",.806],["crown-west-upper-native-flight",.946]
+ ]){
+  const position=await page.evaluate(fraction=>{
+   const world=window.surveyStream,road=world.geometry.roads.find(road=>road.id==="oldroad_w--oldroad_tower");
+   const distance=road.total*fraction;
+   const [a,b,prior,length]=road.parts.find(([,,start,size])=>start+size>=distance);
+   const t=(distance-prior)/length,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+   if(world.blocked(x,y)||Math.abs(world.geometry.elevationAt(x,y)-(3+fraction))>.001)
+    throw Error("The original western stair flight must keep its walkable centerline and grade");
+   return [x,y];
+  },fraction);
+  await capture(name,{...await visitOldCrown(position),backingPixels,deviceScaleFactor:2});
+ }
  const oldCrownNight=await visitOldCrown([58050,23372],true);
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("old-crown-native-night",{...oldCrownNight,backingPixels,deviceScaleFactor:2});

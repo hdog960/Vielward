@@ -15,6 +15,7 @@ const MEMORIAL_STONE_WIDTH=768,MEMORIAL_STONE_HEIGHT=240;
 const WORLDSCAR_STONES="./assets/veilward_worldscar_stair_treads.webp?v=1";
 const WORLDSCAR_STONE_WIDTH=1296,WORLDSCAR_STONE_HEIGHT=352;
 const CROWN_EAST_FLIGHTS="./assets/veilward_crown_east_native_flights.webp?v=1";
+const CROWN_WEST_FLIGHTS="./assets/veilward_crown_west_native_flights.webp?v=1";
 const NATIVE_FLIGHT_WIDTH=720,NATIVE_FLIGHT_HEIGHT=236;
 const CROWN_EAST_STONES="./assets/veilward_crown_east_steps.webp?v=1";
 const RAVINE_DECK="./assets/veilward_ravine_rope_deck.webp?v=1";
@@ -22,7 +23,7 @@ const STONEFORD_STONES="./assets/veilward_stoneford_steps.webp?v=1";
 const FORD_STONE_WIDTH=1672,FORD_STONE_HEIGHT=280;
 const MATERIAL_PIXELS=128;
 const STONE_WIDTH=448,STONE_HEIGHT=144,RAVINE_DECK_WIDTH=1400,RAVINE_DECK_HEIGHT=331;
-let materialTiles=null,ascentStones=null,northwatchLoopStones=null,memorialStones=null,northwatchFlights=null,worldscarStones=null,crownEastStones=null,crownEastFlights=null,ravineDeck=null,fordStones=null,materialLoad=null;
+let materialTiles=null,ascentStones=null,northwatchLoopStones=null,memorialStones=null,northwatchFlights=null,worldscarStones=null,crownEastStones=null,crownEastFlights=null,crownWestFlights=null,ravineDeck=null,fordStones=null,materialLoad=null;
 function loadRouteSheet(source,width,height){
  return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -59,10 +60,11 @@ function loadMaterials(){
   loadRouteSheet(WORLDSCAR_STONES,WORLDSCAR_STONE_WIDTH*2,WORLDSCAR_STONE_HEIGHT*2),
   loadRouteSheet(CROWN_EAST_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
   loadRouteSheet(CROWN_EAST_FLIGHTS,NATIVE_FLIGHT_WIDTH,NATIVE_FLIGHT_HEIGHT*5),
+  loadRouteSheet(CROWN_WEST_FLIGHTS,NATIVE_FLIGHT_WIDTH,NATIVE_FLIGHT_HEIGHT*6),
   loadRouteSheet(RAVINE_DECK,RAVINE_DECK_WIDTH,RAVINE_DECK_HEIGHT),
   loadRouteSheet(STONEFORD_STONES,FORD_STONE_WIDTH,FORD_STONE_HEIGHT)])
-  .then(([ready,stones,loopStones,memorial,northwatch,worldscar,eastStones,eastFlights,ropeDeck,ford])=>{
-   ascentStones=stones;northwatchLoopStones=loopStones;memorialStones=memorial;northwatchFlights=northwatch;worldscarStones=worldscar;crownEastStones=eastStones;crownEastFlights=eastFlights;ravineDeck=ropeDeck;fordStones=ford;
+  .then(([ready,stones,loopStones,memorial,northwatch,worldscar,eastStones,eastFlights,westFlights,ropeDeck,ford])=>{
+   ascentStones=stones;northwatchLoopStones=loopStones;memorialStones=memorial;northwatchFlights=northwatch;worldscarStones=worldscar;crownEastStones=eastStones;crownEastFlights=eastFlights;crownWestFlights=westFlights;ravineDeck=ropeDeck;fordStones=ford;
    return ready
   });
  return materialLoad
@@ -832,6 +834,10 @@ function create(model,geometry,options={}){
   ctx.restore()
  }
 
+ const oldCrownWestFlights=[
+  [.085,604,198,5,.011],[.255,618,202,-5,-.009],[.419,350,115,6,.013],
+  [.612,687,225,-4,-.013],[.806,658,215,7,.009],[.946,348,114,-4,-.011]
+ ];
  const oldCrownFlights=[
   [.126,506,110,-9,.034],[.310,462,104,8,-.043],[.528,371,119,-8,.013],
   [.685,448,114,9,-.022],[.879,476,124,-4,.023]
@@ -865,6 +871,7 @@ function create(model,geometry,options={}){
   const stair=e.kind==="stairs"||e.slope==="stairs",
    steep=e.kind==="switchback"||e.slope==="switchback";
   const localStone=erodedAscents.get(e.id);
+  if(localStone===crownWestAscent&&crownWestFlights){paintNativeFlights(ctx,e,bounds,oldCrownWestFlights,crownWestFlights);return}
   if(localStone===crownEastAscent&&crownEastFlights){paintNativeFlights(ctx,e,bounds,oldCrownFlights,crownEastFlights);return}
   if(localStone===northwatchAscent&&northwatchFlights){paintNativeFlights(ctx,e,bounds,northwatchMemorialFlights,northwatchFlights);return}
   if(localStone){paintErodedAscent(ctx,e,bounds,localStone);return}
@@ -1209,5 +1216,5 @@ function create(model,geometry,options={}){
   get naturalTreads(){return !!materialTiles&&typeof DOMMatrix!=="undefined"}}
 }
 window.VeilwardRoutes={version:VERSION,create,deckTypes,loadMaterials,
- get materialsReady(){return !!materialTiles},get memorialStonesReady(){return !!memorialStones},get worldscarStonesReady(){return !!worldscarStones},get stonefordReady(){return !!fordStones},get ascentStonesReady(){return !!ascentStones},get crownEastFlightsReady(){return !!crownEastFlights},get northwatchFlightsReady(){return !!northwatchFlights}};
+ get materialsReady(){return !!materialTiles},get memorialStonesReady(){return !!memorialStones},get worldscarStonesReady(){return !!worldscarStones},get stonefordReady(){return !!fordStones},get ascentStonesReady(){return !!ascentStones},get crownEastFlightsReady(){return !!crownEastFlights},get crownWestFlightsReady(){return !!crownWestFlights},get northwatchFlightsReady(){return !!northwatchFlights}};
 })();

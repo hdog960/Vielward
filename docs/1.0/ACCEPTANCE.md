@@ -99,6 +99,8 @@ R219 uses `9d00434c-b760-49cd-9137-787b12d6ec2f` and `85ffb4db-6c30-4228-84d4-25
 
 The new sprites were generated specifically for Veilward in this session with OpenAI ImageGen from original text descriptions. No reference image, game screenshot, third-party pack or downloaded asset was used as input. The delivery files are WebP sprites and edge-blended surface or scene paintings at the documented native resolutions. They are project artwork, with no separate third-party asset licensor or stock license. Existing asset provenance stays in the protected manifest and source art records.
 
+The western Old Crown stair atlas uses generated output `7c0c8eda-e292-4917-946e-b96eb87da67e`. The project’s own east stair atlas was used to establish the overhead projection. The six western runs use the original flight intervals along the authoritative western stair centerline. Their maximum width covers fewer CSS pixels than the decoded source at the normal landscape camera.
+
 | Asset | Native layout and source anchors | SHA-256 |
 |---|---|---|
 | `assets/veilward_winter_setpieces.webp` | 592 × 144. Workshop stall, rock ledge, brazier, sign and scrub. Existing setpieces, snowbank and genuine foliage roots supply the art positions. | `130cd1342b3f0788c68fd2edcbe3b1d9021dae97787a16a2b9965e5b2b9a6011` |
@@ -232,6 +234,7 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_worldscar_approach_foothill.webp` | 1672 × 2823. Three fine rock paintings below the existing monument climbs. | `fe8cd4903a540d6c1d32e9f5c9ee556b008806e916ac98f73df15ef3e2d54a6e` |
 | `assets/veilward_worldscar_approach_trees.webp` | 2304 × 832. Two pine silhouettes and a rowan rooted at original foothill tree contacts. | `4b2b00da0e1acad70f0b97504cd2ba41d7847ea6a88ffd1a77f75a166daa92ae` |
 | `assets/veilward_close_winter_floor.webp` | 2304 × 768. Separate native snow, exposed frost and thawed soil at twice the prior source density. | `3ea72ec57d1f2dc0d68b09bfa8953f146847f6cc1b1a30b6a445074cdf55ac0d` |
+| `assets/veilward_crown_west_native_flights.webp` | 720 × 1416. Six distinct overhead western stair flights on the original path. | `cc1ec48f4d3d10215d2c13ecae51d745840574cbbc92f955ef632493cf905ef6` |
 | `assets/veilward_crown_native_open_ground.webp` | 2048 × 1024. Original weathered limestone soil and dry upland loam at native scale. | `447e14399405b4700f9e7d1216cf9ee1035a3a4f142989da83a255006a7a527d` |
 | `assets/veilward_thawline_open_ground.webp` | 2304 × 1152. Native fine frost and thawed clay on both dry Thawline banks. | `7f9bfe6c2d107317467f71b4b280080621d0a351d3f714d58a2fe4ade69426a8` |
 | `assets/veilward_thawline_field_trees.webp` | 960 × 1080. Four original bare tree profiles using existing field roots. | `48931f1b99b9cfe58459b40e2a23fc221fda21573d4e5ad7e901aae664b67963` |
