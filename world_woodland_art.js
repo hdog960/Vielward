@@ -15,11 +15,7 @@ let atlas=null,routeFloor=null,loading=null;
 function loadImage(url,width,height){
  return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
-  image.onload=async()=>{
-   if(image.naturalWidth!==width||image.naturalHeight!==height){resolve(null);return}
-   if(image.decode)await image.decode().catch(()=>{});
-   resolve(image)
-  };
+  image.onload=()=>resolve(image.naturalWidth===width&&image.naturalHeight===height?image:null);
   image.onerror=()=>resolve(null);
   image.src=url
  }).catch(()=>null)
@@ -28,19 +24,11 @@ function loadImage(url,width,height){
 function load(){
  if(!loading)loading=Promise.all([
   loadImage(ATLAS,2112,1978),loadImage(ROUTE_FLOOR,FLOOR_WIDTH*FLOOR_COLUMNS,FLOOR_HEIGHT*FLOOR_ROWS)
- ]).then(async ([scenery,floor])=>{
+ ]).then(([scenery,floor])=>{
   atlas=scenery;
   if(floor){
    routeFloor=Array.from({length:FLOOR_COLUMNS*FLOOR_ROWS},(_,i)=>({image:floor,
     source:[i%FLOOR_COLUMNS*FLOOR_WIDTH,Math.floor(i/FLOOR_COLUMNS)*FLOOR_HEIGHT,FLOOR_WIDTH,FLOOR_HEIGHT]}));
-   if(typeof createImageBitmap==="function"){
-    await Promise.all(routeFloor.map(async panel=>{
-     try{
-      panel.image=await createImageBitmap(panel.image,...panel.source);
-      panel.source=[0,0,FLOOR_WIDTH,FLOOR_HEIGHT]
-     }catch{}
-    }))
-   }
   }
   return !!atlas
  });
@@ -212,7 +200,7 @@ function create(geometry,footprint){
   {cell:3,x:lookout.x+38,y:lookout.y+122,width:2050,height:1260},
   {cell:4,x:gateGrove.x,y:gateGrove.y+24,width:2230,height:1290},
   {cell:5,x:hearthWood.x-21,y:hearthWood.y+14,width:2210,height:1290});
- function paintGround(ctx,bounds){
+ function paintGround(ctx,bounds,drawGroundPainting){
   for(const {cell,x,y,width,height} of plans){
    if(!visible(x,y,Math.max(width,height)*.5,bounds))continue;
    const sourceY=cell>=6?1284:Math.floor(cell/3)*PANEL_HEIGHT;
@@ -228,8 +216,7 @@ function create(geometry,footprint){
    for(const {cell,x,y,width,height} of floorPlans){
     const left=x-width*.5,top=y-height*.5;
     if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
-    const {image,source}=routeFloor[cell];
-    ctx.drawImage(image,...source,left,top,width,height)
+    drawGroundPainting(ctx,routeFloor[cell],left,top,width,height)
    }
    ctx.restore()
   }

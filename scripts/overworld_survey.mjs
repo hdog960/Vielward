@@ -297,6 +297,10 @@ try {
  for (const id of ["northwatch_cliff_face", "worldscar_cliff_face", "ravine_cliff_face", "colpine_cliff_face"])
   await capture(`cliff-${id}`, await visitCliff(id));
  const routeReplays = await replayRoads();
+ await page.waitForFunction(()=>typeof createImageBitmap!=="function"||
+  window.surveyStream.art.diagnostics().groundBitmapCount>0);
+ const {groundBitmapCount,groundBitmapLimit}=await page.evaluate(()=>window.surveyStream.art.diagnostics());
+ assert.ok(groundBitmapLimit<=5&&groundBitmapCount<=groundBitmapLimit,"Detailed artwork must stay within the shared bitmap cache");
  assert.equal(routeReplays.length, 65);
  const crossings = routeReplays.filter(road => road.crossing);
  assert.equal(crossings.length, 7);

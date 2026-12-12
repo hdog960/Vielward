@@ -55,22 +55,14 @@ function loadSceneGround(){
  return sceneGroundLoad
 }
 let detailGround=[],detailGroundLoad=null;
+const MAX_GROUND_BITMAPS=5,groundBitmaps=new Map(),groundBitmapFailures=new WeakSet();
+let groundBitmapPending=false;
 function loadDetailGround(){
  if(!detailGroundLoad)detailGroundLoad=Promise.all(DETAIL_ATLASES.map(([url,columns])=>new Promise(resolve=>{
   const image=new Image();image.decoding="async";
-  image.onload=async()=>{
+  image.onload=()=>{
    if(image.naturalWidth!==columns*DETAIL_WIDTH||image.naturalHeight!==DETAIL_HEIGHT){resolve(null);return}
-   if(image.decode)await image.decode().catch(()=>{});
-   const panels=Array.from({length:columns},(_,i)=>({image,source:[i*DETAIL_WIDTH,0,DETAIL_WIDTH,DETAIL_HEIGHT]}));
-   if(typeof createImageBitmap==="function"){
-    await Promise.all(panels.map(async panel=>{
-     try{
-      panel.image=await createImageBitmap(panel.image,...panel.source);
-      panel.source=[0,0,DETAIL_WIDTH,DETAIL_HEIGHT]
-     }catch{}
-    }))
-   }
-   resolve(panels)
+   resolve(Array.from({length:columns},(_,i)=>({image,source:[i*DETAIL_WIDTH,0,DETAIL_WIDTH,DETAIL_HEIGHT]})))
   };
   image.onerror=()=>resolve(null);
   image.src=url
@@ -79,6 +71,26 @@ function loadDetailGround(){
   return atlases.every(Boolean)
  });
  return detailGroundLoad
+}
+function drawGroundPainting(ctx,panel,left,top,width,height){
+ const bitmap=groundBitmaps.get(panel);
+ if(bitmap){
+  groundBitmaps.delete(panel);groundBitmaps.set(panel,bitmap);
+  ctx.drawImage(bitmap,left,top,width,height);
+  return
+ }
+ ctx.drawImage(panel.image,...panel.source,left,top,width,height);
+ if(groundBitmapPending||typeof createImageBitmap!=="function"||groundBitmapFailures.has(panel))return;
+ // Composite directly from the source on first use. Prepare at most one
+ // cropped painting in the background and retain only the recent set.
+ groundBitmapPending=true;
+ Promise.resolve().then(()=>createImageBitmap(panel.image,...panel.source)).then(prepared=>{
+  groundBitmaps.set(panel,prepared);
+  if(groundBitmaps.size>MAX_GROUND_BITMAPS){
+   const oldest=groundBitmaps.keys().next().value;
+   groundBitmaps.get(oldest).close();groundBitmaps.delete(oldest)
+  }
+ }).catch(()=>groundBitmapFailures.add(panel)).finally(()=>{groundBitmapPending=false})
 }
 const SHORE_SCENERY="./assets/veilward_shore_setpieces.webp?v=1";
 const SHORE_WIDTH=208, SHORE_HEIGHT=85;
@@ -1060,7 +1072,7 @@ function create(model,geometry,options={}){
    const left=x-width*.5,top=y-height*.5;
    if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
    ctx.globalAlpha=opacity;
-   ctx.drawImage(panel.image,...panel.source,left,top,width,height)
+   drawGroundPainting(ctx,panel,left,top,width,height)
   }
   ctx.restore()
  }
@@ -1355,7 +1367,7 @@ function create(model,geometry,options={}){
   drawSurfaces(ctx,bounds);
   drawSceneGround(ctx,bounds);
   hollowreach?.paintGround(ctx,bounds);
-  woodland?.paintGround(ctx,bounds);
+  woodland?.paintGround(ctx,bounds,drawGroundPainting);
   drawGameplayGround(ctx,bounds);
   // R35d: exact-world continuous native river beneath physical paths.
   paintFallsWaterChannel(ctx,bounds);
@@ -1410,6 +1422,7 @@ function create(model,geometry,options={}){
   materials:MATERIALS.length,variants:VARIANTS,sourceTilePixels:TILE,worldCellSize:WORLD_CELL,
   gameplayGround:detailAreas.filter(({cell})=>detailGround[Math.floor(cell/2)])
    .map(({width,height})=>({width,height,sourceWidth:DETAIL_WIDTH,sourceHeight:DETAIL_HEIGHT})),
+  groundBitmapCount:groundBitmaps.size,groundBitmapLimit:MAX_GROUND_BITMAPS,
   biomeCount:Object.keys(biomeMaterial).length,
   continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
