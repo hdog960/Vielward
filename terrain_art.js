@@ -62,6 +62,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_return--oldroad_e","./assets/veilward_crown_lower_grade_ground.webp?v=1",[.69,.89]],
  ["worldscar_return--ravine_high","./assets/veilward_ravine_upper_rim_ground.webp?v=1",[.082,.251,.418]],
  ["worldscar_return--ravine_high","./assets/veilward_ravine_lower_rim_ground.webp?v=1",[.585,.752,.919]],
+ ["ravine_high--ravine_w","./assets/veilward_ravine_west_grade_ground.webp?v=1",[.12,.37,.62,.87],[1940,1090]],
+ ["ravine_w--ravine_bridge_w","./assets/veilward_ravine_west_approach_ground.webp?v=1",[.24,.74],[1940,1090]],
  ["village--bridge_w","./assets/veilward_hollowreach_east_lane_ground.webp?v=1",[.16,.36,.545]],
  ["north_bridge_w--north_bridge_e","./assets/veilward_northwatch_landings_ground.webp?v=1",[.17,.49,.81]],
  ["north_bridge_e--northwatch_stairs","./assets/veilward_northwatch_stair_approach_ground.webp?v=1",[.51]],
@@ -1181,6 +1183,8 @@ function create(model,geometry,options={}){
     climateDetails(ctx,c,renderMaterial)
    }
   }
+  // Native shore painters replace both legacy cell-edge washes in the full world.
+  if(lake&&frostbridge)return;
   // Rock/ice/river/grass transition edges use the SAME world grid on either
   // side of streaming chunk boundaries; no per-chunk seed or white mattes.
   for(const c of cells){

@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 103, "The regional paintings include the North Woods trail and full Northwatch ridge");
+ assert.equal(winter.regionalGround.length, 109, "The regional paintings include the western Ravine and the North Woods trail");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -543,7 +543,13 @@ try {
   ["north-woods-needles","north_woods--greenwood_gate",.126],
   ["north-woods-moss","north_woods--greenwood_gate",.376],
   ["north-woods-tannin","north_woods--greenwood_gate",.627],
-  ["north-woods-greenwood-gate","north_woods--greenwood_gate",.875]
+  ["north-woods-greenwood-gate","north_woods--greenwood_gate",.875],
+  ["ravine-west-upper-rim","ravine_high--ravine_w",.12],
+  ["ravine-west-ochre-bench","ravine_high--ravine_w",.37],
+  ["ravine-west-descent","ravine_high--ravine_w",.62],
+  ["ravine-west-junction","ravine_high--ravine_w",.87],
+  ["ravine-west-dry-verge","ravine_w--ravine_bridge_w",.24],
+  ["ravine-west-lamp-approach","ravine_w--ravine_bridge_w",.74]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -551,7 +557,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,35,"All thirty-five regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,37,"All thirty-seven regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-northwatch-masonry",{...await routeVisit("northwatch_span",2,true),backingPixels,deviceScaleFactor:2});
