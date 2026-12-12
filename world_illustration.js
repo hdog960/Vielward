@@ -14,6 +14,19 @@ const RAVINE_SCRUB="./assets/veilward_ravine_scrub.webp?v=1";
 const RAVINE_JUNIPERS="./assets/veilward_ravine_junipers.webp?v=1";
 const MOSS_HEATH="./assets/veilward_mossmere_east_heath.webp?v=1";
 const MOSS_ALDERS="./assets/veilward_mossmere_south_alder.webp?v=1";
+const MOSS_VERGES="./assets/veilward_mossmere_east_verges.webp?v=1";
+const MOSS_VERGE_WIDTH=416,MOSS_VERGE_HEIGHT=356,MOSS_VERGE_FOOT=306;
+const mossmereVergeExtents=[263,291,252,228];
+// Travel fraction, side offset, painted width and native plant profile.
+const mossmereVergeSites=[
+ [.027,-239,89,2],[.040,-282,62,3],[.064,185,92,0],[.081,222,57,3],
+ [.143,-245,76,1],[.166,207,84,2],[.216,257,68,3],[.239,193,86,0],
+ [.280,-229,95,2],[.295,-289,58,3],[.341,228,74,1],[.372,-181,69,0],
+ [.422,224,90,2],[.429,274,65,0],[.486,-233,72,1],[.520,182,58,3],
+ [.559,-229,75,0],[.567,-281,66,2],[.613,199,72,1],[.665,232,91,0],
+ [.677,288,63,3],[.748,-219,77,2],[.792,227,63,3],[.826,-200,70,1],
+ [.859,263,84,0],[.918,214,62,3],[.944,-225,81,2],[.976,-212,67,0]
+];
 const ALDER_WIDTH=768,ALDER_HEIGHT=832,ALDER_FOOT=708;
 const ALDER_EXTENTS=[[332,515],[421,590],[481,568]];
 const THAW_SAPLINGS="./assets/veilward_thawline_rooted_saplings.webp?v=1";
@@ -30,7 +43,7 @@ const habitatCells={
 // Contacts in the original atlas cells, measured at the visible base of each trunk.
 const treeContacts={alder:[.49,.94],birch:[.50,.94],spruce:[.40,.96],juniper:[.40,.88],
  windpine:[.46,.94],thawBirch:[.45,.94],meadowOak:[.51,.94],uplandLarch:[.46,.94]};
-let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,thawSaplings=null,mossHeath=null,mossAlders=null,habitatLoad=null;
+let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,thawSaplings=null,mossHeath=null,mossAlders=null,mossVerges=null,habitatLoad=null;
 function loadHabitat(){
  function loadSheet(url,width,height){return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -44,9 +57,9 @@ function loadHabitat(){
   loadSheet(RAVINE_JUNIPERS,GROUNDED_PLANT_WIDTH*3,GROUNDED_PLANT_HEIGHT),
   loadSheet(THAW_SAPLINGS,THAW_SAPLING_WIDTH*2,THAW_SAPLING_HEIGHT*2),
   loadSheet(MOSS_HEATH,GROUNDED_PLANT_WIDTH*3,GROUNDED_PLANT_HEIGHT),
-  loadSheet(MOSS_ALDERS,ALDER_WIDTH*3,ALDER_HEIGHT)
- ]).then(([habitat,waystones,ravine,scrub,junipers,saplings,heath,alders])=>{
-  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;thawSaplings=saplings;mossHeath=heath;mossAlders=alders;
+  loadSheet(MOSS_ALDERS,ALDER_WIDTH*3,ALDER_HEIGHT),loadSheet(MOSS_VERGES,MOSS_VERGE_WIDTH*4,MOSS_VERGE_HEIGHT)
+ ]).then(([habitat,waystones,ravine,scrub,junipers,saplings,heath,alders,verges])=>{
+  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;thawSaplings=saplings;mossHeath=heath;mossAlders=alders;mossVerges=verges;
   return !!habitatAtlas
  });
  return habitatLoad
@@ -97,6 +110,18 @@ function create(model,geometry,options={}){
  const hubs=footprint.source.hubs.map(h=>({...h,x:anchors[h.anchor][0],y:anchors[h.anchor][1],r:h.radius*unit}));
  const solidById=new Map(geometry.solids.map(s=>[s.id,s]));
  const wetlandY=(anchors.mossmere_s?.[1]??Infinity)-1450;
+ const eastMossmere=geometry.roads.find(road=>road.id==="mossmere_s--mossmere_e"),mossmereVerges=[];
+ if(mossVerges&&eastMossmere)for(const [fraction,offset,width,cell] of mossmereVergeSites){
+  const distance=eastMossmere.total*fraction;
+  const [a,b,prior,length]=eastMossmere.parts.find(([, ,p,n])=>n>0&&p+n>=distance);
+  const t=(distance-prior)/length,dx=b[0]-a[0],dy=b[1]-a[1];
+  const x=a[0]+dx*t-dy/length*offset,y=a[1]+dy*t+dx/length*offset;
+  const clear=width*.48;
+  if(!footprint.onLand(x,y)||geometry.waterFootprintAt(x,y,clear)||
+     geometry.nearRoad(x,y,undefined,clear+55)||geometry.obstacle(x,y,clear)||
+     footprint.blocked(x,y,clear)||setpieces?.blocked(x,y,clear))continue;
+  mossmereVerges.push({x,y,width,cell,flip:hash(Math.round(x),Math.round(y),78)<.5})
+ }
  const fires=new Map();
  if(habitatAtlas)for(const hub of hubs){
   if(hub.kind!=="camp"&&hub.kind!=="market")continue;
@@ -337,6 +362,15 @@ function create(model,geometry,options={}){
  function drawGround(ctx,b,painted=false){
   if(!painted)drawGroundBrush(ctx,b);
   greenwood?.paintForestFloor(ctx,b);
+  for(const {x,y,width,cell,flip} of mossmereVerges){
+   if(!inView(x,y,b,width*1.25))continue;
+   const scale=width/mossmereVergeExtents[cell],drawWidth=MOSS_VERGE_WIDTH*scale;
+   paintPlantContact(ctx,x,y,width*1.26);
+   ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(x,y);ctx.scale(flip?-1:1,1);
+   ctx.drawImage(mossVerges,cell*MOSS_VERGE_WIDTH,0,MOSS_VERGE_WIDTH,MOSS_VERGE_HEIGHT,
+    -drawWidth*.5,-MOSS_VERGE_FOOT*scale,drawWidth,MOSS_VERGE_HEIGHT*scale);
+   ctx.restore()
+  }
  }
  function drawGroundBrush(ctx,b){
   // Locally-authored surface brush. Avoid the old evenly peppered 32px
@@ -644,7 +678,7 @@ function create(model,geometry,options={}){
   }
  }
  function stats(){return{version:V,sourceAnchors:hubs.length,collisionSource:"existing footprint & geometry",visualTrees:"tiered pixel boughs",reference:"approved in-repository snowy-village/woodland artwork",changesPhysics:false,worldCompositions:!!setpieces,authoredRasterPilot:!!raster,greenwoodAtlasSprites:greenwood?.stats().totalSprites||0,greenwoodOriginalAnchors:!!greenwood,greenwoodSanctuaryIllustration:!!window.VeilwardGreenwoodSanctuary?.ready,greenwoodActorCanopyDepthR33:true,greenwoodLiveSortedDepthR33b:true,fallsNativeForestR34b:true,fallsOriginalLookoutR36:true,
-  composedLookout:!!greenwood&&options.composedLookout===true}}
+  composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount:mossmereVerges.length}}
  return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,stats}
 }
 window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get mossmereAlderReady(){return !!mossAlders},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get habitatReady(){return !!habitatAtlas},

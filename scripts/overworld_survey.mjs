@@ -235,7 +235,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 221, "Native terrain continues around the southwest Mossmere approach");
+ assert.equal(winter.regionalGround.length, 234, "Native terrain follows both sides of the southern Mossmere loop");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -663,6 +663,19 @@ try {
   ["mossmere-southwest-peat","mossmere_w--mossmere_s",.568],
   ["mossmere-southwest-silt","mossmere_w--mossmere_s",.724],
   ["mossmere-southwest-sedge-bend","mossmere_w--mossmere_s",.879],
+  ["mossmere-east-willow-loam","mossmere_s--mossmere_e",.038],
+  ["mossmere-east-low-reed-clay","mossmere_s--mossmere_e",.115],
+  ["mossmere-east-gley-shelf","mossmere_s--mossmere_e",.192],
+  ["mossmere-east-silt-bend","mossmere_s--mossmere_e",.269],
+  ["mossmere-east-peat-bed","mossmere_s--mossmere_e",.346],
+  ["mossmere-east-dry-drainage","mossmere_s--mossmere_e",.423],
+  ["mossmere-east-golden-sedge","mossmere_s--mossmere_e",.500],
+  ["mossmere-east-green-drainage","mossmere_s--mossmere_e",.577],
+  ["mossmere-east-soft-meadow","mossmere_s--mossmere_e",.654],
+  ["mossmere-east-tannin-rise","mossmere_s--mossmere_e",.731],
+  ["mossmere-east-gravel-turn","mossmere_s--mossmere_e",.808],
+  ["mossmere-east-ochre-turn","mossmere_s--mossmere_e",.885],
+  ["mossmere-east-causeway-approach","mossmere_s--mossmere_e",.962],
   ["falls-mossmere-deep-loam","falls_w--mossmere_w",.36],
   ["falls-mossmere-slate-bend","falls_w--mossmere_w",.50],
   ["falls-mossmere-fern-glade","falls_w--mossmere_w",.64],
@@ -748,6 +761,8 @@ try {
  assert.ok(await page.evaluate(()=>window.VeilwardIllustration.mossmereAlderReady&&
   window.surveyStream.art.diagnostics().mossmereSouthShore>=12),
   "The rooted alders and native south shore profiles must decode offline");
+ assert.ok(await page.evaluate(()=>window.surveyStream.illustration.stats().mossmereEastVergeCount>=18),
+  "The eastern wetland verges must fit on clear dry ground away from the foot trail");
  for(const [name,x,y,wetX,wetY] of [
   ["phone-mossmere-southwest-bank",42620,45117,42800,45117],
   ["phone-mossmere-southern-bank",44156,46020,44156,45840],
@@ -768,7 +783,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,69,"All sixty-nine regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,73,"All seventy-three regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();
