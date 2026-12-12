@@ -1,7 +1,7 @@
 {
   "schema": "veilward.release-content.v1",
   "candidateLine": "1.3.36 Phase 9 recovery",
-  "updated": "2026-12-11",
+  "updated": "2026-12-12",
   "authorities": {
     "outdoors": "../overworld/world_blueprint.json",
     "geometry": "../overworld/terrain_geometry.json",
@@ -21,6 +21,16 @@
     "interiors": {"target": 8, "functionalTownInteriors": 0, "unusedInteriorSceneKeys": ["forge"]},
     "dungeons": {"target": 4, "implemented": 1, "ids": ["cave"]},
     "mainQuests": {"target": 10, "introductoryQuestlines": 2, "ids": ["missing-supplies", "worldscar-attunement"]},
+    "openingPlaythrough": {
+      "verifiedRuntime": "2cb202ec8e275a62fbcc9547d1e72f1356e89596",
+      "questlines": ["missing-supplies", "worldscar-attunement"],
+      "lastObjective": "The Frontier Awaits",
+      "input": "desktop Chromium touch joystick and game buttons",
+      "viewportCSS": [844, 390],
+      "deviceScaleFactor": 2,
+      "offlineSaveReload": true,
+      "evidence": "https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#hollowreach-current-playthrough"
+    },
     "sideQuests": {"target": 12, "qualified": 0},
     "discoveries": {"target": 24, "qualified": 0},
     "interactiveCharacters": {

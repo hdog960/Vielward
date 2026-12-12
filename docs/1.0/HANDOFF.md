@@ -122,7 +122,7 @@
 | Hollowreach’s southern snowfields | [R214 6557e0b](https://github.com/hdog960/Vielward/commit/6557e0bd05ee26bda3a446bb3fe92889ef248910) |
 | The Ravine rims and Worldscar saddle | [R215 946d260](https://github.com/hdog960/Vielward/commit/946d260d76827a33115420069e1f13592799c88a) |
 | The Thawline’s open fields | [R216 5e72183](https://github.com/hdog960/Vielward/commit/5e721834544e39f88f9784b0d1f09c079e2fe5e6) |
-| Current development runtime | [R229 2cb202e](https://github.com/hdog960/Vielward/commit/2cb202ec8e275a62fbcc9547d1e72f1356e89596) |
+| Current development runtime | [R230 91c5ec8](https://github.com/hdog960/Vielward/commit/91c5ec814b60c976dcd1f7de515d60b499e8014f) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -521,6 +521,18 @@ Fourteen native 1,672 × 941 paintings cover both source roads between Hollowrea
 The 844 × 390 recording starts at Joren, passes through Hollowreach square and follows the south road to camp. The route covered 16,970 world units in 103.3 seconds without missing terrain. The 95th-percentile frame interval was 17.5 ms, with 3 intervals over 100 ms and a maximum of 152 ms. [Recorded route data](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r174-hollowreach-thaw-recorded.json)
 
 The corrected 365-view desktop Chromium survey covers 261 paintings on 81 native sheets, all 65 routes in both directions, seven crossings and 48 original anchors. The southern departure painting joined the east lane at Hollowreach. The verification now requires both local sheets on arrival and after returning from the wider survey. The earlier hosted capture expected only the east lane on return. The PWA update preserved the R110 campaign save and cached 128 checked art files. Offline desktop WebKit passed at 932 × 430 CSS pixels with a 1,864 × 860 backing canvas. Local JavaScript syntax and Node regression passed. [Wider WebKit capture](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/webkit-high-density/r174-thawline-close-ground.png) · [Corrected exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r174-survey/survey.json) · [Hosted regression for the same runtime](https://github.com/hdog960/Vielward/actions/runs/48952621543)
+
+## R230 Eastern approach into Mossmere
+
+Wind-packed soil, darker runoff clay, tawny ground, dry sedge and the junction soil replace long repeated pebble fields. Five native strips combine the new paintings with selected original stone. Each strip maps one source pixel to one world unit. The path, grade, causeway and dry contacts follow the original source geography. [Matched Chromium and WebKit views](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#mossmere-east-upland)
+
+The offline browser walk covers 15,116 world units, from the island and original east causeway to the Heatherwood shelf. The normal joystick reached 10 points over 5,317 frames with all terrain visible. In the unrecorded desktop pair p95 was 17.0 ms on R229 and 17.2 ms on R230. The R230 upland’s longest interval was 150.7 ms. [Route timing data](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r230-mossmere-east-upland-walk.json) · [Joystick walk](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r230-mossmere-east-upland-touch.json)
+
+The exact local regression and browser workflows passed with 610 views, 12 regions, 48 anchors, 65 roads in both directions and seven crossings. The offline worker upgrade restored the existing campaign with 249 checked art references. Hosted results are pending. [Exact survey](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/r230-survey/survey.json) · [Hosted regression](https://github.com/hdog960/Vielward/actions/runs/49023799345) · [Hosted browser QA](https://github.com/hdog960/Vielward/actions/runs/49023799317)
+
+A separate live continuous route walked 54,724 world units from Joren to the Ravine without Atlas jumps or missing terrain. The concurrent desktop test recorded repeated frame pauses, with a maximum of 1.42 seconds. [Continuous route and timing evidence](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/camera/r230-hollowreach-to-ravine.json)
+
+Physical iPhone testing and creator appearance approval remain pending.
 
 ## R229 Greenwood directions and lower Coldpine approach
 
@@ -976,4 +988,4 @@ The Cloud environment serves the private game and gallery for the current sessio
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R229 is the playable development build. It corrects the village directions to Greenwood and repairs the lower Coldpine dry road edge. The R224 campaign save repair carries forward. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R230 is the playable development build. It repaints the eastern Mossmere approach while carrying forward the repaired route edges and corrected opening. The R224 campaign save repair carries forward. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
