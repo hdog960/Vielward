@@ -62,7 +62,9 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_return--oldroad_e","./assets/veilward_crown_lower_grade_ground.webp?v=1",[.69,.89]],
  ["worldscar_return--ravine_high","./assets/veilward_ravine_upper_rim_ground.webp?v=1",[.082,.251,.418]],
  ["worldscar_return--ravine_high","./assets/veilward_ravine_lower_rim_ground.webp?v=1",[.585,.752,.919]],
- ["village--bridge_w","./assets/veilward_hollowreach_east_lane_ground.webp?v=1",[.16,.36,.545]]
+ ["village--bridge_w","./assets/veilward_hollowreach_east_lane_ground.webp?v=1",[.16,.36,.545]],
+ ["north_bridge_w--north_bridge_e","./assets/veilward_northwatch_landings_ground.webp?v=1",[.17,.49,.81]],
+ ["north_bridge_e--northwatch_stairs","./assets/veilward_northwatch_stair_approach_ground.webp?v=1",[.51]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -644,6 +646,9 @@ function create(model,geometry,options={}){
   return marks
  }
  const frostMarks=crossingBankMarks("frostbridge_main",{reach:810,spacing:45,width:[28,29],depth:[25,22],pigment:[.19,.27]});
+ const northwatchMarks=hollowreach?.northwatchDeckReady?crossingBankMarks("northwatch_span",{
+  reach:840,spacing:44,width:[35,36],depth:[32,33],pigment:[.25,.29],submerged:true
+ }):[];
  const fallsMarks=woodland?.fallsDeckReady?crossingBankMarks("falls_bridge",{
   reach:980,spacing:42,width:[48,49],depth:[48,53],pigment:[.32,.39],submerged:true
  }):[];
@@ -1519,6 +1524,7 @@ function create(model,geometry,options={}){
   // BEFORE source road/deck drawing. No physical geometry is touched.
   paintFallsShorelineTransition(ctx,bounds);
   paintCrossingMargins(ctx,bounds,frostMarks,["173,200,213","151,181,199","130,166,185"]);
+  paintCrossingMargins(ctx,bounds,northwatchMarks,["160,189,205","135,174,194","133,167,190"]);
   paintCrossingMargins(ctx,bounds,fallsMarks,["55,75,66","68,91,74","65,93,85"]);
   paintShoreArtwork(ctx,bounds);
   hollowreach?.paintVerges(ctx,bounds);

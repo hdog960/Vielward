@@ -7,6 +7,7 @@
 
 const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=4";
 const BRIDGE_DECK="./assets/veilward_frostbridge_timber.webp?v=1";
+const NORTHWATCH_DECK="./assets/veilward_northwatch_span_masonry.webp?v=1";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const TREE_WIDTH=156,TREE_HEIGHT=256;
 const VERGE_WIDTH=220,VERGE_HEIGHT=104;
@@ -22,7 +23,7 @@ const eastLane=[
  [.48,-.62,.89],[.61,-.14,.57],[.73,.64,1.06],[.87,-.58,.72],[1,0,.94]
 ];
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-let atlas=null,bridgeDeck=null,loading=null;
+let atlas=null,bridgeDeck=null,northwatchDeck=null,loading=null;
 
 function loadPainting(url,width,height){
  return new Promise(resolve=>{
@@ -34,8 +35,9 @@ function loadPainting(url,width,height){
  }).catch(()=>null)
 }
 function load(){
- if(!loading)loading=Promise.all([loadPainting(ATLAS,2112,2176),loadPainting(BRIDGE_DECK,1672,337)])
-  .then(([winter,timber])=>{atlas=winter;bridgeDeck=timber;return !!atlas});
+ if(!loading)loading=Promise.all([loadPainting(ATLAS,2112,2176),loadPainting(BRIDGE_DECK,1672,337),
+  loadPainting(NORTHWATCH_DECK,1672,462)])
+  .then(([winter,timber,masonry])=>{atlas=winter;bridgeDeck=timber;northwatchDeck=masonry;return !!atlas});
  return loading
 }
 
@@ -231,12 +233,13 @@ function create(geometry,footprint){
   stamp(ctx,COBBLES,direction*155,19,141,route.halfWidth*.82,.5,.5,direction>0);
   ctx.restore()
  }
- function paintDeck(ctx,a,b,width){
-  if(!bridgeDeck)return false;
+ function paintDeck(ctx,a,b,width,northwatch=false){
+  const painting=northwatch?northwatchDeck:bridgeDeck;
+  if(!painting)return false;
   const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
   if(!length)return false;
   ctx.save();ctx.translate(...a);ctx.rotate(Math.atan2(dy,dx));ctx.imageSmoothingEnabled=true;
-  ctx.drawImage(bridgeDeck,0,-width*.5,length,width);
+  ctx.drawImage(painting,0,-width*.5,length,width);
   ctx.restore();return true
  }
  function laneProfile(edge,distance){
@@ -257,9 +260,9 @@ function create(geometry,footprint){
   return sunward?1.52:1.27
  }
  return {paintGround,paintVerges,paintWear,laneProfile,canopyScale,vergeCount:verges.length,shoreCount:shores.length,
-  paintCoping,paintAbutment,paintDeck,treatsRoad:route=>winterRoads.has(route.id)}
+  paintCoping,paintAbutment,paintDeck,northwatchDeckReady:!!northwatchDeck,treatsRoad:route=>winterRoads.has(route.id)}
 }
 
 window.VeilwardHollowreachArt={load,create,treeDimensions,paintWinterTree,paintTreeContact,paintBridgePost,
- get ready(){return !!atlas},get bridgeDeckReady(){return !!bridgeDeck}};
+ get ready(){return !!atlas},get bridgeDeckReady(){return !!bridgeDeck},get northwatchDeckReady(){return !!northwatchDeck}};
 })();

@@ -195,6 +195,8 @@ function create(model,geometry,options={}){
  const weatheredTrails=new Map([
   ["village--bridge_w",[eastLaneWear,[[0,0,.48],[.10,-.62,.81],[.20,.76,.73],[.31,.38,.27],
    [.42,-.76,.62],[.49,-.24,.14],[.61,.79,.80],[.74,.35,.56],[.87,-.68,.59],[1,0,.84]]]],
+  ["north_bridge_e--northwatch_stairs",[frozenWear,[[0,0,.65],[.19,-.72,.73],[.39,.68,.54],
+   [.55,.39,.29],[.73,-.69,.84],[.90,.54,.63],[1,0,.80]]]],
   ["colp_lodge--colp_ridge",[snowWear,[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
    [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]]],
   ["colp_ridge--north_bridge_w",[snowWear,[[0,0,.72],[.10,.78,.88],[.23,-.79,.90],[.35,.72,.38],
@@ -704,13 +706,15 @@ function create(model,geometry,options={}){
   const span=surface?bridgeSpans.get(e.id):null;
   const deckPath=span?routeSection(e,span.start,span.end):e.path;
   const snowyApproach=span&&e===dryBridge&&frostApproaches;
+  const northernApproach=span&&hollowreach?.northwatchDeckReady&&e.crossing==="northwatch_span";
+  const winterApproach=snowyApproach||northernApproach;
   const woodedApproach=span&&woodland?.treatsBridge(e);
   const lakeApproach=span&&woodland?.treatsMossmere(e);
   const ravineApproach=span&&woodland&&e.crossing==="ravine_ropebridge";
   if(span){
    const ramp=materialPattern(ctx,"slate",first,angle*.27,1.42);
    ctx.save();
-   if(snowyApproach){
+   if(winterApproach){
     strokePath(ctx,e.path,"rgba(105,116,136,.085)",e.halfWidth*1.42);
     hollowreach.paintAbutment(ctx,e,span.start,-1,bounds);
     hollowreach.paintAbutment(ctx,e,span.end,1,bounds);
@@ -732,14 +736,16 @@ function create(model,geometry,options={}){
    if(snowyApproach)hollowreach.paintWear(ctx,frostApproaches,bounds,7)
   }
   const cap=span?"butt":"round";
-  let paintedTimber=false;
+  let paintedDeck=false;
   if(woodedApproach)woodland.bridgeDeck(ctx,e,span,bounds);
   else{
    strokePath(ctx,deckPath,"rgba(23,35,47,.65)",e.halfWidth*1.78+19,cap);
    strokePath(ctx,deckPath,style.dark,e.halfWidth*1.73+7,cap);
    const width=e.halfWidth*(surface?1.66:1.53);
-   paintedTimber=!!(snowyApproach&&deckPath.length===2&&hollowreach.paintDeck?.(ctx,deckPath[0],deckPath[1],width));
-   if(!paintedTimber)strokePath(ctx,deckPath,surface||style.bed,width,cap);
+   const paintedWidth=northernApproach?e.halfWidth*1.91:width;
+   paintedDeck=!!(winterApproach&&deckPath.length===2&&
+    hollowreach.paintDeck?.(ctx,deckPath[0],deckPath[1],paintedWidth,northernApproach));
+   if(!paintedDeck)strokePath(ctx,deckPath,surface||style.bed,width,cap);
   }
   const full=e.total;
   for(const [a,b,prior,len] of e.parts){
@@ -790,7 +796,7 @@ function create(model,geometry,options={}){
      const left=[x-nx*width*.50,y-ny*width*.50],right=[x+nx*width*.56,y+ny*width*.56];
      segment(ctx,left,right,"rgba(169,183,161,.38)",5)
     }
-    if(!woodedApproach&&style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
+    if(!woodedApproach&&!northernApproach&&style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
        Math.floor((prior+k)/style.spacing)%3===0){
      for(const side of [-1,1]){
       const px=x+nx*side*e.halfWidth*.87,py=y+ny*side*e.halfWidth*.87;
@@ -810,7 +816,7 @@ function create(model,geometry,options={}){
      // Dry approaches keep their real guard as low masonry. The raised
      // balustrade and post silhouettes begin at the source water span.
      for(const [from,to,bankAt] of [[start,Math.min(end,span.start),span.start],[Math.max(start,span.end),end,span.end]]){
-      if(snowyApproach){hollowreach.paintCoping(ctx,e,from,to,offset,bounds,bankAt);continue}
+      if(winterApproach){hollowreach.paintCoping(ctx,e,from,to,offset,bounds,bankAt);continue}
       if(woodedApproach||lakeApproach||ravineApproach){woodland.bridgeCoping(ctx,e,from,to,offset,span,bounds);continue}
       const coping=routeSection(e,from,to,offset);
       if(coping.length<2)continue;
@@ -819,7 +825,7 @@ function create(model,geometry,options={}){
       strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
      }
     }
-    if(woodedApproach&&woodland.fallsDeckReady)continue;
+    if(northernApproach||woodedApproach&&woodland.fallsDeckReady)continue;
     const rail=routeSection(e,span?Math.max(start,span.start):start,span?Math.min(end,span.end):end,offset);
     if(rail.length>=2){
      // Layered parapet matches the same collision-center rail in edgeGuard.
@@ -832,12 +838,12 @@ function create(model,geometry,options={}){
    }
   }
   const a=e.parts[0],z=e.parts[e.parts.length-1];
-  if(a&&z&&!snowyApproach&&!woodedApproach&&!lakeApproach&&!ravineApproach){
+  if(a&&z&&!winterApproach&&!woodedApproach&&!lakeApproach&&!ravineApproach){
    const d0=(a[3]||1),dz=(z[3]||1);
    landing(ctx,e.path[0],[(a[1][0]-a[0][0])/d0,(a[1][1]-a[0][1])/d0],style,e.halfWidth);
    landing(ctx,e.path[e.path.length-1],[(z[1][0]-z[0][0])/dz,(z[1][1]-z[0][1])/dz],style,e.halfWidth)
   }
-  if(span&&deckPath.length>1&&!woodedApproach&&!lakeApproach&&!paintedTimber){
+  if(span&&deckPath.length>1&&!woodedApproach&&!lakeApproach&&!paintedDeck){
    for(const [end,neighbor] of [[deckPath[0],deckPath[1]],[deckPath.at(-1),deckPath.at(-2)]]){
     const dx=neighbor[0]-end[0],dy=neighbor[1]-end[1],length=Math.hypot(dx,dy)||1;
     landing(ctx,end,[dx/length,dy/length],style,e.halfWidth)
