@@ -1017,7 +1017,10 @@ try {
  for(const [name,x,y] of [
   ["phone-off-trail-greenwood",42180,31120],["phone-off-trail-falls",43100,36260],
   ["phone-off-trail-mossmere",50500,38600],["phone-off-trail-heatherwood",57420,45950],
-  ["phone-off-trail-hollowreach-snow",15170,20940],["phone-off-trail-northwatch-frost",32521,11031],
+  ["phone-off-trail-hollowreach-snow",15170,20940],
+  ["hollowreach-field-spruce-pocket",15590,21350],["hollowreach-field-wind-comb",16320,21920],
+  ["hollowreach-field-stony-shoulder",18600,22200],["hollowreach-field-lower-drift",14520,23010],
+  ["hollowreach-field-upper-snowline",17040,19835],["phone-off-trail-northwatch-frost",32521,11031],
   ["phone-off-trail-thaw-soil",23700,28040]
  ]){
   const point=await page.evaluate(async ([x,y])=>{
@@ -1032,6 +1035,9 @@ try {
   },[x,y]);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
+ assert.ok(await page.evaluate(()=>window.VeilwardTerrainArt.hollowreachOpenSnowReady&&
+  window.VeilwardRasterPilot.hollowreachFieldSprucesReady&&window.VeilwardRasterPilot.hollowreachFieldStonesReady),
+  "The native Hollowreach snow, spruces and rock groups must load offline at the original field");
  assert.ok(await page.evaluate(()=>window.VeilwardIllustration.mossmereAlderReady&&
   window.surveyStream.art.diagnostics().mossmereSouthShore>=12),
   "The rooted alders and native south shore profiles must decode offline");

@@ -17,6 +17,10 @@ const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
 const HOLLOWREACH_COTTAGES="./assets/veilward_hollowreach_square_cottages.webp?v=1";
 const HOLLOWREACH_SHELTERBELT="./assets/veilward_hollowreach_square_shelterbelt.webp?v=1";
 const HOLLOWREACH_SHELTERBELT_WIDTH=1723,HOLLOWREACH_SHELTERBELT_HEIGHT=1315;
+const HOLLOWREACH_FIELD_STONES="./assets/veilward_hollowreach_fieldstones.webp?v=1";
+const HOLLOWREACH_FIELD_STONE_FRAMES=[[6,39,388,162,0.480363,0.873646],[406,31,388,177,0.550669,0.966387],[10,246,379,228,0.480843,0.920382],[406,293,388,133,0.600000,0.964000]];
+const HOLLOWREACH_FIELD_SPRUCES="./assets/veilward_hollowreach_snowfield_spruces.webp?v=1";
+const HOLLOWREACH_FIELD_SPRUCE_FRAMES=[[59,9,266,510,0.500000,0.937409],[392,29,368,470,0.325279,0.933042],[8,537,368,510,0.445736,0.935664],[411,537,330,510,0.548387,0.934631]];
 const HOLLOWREACH_RETAINING_CELLS=new Map([
  ["hollowreach_west_retaining_upper",[12,12,890,172]],
  ["hollowreach_west_retaining_lower",[914,12,797,259]]
@@ -111,7 +115,7 @@ const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,
  worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158],
  mossmere_shrine:[610,212,230,200],
  heatherwood_dyer:[0,412,218,172],heatherwood_herbalist:[230,412,230,172]};
-let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,worldscarStones=null,thawCampScenery=null,smugglersThreshold=null,smugglersScenery=null,coldpineLodgeScenery=null,hollowreachCottages=null,hollowreachShelterbelt=null,landmarkSceneryLoad=null;
+let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,worldscarStones=null,thawCampScenery=null,smugglersThreshold=null,smugglersScenery=null,coldpineLodgeScenery=null,hollowreachCottages=null,hollowreachShelterbelt=null,hollowreachFieldSpruces=null,hollowreachFieldStones=null,landmarkSceneryLoad=null;
 function loadLandmarkScenery(){
  if(!landmarkSceneryLoad)landmarkSceneryLoad=Promise.all([
   decode(LANDMARK_SCENERY,950,584,"landmark scenery")
@@ -126,10 +130,15 @@ function loadLandmarkScenery(){
   decode(SMUGGLERS_SCENERY,SMUGGLERS_SCENERY_WIDTH,SMUGGLERS_SCENERY_HEIGHT,"Smuggler’s Hollow brazier and fuel").catch(()=>null),
   decode(COLDPINE_LODGE_SCENERY,COLDPINE_LODGE_WIDTH,COLDPINE_LODGE_HEIGHT,"Coldpine trail lodge").catch(()=>null),
   decode(HOLLOWREACH_COTTAGES,HOLLOWREACH_COTTAGES_WIDTH,HOLLOWREACH_COTTAGES_HEIGHT,"Hollowreach square cottages").catch(()=>null),
-  decode(HOLLOWREACH_SHELTERBELT,HOLLOWREACH_SHELTERBELT_WIDTH,HOLLOWREACH_SHELTERBELT_HEIGHT,"Hollowreach shelterbelt and stone walls").catch(()=>null)
- ]).then(([scenery,stalls,tower,rear,memorial,stones,camp,threshold,caveProps,lodge,cottages,shelterbelt])=>{
+  decode(HOLLOWREACH_SHELTERBELT,HOLLOWREACH_SHELTERBELT_WIDTH,HOLLOWREACH_SHELTERBELT_HEIGHT,"Hollowreach shelterbelt and stone walls").catch(()=>null),
+  decode(HOLLOWREACH_FIELD_STONES,800,480,"Hollowreach open-field stones").catch(()=>null),
+  decode(HOLLOWREACH_FIELD_SPRUCES,768,1056,"Hollowreach open-field spruces").then(async image=>{
+   if(typeof image.decode==="function")await image.decode().catch(()=>{});
+   return image
+  }).catch(()=>null)
+ ]).then(([scenery,stalls,tower,rear,memorial,stones,camp,threshold,caveProps,lodge,cottages,shelterbelt,fieldStones,fieldSpruces])=>{
   landmarkScenery=scenery;marketStalls=stalls;watchtowerNative=tower;watchtowerRear=rear;
-  northwatchMemorial=memorial;worldscarStones=stones;thawCampScenery=camp;smugglersThreshold=threshold;smugglersScenery=caveProps;coldpineLodgeScenery=lodge;hollowreachCottages=cottages;hollowreachShelterbelt=shelterbelt;return scenery
+  northwatchMemorial=memorial;worldscarStones=stones;thawCampScenery=camp;smugglersThreshold=threshold;smugglersScenery=caveProps;coldpineLodgeScenery=lodge;hollowreachCottages=cottages;hollowreachShelterbelt=shelterbelt;hollowreachFieldSpruces=fieldSpruces;hollowreachFieldStones=fieldStones;return scenery
  });
  return landmarkSceneryLoad
 }
@@ -279,6 +288,7 @@ function create(model,geometry,options={}){
  const winter=(x,y)=>footprint.regionAt(x,y)?.id===region;
  const nodes=new Map(model.nodes.map(n=>[n.id,n]));
  const frostbridgeWest=nodes.get("bridge_w")?.point.map(value=>value*model.worldDesign.worldUnitScale);
+ const openFieldY=(nodes.get("village")?.point[1]??Infinity)*model.worldDesign.worldUnitScale+1440;
  function frostbridgeWestFir(o){
   if(o.kind!=="pine"||!frostbridgeWest||Math.hypot(o.x-frostbridgeWest[0],o.y-frostbridgeWest[1])>=900)return null;
   return window.VeilwardIllustration?.frostbridgeFirFrame?.(o)
@@ -440,19 +450,39 @@ function create(model,geometry,options={}){
    o.x-width*.5,o.y-PASS_STONE_FOOT_Y*scale,width,PASS_STONE_HEIGHT*scale);
   ctx.restore();return true
  }
- function villageSpruceFrame(o,height){
+ function winterSpruceFrame(o,height){
   const profile=hollowreachShelterbelt&&VILLAGE_SPRUCE_PROFILES.get(o.id);
-  if(!profile)return null;
-  const [variant,flip]=profile,[sx,sy,sw,sh,footX]=HOLLOWREACH_SPRUCE_CELLS[variant];
-  const width=height*sw/sh;
-  return {source:[sx,sy,sw,sh],x:o.x,y:o.y,footX,flip,width,height}
+  if(profile){
+   const [variant,flip]=profile,[sx,sy,sw,sh,footX]=HOLLOWREACH_SPRUCE_CELLS[variant];
+   return {image:hollowreachShelterbelt,source:[sx,sy,sw,sh],x:o.x,y:o.y,
+    footX,footY:.976,flip,width:height*sw/sh,height}
+  }
+  if(o.kind!=="pine"||o.material==="tree-trunk"||!hollowreachFieldSpruces||o.y<openFieldY||frostbridgeWestFir(o))return null;
+  let seed=Math.imul(Math.round(o.x),374761393)^Math.imul(Math.round(o.y),668265263);
+  seed=Math.imul(seed^(seed>>>13),1274126177);
+  // Adjacent grove cells use different profiles, including diagonally.
+  const grove=o.id?.match(/^grove_(\d+)_(\d+)$/);
+  const cell=grove?(Number(grove[1])+Number(grove[2])*2)%4:(seed^(seed>>>16))>>>30;
+  const [sx,sy,sw,sh,footX,footY]=HOLLOWREACH_FIELD_SPRUCE_FRAMES[cell];
+  const treeHeight=height*[1.08,1,.95,.80][cell];
+  return {image:hollowreachFieldSpruces,source:[sx,sy,sw,sh],x:o.x,y:o.y,
+   footX,footY,flip:(seed&64)!==0,width:treeHeight*sw/sh,height:treeHeight}
  }
- function paintVillageSpruce(ctx,frame){
-  const {source,x,y,footX,flip,width,height}=frame;
+ function paintRootedScenery(ctx,frame){
+  const {image,source,x,y,footX,footY,flip,width,height}=frame;
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(x,y);
   if(flip)ctx.scale(-1,1);
-  ctx.drawImage(hollowreachShelterbelt,...source,-width*footX,-height*.976,width,height);
+  ctx.drawImage(image,...source,-width*footX,-height*footY,width,height);
   ctx.restore()
+ }
+ function paintFieldStone(ctx,o){
+  const sample=o.variant??.5,cell=Math.min(HOLLOWREACH_FIELD_STONE_FRAMES.length-1,Math.floor(sample*HOLLOWREACH_FIELD_STONE_FRAMES.length));
+  const [sx,sy,sw,sh,footX,footY]=HOLLOWREACH_FIELD_STONE_FRAMES[cell];
+  const width=o.radius*(2.38+sample*.22);
+  window.VeilwardHollowreachArt.paintTreeContact(ctx,o,.82);
+  paintRootedScenery(ctx,{image:hollowreachFieldStones,source:[sx,sy,sw,sh],x:o.x,y:o.y,footX,footY,
+   flip:sample>.5,width,height:width*sh/sw});
+  return true
  }
  function drawFeature(ctx,o){
   if(!o||!coversGround(o.x,o.y))return false;
@@ -461,9 +491,9 @@ function create(model,geometry,options={}){
   if(o.kind==="pine"||o.kind==="oak"){
    if(hollowreach&&winter(o.x,o.y)){
     const art=window.VeilwardHollowreachArt,growth=hollowreach.canopyScale(o);
-    const frame=villageSpruceFrame(o,art.treeDimensions(o,growth).height*.93);
+    const frame=winterSpruceFrame(o,art.treeDimensions(o,growth).height*.93);
     const frostFir=frostbridgeWestFir(o);
-    if(frame)paintVillageSpruce(ctx,frame);
+    if(frame)paintRootedScenery(ctx,frame);
     else if(frostFir)window.VeilwardIllustration.paintFrostbridgeFir(ctx,o,frostFir);
     else art.paintWinterTree(ctx,o,growth);
     return true
@@ -474,6 +504,8 @@ function create(model,geometry,options={}){
     return true;
    return drawNeighborhood(ctx,winterVariant(o),o.x,o.y,h*.73,h,flip)
   }
+  if(hollowreachFieldStones&&o.y>=openFieldY&&(o.kind==="boulder"||o.kind==="snowstone")&&winter(o.x,o.y))
+   return paintFieldStone(ctx,o);
   if(["boulder","snowstone","cairn","ruin","crystal"].includes(o.kind)){
    const w=Math.min(265,Math.max(88,r*2.8));
    return drawNeighborhood(ctx,2+winterVariant(o),o.x,o.y,w,w*.95,flip)
@@ -985,14 +1017,14 @@ function create(model,geometry,options={}){
     seen.add(tree.id);
     const growth=hollowreach.canopyScale(tree);
     const dimensions=art.treeDimensions(tree,growth);
-    const frame=villageSpruceFrame(tree,dimensions.height*.93),frostFir=frostbridgeWestFir(tree);
+    const frame=winterSpruceFrame(tree,dimensions.height*.93),frostFir=frostbridgeWestFir(tree);
     const {width,height}=frame||frostFir||dimensions;
     if(Math.abs(tree.x-player.x)>width*.63+48||tree.y-height>player.y+12)continue;
     // The cached tree remains in the normal terrain order. Mask only the
     // character pixels where a rooted tree in front crosses their silhouette.
     ctx.save();ctx.beginPath();ctx.rect(player.x-48,player.y-112,96,125);ctx.clip();
     ctx.globalAlpha=.86;
-    if(frame)paintVillageSpruce(ctx,frame);
+    if(frame)paintRootedScenery(ctx,frame);
     else if(frostFir)window.VeilwardIllustration.paintFrostbridgeFir(ctx,tree,frostFir);
     else art.paintWinterTree(ctx,tree,growth);
     ctx.restore();
@@ -1857,7 +1889,7 @@ function create(model,geometry,options={}){
 }
 window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,loadWorkshopScenery,create,
  get workshopSceneryReady(){return !!workshopScenery},
- get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},get worldscarStonesReady(){return !!worldscarStones},get thawCampSceneryReady(){return !!thawCampScenery},get smugglersThresholdReady(){return !!smugglersThreshold},get smugglersSceneryReady(){return !!smugglersScenery},get coldpineLodgeSceneryReady(){return !!coldpineLodgeScenery},get hollowreachCottagesReady(){return !!hollowreachCottages},get hollowreachShelterbeltReady(){return !!hollowreachShelterbelt},
+ get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},get worldscarStonesReady(){return !!worldscarStones},get thawCampSceneryReady(){return !!thawCampScenery},get smugglersThresholdReady(){return !!smugglersThreshold},get smugglersSceneryReady(){return !!smugglersScenery},get coldpineLodgeSceneryReady(){return !!coldpineLodgeScenery},get hollowreachCottagesReady(){return !!hollowreachCottages},get hollowreachShelterbeltReady(){return !!hollowreachShelterbelt},get hollowreachFieldSprucesReady(){return !!hollowreachFieldSpruces},get hollowreachFieldStonesReady(){return !!hollowreachFieldStones},
  get winterSceneryReady(){return !!winterScenery},
  get ready(){return !!picture&&!!detail&&!!ground&&!!neighborhood},
  get materialPlateMode(){return groundPlates?"seam-composed":"single-cell fallback"},

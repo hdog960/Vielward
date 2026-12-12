@@ -49,6 +49,11 @@ for(const [x,y] of [[40440,39920],[40440,40180],[53100,42565]]){
 }
 ok(g.blocked(41171,39148)&&g.waterAt(41171,39148)?.id==="frostbridge_river",
  "the river reach between the two western shore areas remains a physical barrier");
+for(const [x,y] of [[17330,21900],[17195,22200],[17360,22200],[17415,22800],[17495,23700]]){
+ ok(!g.blocked(x,y)&&!g.blocked(x+5,y),"both sides of the Hollowreach south road continue across dry ground");
+ ok(g.step(x,y,x+5,y)&&g.step(x+5,y,x,y),"the Hollowreach south road verge is continuous in either direction");
+}
+eq(g.elevationAt(...coords("village_south")),4,"Hollowreach south road keeps its original grade");
 ok(!g.blocked(...coords("village")),"village square safely walkable");
 ok(g.blocked(-10,0)&&g.blocked(map.worldDesign.designWorldUnits[0]+10,1),"world boundaries always block feet");
 const requiredMaterials=["bridge-timber","stone-stairs","fordstone","packed-snow"];

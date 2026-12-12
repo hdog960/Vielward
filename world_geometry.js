@@ -77,7 +77,10 @@ function create(model,data){
  const basinRoads=new Set(roads.filter(road=>
   nodes.get(road.from).region==="mossmere"||nodes.get(road.to).region==="mossmere"));
  const isBasinRoad=road=>basinRoads.has(road);
- const basinShoulder=288;
+ const roadShoulder=288;
+ const isHollowreachSouthRoad=edge=>edge.id==="village--village_south";
+ const hollowreachSouthRoad=roads.find(isHollowreachSouthRoad);
+ const hollowreachShoulderBounds=hollowreachSouthRoad&&shapeBounds(hollowreachSouthRoad.path,hollowreachSouthRoad.halfWidth+roadShoulder);
  const basinOutline=model.regions.find(region=>region.id==="mossmere")?.influencePolygon.map(pt);
  const basinBounds=basinOutline?.length?shapeBounds(basinOutline,960):null;
  const solids=data.solids.map(s=>({...s,
@@ -185,16 +188,21 @@ function create(model,data){
   const close=model.regions.map(r=>({r,d:Math.hypot(x/unit-r.center[0],y/unit-r.center[1])})).sort((a,b)=>a.d-b.d).slice(0,3);
   let a=0,b=0;for(const q of close){const weight=1/(18+q.d)**2;a+=weight*q.r.elevationBand;b+=weight}
   const ground=b?a/b:3;
-  if(!basinBounds||!overlapsPoint(basinBounds,x,y,0))return ground;
-  const shoulder=nearRoad(x,y,isBasinRoad,basinShoulder,basinShoulder);
+  const besideBasin=basinBounds&&overlapsPoint(basinBounds,x,y,0);
+  const besideHollowreach=hollowreachShoulderBounds&&overlapsPoint(hollowreachShoulderBounds,x,y,0);
+  if(!besideBasin&&!besideHollowreach)return ground;
+  const shoulder=nearRoad(x,y,besideBasin?isBasinRoad:isHollowreachSouthRoad,roadShoulder,roadShoulder);
   if(!shoulder)return ground;
-  // Continue the original basin road height across its unblocked dry verge.
-  // The source road, explicit terraces and water/solid checks retain priority.
+  // Continue the source grade across the dry verge. The original path,
+  // explicit terraces and solid or water checks keep their existing priority.
   const {edge,distance,t}=shoulder;
-  const fromBasin=nodes.get(edge.from).region==="mossmere",toBasin=nodes.get(edge.to).region==="mossmere";
-  const aroundBasin=fromBasin&&toBasin?1:clamp((fromBasin ? .34-t : t-.66)/.16,0,1);
-  const across=clamp((distance-edge.halfWidth)/basinShoulder,0,1);
-  const weight=aroundBasin*(1-across*across*(3-2*across));
+  let along=1;
+  if(besideBasin){
+   const fromBasin=nodes.get(edge.from).region==="mossmere",toBasin=nodes.get(edge.to).region==="mossmere";
+   if(!fromBasin||!toBasin)along=clamp((fromBasin ? .34-t : t-.66)/.16,0,1);
+  }
+  const across=clamp((distance-edge.halfWidth)/roadShoulder,0,1);
+  const weight=along*(1-across*across*(3-2*across));
   const grade=edge.fromHeight+(edge.toHeight-edge.fromHeight)*t;
   return ground+(grade-ground)*weight
  }
