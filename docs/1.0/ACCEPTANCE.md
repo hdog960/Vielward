@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R206 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R207 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -72,6 +72,8 @@ The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the
 The [issue register](../overworld/ISSUE_REGISTER.md) retains the original IDs and counts. These observations track the current review revision. Creator art acceptance remains pending.
 
 ## Asset provenance
+
+The Old Crown level road uses four native 1,672 × 941 paintings packed in a 1,672 × 3,764 regional sheet with SHA-256 `d60af9d064a28f190760ec78240ce0b27df9167fbdf9ef900fafbfe1b8ba752b`. Original sources are `944fd23f-65d6-4076-94eb-1128a81e8e97`, `d7d1d105-42d5-46eb-bc36-143ca4525b98`, `77759477-b5a8-4e16-acd9-b2ddf87e3d5d` and `a40db668-76e6-453e-9aaa-69e4b8229bff`.
 
 Coldpine’s open floor uses two original files, `01a9fdef-c697-4a60-a184-ddf523cd6d63` and `a2105cb7-63d7-4e5a-b1bb-f9b004113c92`. Both are packed as 1,152-square tiles in a 2,304 × 1,152 WebP with SHA-256 `b7c70bb2c550734e16179d27692252c632ad94ab1dccc21e2c239ba5021bdf77`.
 
