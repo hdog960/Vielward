@@ -29,6 +29,16 @@ function lineDistance(x,y,poly){
  let min=Infinity;for(let i=1;i<poly.length;i++)min=Math.min(min,closest(x,y,poly[i-1],poly[i]).d);
  return min
 }
+function shapeBounds(points,padding=0){
+ let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+ for(const [x,y] of points){
+  left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y)
+ }
+ return [left-padding,top-padding,right+padding,bottom+padding]
+}
+function overlapsPoint([left,top,right,bottom],x,y,padding){
+ return x+padding>=left&&x-padding<=right&&y+padding>=top&&y-padding<=bottom
+}
 function validate(model,data){
  if(!model||model.schema!=="veilward.world-blueprint.v1")throw Error("Missing outdoor world blueprint");
  if(!data||data.schema!=="veilward.terrain-geometry.v1")throw Error("Missing co-authored terrain geometry");
@@ -75,6 +85,9 @@ function create(model,data){
   polygon:w.closedPolygon?.map(pt)||[],island:w.islandPolygon?.map(pt)||[],
   line:w.centerline?.map(pt)||[],halfWidth:w.id==="smugglers_chasm"?160:180
  }));
+ const solidBounds=solids.map(s=>s.shape==="circle"?shapeBounds([[s.cx,s.cy]],s.radius):
+  s.shape==="segment"?shapeBounds([s.a,s.b],s.radius):shapeBounds(s.polygon));
+ const waterBounds=waters.map(w=>w.polygon.length?shapeBounds(w.polygon):shapeBounds(w.line,w.halfWidth));
  // Index short roads by world chunk; the legacy 1,536-cell grid is not allocated.
  // Only cells overlapping actual authored roads receive an entry.
  const index=new Map(),stride=model.worldDesign.chunkPlan.worldUnits;
@@ -115,12 +128,16 @@ function create(model,data){
   return inside([x,y],s.polygon)||trace(x,y,s.polygon)<=r
  }
  function obstacle(x,y,r=10){
-  for(const s of solids)if(inSolid(s,x,y,r))return s;
+  const padding=r>0?r:0;
+  for(let i=0;i<solids.length;i++)
+   if(overlapsPoint(solidBounds[i],x,y,padding)&&inSolid(solids[i],x,y,r))return solids[i];
   return null
  }
  function waterFootprintAt(x,y,r=0,includes=()=>true){
-  const p=[x,y];
-  for(const w of waters){
+  const p=[x,y],padding=r>0?r:0;
+  for(let i=0;i<waters.length;i++){
+   if(!overlapsPoint(waterBounds[i],x,y,padding))continue;
+   const w=waters[i];
    let hit=false;
    if(w.polygon.length){
     const shore=trace(x,y,w.polygon);
