@@ -23,7 +23,12 @@
 | Landing and island compositions | [R106 6f4f1c6](https://github.com/hdog960/Vielward/commit/6f4f1c6d2d68d6e562a3d17b1be502a79466d56d) |
 | Rejected full overworld review | [R107 3a00353](https://github.com/hdog960/Vielward/commit/3a0035383f01d6a95ebbe0a552a950eff631a31e) |
 | Hollowreach journey and both river banks | [R108](https://github.com/hdog960/Vielward/commit/0a3f07d5caaf4b515b8c14f109d54240f4d34c7c) · [R109](https://github.com/hdog960/Vielward/commit/b2ee492b4d07ce16f93fdd15396b4f911d1b8e4c) |
-| Current development runtime | [R110 d260324](https://github.com/hdog960/Vielward/commit/d26032445176edb7cc2ae50fef65912c4344b072) |
+| Hollowreach pilot | [R110 d260324](https://github.com/hdog960/Vielward/commit/d26032445176edb7cc2ae50fef65912c4344b072) |
+| East lane, woodland, Falls and Mossmere | [R111](https://github.com/hdog960/Vielward/commit/30f386e) · [R112](https://github.com/hdog960/Vielward/commit/61fbf24) · [R113](https://github.com/hdog960/Vielward/commit/07aaaaf) |
+| Landmark ground and standing stones | [R114 d7c88ec](https://github.com/hdog960/Vielward/commit/d7c88ec160985d7d1f3a105be5ebd4acc338cac8) |
+| Weathered highland ascents | [R115 ef74a50](https://github.com/hdog960/Vielward/commit/ef74a501cf173e9a42e44cc0bdbee9b82b4447c0) |
+| Mossmere sanctuary and Falls landings | [R116 ac027cc](https://github.com/hdog960/Vielward/commit/ac027cc42d8f1b9026405820bfeb611e6d038a4c) |
+| Current development runtime | [R117 d212cca](https://github.com/hdog960/Vielward/commit/d212cca232b6f7fe2d88a74bd189f674e68bbfae) |
 | Live | [GitHub Pages](https://hdog960.github.io/Vielward/) tracks `main`. Verified source was the rollback commit at intake. |
 
 At intake there were no open PRs or visible concurrent modifications to these files. The older R18 branch remains in the repository. Use `git fetch origin` and check current main and branch heads before updating either. See [status and design ownership](STATUS.md) and the [coverage record](ACCEPTANCE.md).
@@ -65,12 +70,23 @@ R110 passed the full Node 22 regression, the 58-view local Chromium survey, the 
 
 The private gallery includes an uninterrupted 844 × 390 capture of the 9,280-world-unit walk from Hollowreach square to the east bank at normal speed, using the production mover and camera. Some stretches of the east lane remain sparse or visually straight. The rest of the overworld remains in visual recovery. [R110 regression workflow](https://github.com/hdog960/Vielward/actions/runs/48896663738) · [R110 browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48896663644)
 
+## R117 overworld development
+
+The private review compares matched R110 and R117 camera positions across winter, woodland, lakeshore and the three revised landmarks. It records three continuous landscape walks at game speed, from Hollowreach square across Frostbridge, from the snowy hills east of Frostbridge through the Thawline to Greenwood Hearth, and from the Falls west bank to the overlook. The production mover and camera supply the views. The static images and the movement replays cover different questions.
+
+The first R114 candidate replaced the atlas entry also used by ordinary waystones. The full browser survey exposed the exception as Mossmere warmed. The subsequent builds retain that entry alongside the four new Worldscar pieces. R115 also breaks up four visually uniform ascents while retaining their original source geometry. The offline update smoke waits for the R117 controller before reloading with an obsolete cached launch entry. The R110 save loaded unchanged and all four revised atlases decoded offline. The original blueprint, geometry, footprint and seven protected art blobs match their locked sources.
+
+R117 passed the Chromium overworld survey and the offline update smoke from R110. The renderer produced 68 labeled views and the mover covered 65 routes in both directions, all 48 source anchors and the seven true crossings. Desktop WebKit 27.2 at 844 × 390 verified a fresh offline launch, the new art atlases, a passable Falls anchor and a deliberate second tap on the atlas. Physical iPhone remains pending.
+
+GitHub Actions for the exact runtime are recorded here. [Regression workflow](https://github.com/hdog960/Vielward/actions/runs/48903425451) · [Browser visual workflow](https://github.com/hdog960/Vielward/actions/runs/48903425485)
+Node.js 22.24.0 syntax and full runtime regression passed on R117. The scene-specific Chromium capture suite passed. The 13,271-world-unit winter-to-forest walk reached Greenwood Hearth through three existing connections. The actual climate sample fell from 0.619 snow at the start to 0.096 at the end.
+
 ## Play the overworld review
 
-From the game, choose **Enter Hollowreach**, then choose **Explore the Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs, four painted cliff faces and a recorded landscape walk into Greenwood.
+From the game, choose **Enter Hollowreach**, then choose **Explore the Overworld Preview** from the Journey Menu. Open the atlas from the Journey Menu and choose a region to visit. Move with WASD, arrows or the touch stick. Press E or tap Inspect when the prompt appears. Use the lighting toggle in the Journey Menu to compare day and night. Start with the Hollowreach square, Joren’s workshop approach, Greenwood’s clearing and the Falls overlook. The gallery also has all seven crossings, the landmark stairs, four painted cliff faces and landscape walks across Frostbridge and up the Falls stair.
 
 The Cloud environment serves the private game and gallery for the current session. The source-controlled runtime and hosted workflows provide a way to reproduce them after that environment ends. [Playable review](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Capture gallery](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/)
 
 ## Resume checkpoint
 
-The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R110 is a working Hollowreach and Frostbridge pilot. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
+The creator rejected R94 and R107 on 2026-12-11, citing repetitive surfaces, overly straight roads and trees that appear to float. Original Phase 9 remains active. R117 is the current overworld development build. Phase 2 in the release roadmap and Phase 10 in the original roadmap require the creator’s explicit appearance approval of an overworld build. Record that decision with the date, exact runtime revision and evidence. The visual gaps and test evidence are in [Acceptance](ACCEPTANCE.md). The original reference PDF and a physical iPhone were unavailable for this pass. Keep the development branch as the review source and preserve the existing Pages publication until the creator separately authorizes a change.
