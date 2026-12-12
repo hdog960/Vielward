@@ -264,10 +264,11 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.frostbridgeCrossingReady&&window.VeilwardIllustration.frostbridgeFirsReady),true,"The native Frostbridge timber, stone, ice shelves and rooted firs must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardIllustration.heatherwoodTrackHabitatReady),true,"The native north-track trees and heather must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 350, "Native paintings cover the Frostbridge approach, both river landings and the original current");
+ assert.equal(winter.regionalGround.length, 352, "Native paintings cover Heatherwood’s north track and both original junctions");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1366,7 +1367,54 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("frostbridge-native-timber-night",{...await visitFrostbridge([24643,21180,true,false]),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,125,"All regional ground sheets must decode at the gameplay camera");
+ const heatherwoodTrackPoint=([x,y,treeSide])=>page.evaluate(async ([x,y,treeSide])=>{
+  const world=window.surveyStream;
+  const position=world.footprint.safePoint(x,y);
+  let root=null,point=position;
+  if(treeSide){
+   const box=[x-950,y-800,x+950,y+700];
+   const distance=oak=>Math.hypot(x-oak.x,y-oak.y);
+   const candidates=[...world.footprint.cells(box,0),...world.footprint.groves(box,0)].filter(oak=>
+    oak.solid&&oak.kind==="oak"&&world.footprint.regionAt(oak.x,oak.y)?.id==="heatherwood"&&
+    world.geometry.nearRoad(oak.x,oak.y,edge=>edge.id==="commons--heather_path",490));
+   candidates.sort((left,right)=>distance(left)-distance(right));
+   for(const oak of candidates){
+    const [dx,dy]=treeSide==="front"?[65,150]:[40,-105];
+    const p=world.footprint.safePoint(oak.x+dx,oak.y+dy);
+    if(world.blocked(p.x,p.y)||!world.blocked(oak.x,oak.y)||(p.y>oak.y)!==(treeSide==="front"))continue;
+    root={id:oak.id,x:oak.x,y:oak.y};point=p;break;
+   }
+   if(!root)throw Error("The north-track tree must use an original physical root and a walkable camera");
+  }
+  if(world.blocked(point.x,point.y))throw Error("The original Heatherwood track must remain passable");
+  Object.assign(world.player,point,{moving:false});
+  const {zoom,anchorY,centerX=point.x}=world.framing(innerWidth,innerHeight);
+  Object.assign(world.camera,{x:centerX-innerWidth/(zoom*2),y:point.y-innerHeight*anchorY/zoom});
+  await world.prepareGround(point.x,point.y,innerWidth/zoom+960,innerHeight/zoom+820);
+  world.warm(point.x,point.y,1930,1080);
+  const sources=world.art.diagnostics().residentGroundSources;
+  return {...point,zoom,sources,root};
+ },[x,y,treeSide]);
+ const heatherTrackPrefix="./assets/veilward_heatherwood_";
+ for(const [name,x,y,asset] of [
+  ["heatherwood-native-commons-edge",57300,39900,"commons_track"],
+  ["heatherwood-native-meadow-verge",56974,39142,"commons_track"],
+  ["heatherwood-native-golden-rise",56300,37577,"commons_track"],
+  ["heatherwood-native-heather-shelf",55627,36013,"commons_track"],
+  ["heatherwood-native-north-track-junction",55260,35160,"north_track_junction"],
+  ["heatherwood-native-upper-heath",55750,34728,"ravine_track"],
+  ["heatherwood-native-copper-verge",56759,33837,"ravine_track"],
+  ["heatherwood-native-ravine-junction",58320,32460,"ravine_track_junction"]
+ ]){
+  const view=await heatherwoodTrackPoint([x,y,null]);
+  const url=heatherTrackPrefix+asset+".webp?v=1";
+  assert.ok(view.sources.includes(url),`The native Heatherwood footing must decode at ${name}`);
+  preparedSources.add(url);
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
+ await capture("heatherwood-native-rooted-tree",{...await heatherwoodTrackPoint([56300,37577,"front"]),backingPixels,deviceScaleFactor:2});
+ await capture("heatherwood-native-tree-depth",{...await heatherwoodTrackPoint([56300,37577,"behind"]),backingPixels,deviceScaleFactor:2});
+ assert.equal(preparedSources.size,127,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);

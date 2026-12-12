@@ -43,8 +43,8 @@ const DETAIL_ATLASES=[[DETAIL_GROUND,2],[DETAIL_MIDLAND,2],[DETAIL_SETTLEMENT,2]
  [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1],[DETAIL_WORLDSCAR_RIDGE,2,4]];
 const REGIONAL_TRAIL_GROUND=[
  ["mossmere_e--commons","./assets/veilward_mossmere_meadow_ground.webp?v=1",[.16,.49,.82]],
- ["commons--heather_path","./assets/veilward_heatherwood_commons_ground.webp?v=1",[.16,.49,.82]],
- ["heather_path--ravine_w","./assets/veilward_heatherwood_ravine_ground.webp?v=1",[.16,.49,.82]],
+ ["commons--heather_path","./assets/veilward_heatherwood_commons_track.webp?v=1",[.145,.47,.797],[2040,1170,0]],
+ ["heather_path--ravine_w","./assets/veilward_heatherwood_ravine_track.webp?v=1",[.09,.43,.785],[2010,1190,0]],
  ["commons--market","./assets/veilward_heatherwood_market_road_ground.webp?v=1",[.13,.37,.61,.85]],
  ["market--cave_mouth","./assets/veilward_market_cave_shelf_ground.webp?v=1",[.15,.48,.81]],
  ["commons--market","./assets/veilward_heatherwood_market_apron.webp?v=1",[.825,.964],[1860,1160,0,0]],
@@ -166,7 +166,9 @@ const REGIONAL_TRAIL_GROUND=[
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_northwatch_upper_snow_ground.webp?v=1",[.386,.437,.488],[2010,1130]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_northwatch_iron_shelf_ground.webp?v=1",[.539,.590,.641],[2010,1130]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_worldscar_western_scree_ground.webp?v=1",[.691,.741,.792,.842],[2010,1130]],
- ["northwatch_plaza--worldscar_outlook","./assets/veilward_worldscar_outlook_sill_ground.webp?v=1",[.892,.942,.982],[2010,1130]]
+ ["northwatch_plaza--worldscar_outlook","./assets/veilward_worldscar_outlook_sill_ground.webp?v=1",[.892,.942,.982],[2010,1130]],
+ ["heather_path","./assets/veilward_heatherwood_north_track_junction.webp?v=1",[0],[1880,1160,0,-.16]],
+ ["ravine_w","./assets/veilward_heatherwood_ravine_track_junction.webp?v=1",[0],[2000,1200,38,-.17]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
