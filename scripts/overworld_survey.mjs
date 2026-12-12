@@ -262,7 +262,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 339, "Native paintings cover the Worldscar court, Thawline shelter and Smuggler’s Hollow threshold");
+ assert.equal(winter.regionalGround.length, 340, "Native paintings cover the Worldscar court, Thawline shelter and Smuggler’s Hollow threshold");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -1164,6 +1164,14 @@ try {
  await capture("thawline-native-shelter-night",{...await visitThawCamp([25340,27516,"canvas_tent",false]),backingPixels,deviceScaleFactor:2});
  await capture("thawline-native-camp-night",{...await visitThawCamp([25860,27660,"",false]),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ for(const [name,at] of [["rope-east-dry-ravel",.14],["ravine-walkable-scree-shelf",.43],["ravine-walkable-threshold-grade",.64]]){
+  const point=await routeVisit("ravine_bridge_e--cave_mouth",2,false,at);
+  const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
+  const nativeShelf="./assets/veilward_smugglers_dry_shelves.webp?v=1";
+  assert.ok(sources.includes(nativeShelf),`Expected the original ravine shelf painting at ${name}`);
+  preparedSources.add(nativeShelf);
+  await capture(name,{...point,backingPixels,deviceScaleFactor:2});
+ }
  const visitSmugglersThreshold=([x,y,front])=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);
@@ -1190,6 +1198,7 @@ try {
   ["smugglers-native-west-approach",66120,37450,false,"approach_ground"],
   ["smugglers-native-cave-front",66843,37461,true,"threshold_ground"],
   ["smugglers-native-south-brazier",66488,37725,false,"threshold_ground"],
+  ["smugglers-native-south-footing",66456,37992,false,"south_footing"],
   ["smugglers-native-east-verge",67154,37471,false,"threshold_ground"]
  ]){
   const view=await visitSmugglersThreshold([x,y,front]);
@@ -1201,7 +1210,7 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("smugglers-native-cave-night",{...await visitSmugglersThreshold([66843,37461,true]),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,118,"All regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,119,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);
