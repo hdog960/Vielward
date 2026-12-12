@@ -14,6 +14,12 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
 const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
+const COLDPINE_LODGE_SCENERY="./assets/veilward_coldpine_lodge_scenery.webp?v=1";
+const COLDPINE_LODGE_WIDTH=2376,COLDPINE_LODGE_HEIGHT=974;
+const COLDPINE_LODGE_CELLS=new Map([
+ ["snow_cottage",[12,12,1360,950]],
+ ["woodpile",[1384,12,980,461]]
+]);
 const SMUGGLERS_THRESHOLD="./assets/veilward_smugglers_native_threshold.webp?v=1";
 const THRESHOLD_WIDTH=1500,THRESHOLD_HEIGHT=911;
 const SMUGGLERS_SCENERY="./assets/veilward_smugglers_cave_scenery.webp?v=1";
@@ -82,7 +88,7 @@ const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,
  worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158],
  mossmere_shrine:[610,212,230,200],
  heatherwood_dyer:[0,412,218,172],heatherwood_herbalist:[230,412,230,172]};
-let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,worldscarStones=null,thawCampScenery=null,smugglersThreshold=null,smugglersScenery=null,landmarkSceneryLoad=null;
+let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,worldscarStones=null,thawCampScenery=null,smugglersThreshold=null,smugglersScenery=null,coldpineLodgeScenery=null,landmarkSceneryLoad=null;
 function loadLandmarkScenery(){
  if(!landmarkSceneryLoad)landmarkSceneryLoad=Promise.all([
   decode(LANDMARK_SCENERY,950,584,"landmark scenery")
@@ -94,10 +100,11 @@ function loadLandmarkScenery(){
   decode(WORLDSCAR_STONES,WORLDSCAR_STONE_WIDTH,WORLDSCAR_STONE_HEIGHT,"Worldscar standing stones").catch(()=>null),
   decode(THAW_CAMP_SCENERY,THAW_CAMP_WIDTH,THAW_CAMP_HEIGHT,"Thawline wayside shelter").catch(()=>null),
   decode(SMUGGLERS_THRESHOLD,THRESHOLD_WIDTH,THRESHOLD_HEIGHT,"Smuggler’s Hollow cave entrance").catch(()=>null),
-  decode(SMUGGLERS_SCENERY,SMUGGLERS_SCENERY_WIDTH,SMUGGLERS_SCENERY_HEIGHT,"Smuggler’s Hollow brazier and fuel").catch(()=>null)
- ]).then(([scenery,stalls,tower,rear,memorial,stones,camp,threshold,caveProps])=>{
+  decode(SMUGGLERS_SCENERY,SMUGGLERS_SCENERY_WIDTH,SMUGGLERS_SCENERY_HEIGHT,"Smuggler’s Hollow brazier and fuel").catch(()=>null),
+  decode(COLDPINE_LODGE_SCENERY,COLDPINE_LODGE_WIDTH,COLDPINE_LODGE_HEIGHT,"Coldpine trail lodge").catch(()=>null)
+ ]).then(([scenery,stalls,tower,rear,memorial,stones,camp,threshold,caveProps,lodge])=>{
   landmarkScenery=scenery;marketStalls=stalls;watchtowerNative=tower;watchtowerRear=rear;
-  northwatchMemorial=memorial;worldscarStones=stones;thawCampScenery=camp;smugglersThreshold=threshold;smugglersScenery=caveProps;return scenery
+  northwatchMemorial=memorial;worldscarStones=stones;thawCampScenery=camp;smugglersThreshold=threshold;smugglersScenery=caveProps;coldpineLodgeScenery=lodge;return scenery
  });
  return landmarkSceneryLoad
 }
@@ -255,6 +262,7 @@ function create(model,geometry,options={}){
  const workshopNode=nodes.get("joren")?.point.map(value=>value*model.worldDesign.worldUnitScale);
  const marketNode=nodes.get("market")?.point.map(value=>value*model.worldDesign.worldUnitScale);
  const thawCampNode=nodes.get("thaw_camp")?.point.map(value=>value*model.worldDesign.worldUnitScale);
+ const coldpineLodgeNode=nodes.get("colp_lodge")?.point.map(value=>value*model.worldDesign.worldUnitScale);
  function landmarkFrame(polygon,sourceWidth,sourceHeight,sourceFoot){
   if(!polygon?.length)return null;
   const left=Math.min(...polygon.map(([x])=>x)),right=Math.max(...polygon.map(([x])=>x));
@@ -339,6 +347,7 @@ function create(model,geometry,options={}){
    return stampLandmark(ctx,kind,o.x,o.y+o.r*.55,o.r*1.92,o.seed%2===0)
   }
   if(!PAINTED_GROUND_REGIONS.has(regionOfAnchor(o.anchor)))return false;
+  if(o.anchor==="colp_lodge"&&paintColdpineScenery(ctx,o))return true;
   if(o.anchor==="colp_lodge"&&o.kind==="snow_cottage")
    return stamp(ctx,1,o.x,o.y+o.r*.48,o.r*3.35,o.r*3.15);
   if(workshop(o))return stampWinterScenery(ctx,"stall",o.x,o.y+o.r*.57,o.r*2.35);
@@ -967,9 +976,23 @@ function create(model,geometry,options={}){
   const footY=o.y+o.r*(tent?.50:.32),left=o.x-width*.5,top=footY-height*.972;
   return {source,left,top,x:o.x,footY,width,height,foot:height*.972,anchorMax:.79}
  }
+ function coldpineLodgeFrame(o){
+  const source=coldpineLodgeScenery&&o.anchor==="colp_lodge"&&COLDPINE_LODGE_CELLS.get(o.kind);
+  if(!source)return null;
+  const lodge=o.kind==="snow_cottage";
+  const width=o.r*(lodge?3.46:3.18),height=width*source[3]/source[2];
+  const footY=o.y+o.r*(lodge?.48:.30),foot=height*.976;
+  return {source,x:o.x,left:o.x-width*.5,top:footY-foot,footY,width,height,foot,anchorMax:.79,fitFromPlayer:true}
+ }
  function paintThawCampScenery(ctx,o,contact=true){
   const frame=thawCampScenery&&thawCampFrame(o);
-  if(!frame)return false;
+  return frame?paintShelterScenery(ctx,thawCampScenery,o,frame,contact):false
+ }
+ function paintColdpineScenery(ctx,o,contact=true){
+  const frame=coldpineLodgeFrame(o);
+  return frame?paintShelterScenery(ctx,coldpineLodgeScenery,o,frame,contact):false
+ }
+ function paintShelterScenery(ctx,image,o,frame,contact){
   const {source,left,top,footY,width,height}=frame;
   ctx.save();
   if(contact&&typeof ctx.createRadialGradient==="function"){
@@ -979,7 +1002,7 @@ function create(model,geometry,options={}){
    shade.addColorStop(1,"rgba(37,31,25,0)");ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);
    ctx.restore();ctx.save()
   }
-  ctx.imageSmoothingEnabled=true;ctx.drawImage(thawCampScenery,...source,left,top,width,height);
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(image,...source,left,top,width,height);
   ctx.restore();return true
  }
  function drawMarketForeground(ctx,player,objects){
@@ -997,6 +1020,16 @@ function create(model,geometry,options={}){
    ctx.restore();drawn++
   }
   return drawn
+ }
+ function drawShelterForeground(ctx,player,objects,anchor,frameFor,paint){
+  for(const o of objects){
+   if(o.anchor!==anchor||o.y<=player.y)continue;
+   const frame=frameFor(o);
+   if(!frame||player.x<frame.left-34||player.x>frame.left+frame.width+34||player.y<frame.top-6)continue;
+   ctx.save();ctx.beginPath();ctx.rect(player.x-38,player.y-113,76,126);ctx.clip();
+   paint(ctx,o,false);ctx.restore();return 1
+  }
+  return 0
  }
  function drawArchitectureForeground(ctx,player,objects=[]){
   // Cached world chunks paint before the actor. A cottage whose BOOTS are
@@ -1016,13 +1049,10 @@ function create(model,geometry,options={}){
     ctx.save();ctx.beginPath();ctx.rect(player.x-38,player.y-113,76,126);ctx.clip();
     paintWorldscarStone(ctx,stone,false);ctx.restore();return 1
    }
-   if(thawCampScenery&&thawCampNode&&Math.abs(player.x-thawCampNode[0])<710&&Math.abs(player.y-thawCampNode[1])<530)for(const o of objects){
-    if(o.anchor!=="thaw_camp"||o.y<=player.y)continue;
-    const frame=thawCampFrame(o);
-    if(!frame||player.x<frame.left-34||player.x>frame.left+frame.width+34||player.y<frame.top-6)continue;
-    ctx.save();ctx.beginPath();ctx.rect(player.x-38,player.y-113,76,126);ctx.clip();
-    paintThawCampScenery(ctx,o,false);ctx.restore();return 1
-   }
+   if(thawCampScenery&&thawCampNode&&Math.abs(player.x-thawCampNode[0])<710&&Math.abs(player.y-thawCampNode[1])<530)
+    return drawShelterForeground(ctx,player,objects,"thaw_camp",thawCampFrame,paintThawCampScenery);
+   if(coldpineLodgeScenery&&coldpineLodgeNode&&Math.abs(player.x-coldpineLodgeNode[0])<680&&Math.abs(player.y-coldpineLodgeNode[1])<545)
+    return drawShelterForeground(ctx,player,objects,"colp_lodge",coldpineLodgeFrame,paintColdpineScenery);
    return drawMarketForeground(ctx,player,objects)
   }
   let drawn=0;
@@ -1723,11 +1753,11 @@ function create(model,geometry,options={}){
   fullBackgroundPasted:false,creatorApproved:false}}
  return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
-  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintThawCampScenery,paintSmugglersScenery,thawCampFrame,paintLandmarkSolid,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},get caveFrame(){return smugglersThreshold?caveFrame:null},get worldscarStoneFrames(){return worldscarStones?[...worldscarStoneFrames]:[]},paintWetlandReeds,paintPassFeature,stats}
+  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintThawCampScenery,paintSmugglersScenery,thawCampFrame,coldpineLodgeFrame,paintLandmarkSolid,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},get caveFrame(){return smugglersThreshold?caveFrame:null},get worldscarStoneFrames(){return worldscarStones?[...worldscarStoneFrames]:[]},paintWetlandReeds,paintPassFeature,stats}
 }
 window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,loadWorkshopScenery,create,
  get workshopSceneryReady(){return !!workshopScenery},
- get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},get worldscarStonesReady(){return !!worldscarStones},get thawCampSceneryReady(){return !!thawCampScenery},get smugglersThresholdReady(){return !!smugglersThreshold},get smugglersSceneryReady(){return !!smugglersScenery},
+ get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},get worldscarStonesReady(){return !!worldscarStones},get thawCampSceneryReady(){return !!thawCampScenery},get smugglersThresholdReady(){return !!smugglersThreshold},get smugglersSceneryReady(){return !!smugglersScenery},get coldpineLodgeSceneryReady(){return !!coldpineLodgeScenery},
  get winterSceneryReady(){return !!winterScenery},
  get ready(){return !!picture&&!!detail&&!!ground&&!!neighborhood},
  get materialPlateMode(){return groundPlates?"seam-composed":"single-cell fallback"},

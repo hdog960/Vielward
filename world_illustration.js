@@ -16,6 +16,9 @@ const MOSS_HEATH="./assets/veilward_mossmere_east_heath.webp?v=1";
 const MOSS_ALDERS="./assets/veilward_mossmere_south_alder.webp?v=1";
 const WORLDSCAR_TREES="./assets/veilward_worldscar_approach_trees.webp?v=1";
 const WEST_WORLDSCAR_TREES="./assets/veilward_worldscar_western_trees.webp?v=1";
+const COLDPINE_LODGE_TREES="./assets/veilward_coldpine_lodge_spruces.webp?v=2";
+const COLDPINE_LODGE_TREE_EXTENTS=[[396, 695], [429, 695], [366, 695]];
+const COLDPINE_LODGE_TREE_FEET=[681,673,684];
 const WEST_WORLDSCAR_STONES="./assets/veilward_worldscar_western_stones.webp?v=1";
 const WEST_STONE_WIDTH=640,WEST_STONE_HEIGHT=500,WEST_STONE_FOOT=410;
 const WEST_STONE_EXTENTS=[[511, 207], [458, 341], [494, 258], [493, 356]];
@@ -68,7 +71,7 @@ const habitatCells={
 // Contacts in the original atlas cells, measured at the visible base of each trunk.
 const treeContacts={alder:[.49,.94],birch:[.50,.94],spruce:[.40,.96],juniper:[.40,.88],
  windpine:[.46,.94],thawBirch:[.45,.94],meadowOak:[.51,.94],uplandLarch:[.46,.94]};
-let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,thawSaplings=null,mossHeath=null,mossAlders=null,mossVerges=null,worldscarTrees=null,westWorldscarTrees=null,westWorldscarStones=null,northernVerges=null,eastHearthVerges=null,habitatLoad=null;
+let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,thawSaplings=null,mossHeath=null,mossAlders=null,mossVerges=null,worldscarTrees=null,westWorldscarTrees=null,westWorldscarStones=null,northernVerges=null,eastHearthVerges=null,coldpineLodgeSpruces=null,habitatLoad=null;
 function loadHabitat(){
  function loadSheet(url,width,height){return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -86,9 +89,10 @@ function loadHabitat(){
   loadSheet(WORLDSCAR_TREES,ROOTED_TREE_WIDTH*3,ROOTED_TREE_HEIGHT),
   loadSheet(WEST_WORLDSCAR_TREES,ROOTED_TREE_WIDTH*3,ROOTED_TREE_HEIGHT),
   loadSheet(WEST_WORLDSCAR_STONES,WEST_STONE_WIDTH*4,WEST_STONE_HEIGHT),
-  loadSheet(NORTHERN_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT),loadSheet(EAST_HEARTH_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT)
- ]).then(([habitat,waystones,ravine,scrub,junipers,saplings,heath,alders,verges,foothillTrees,westernTrees,westernStones,iceVerges,hearthVerges])=>{
-  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;thawSaplings=saplings;mossHeath=heath;mossAlders=alders;mossVerges=verges;worldscarTrees=foothillTrees;westWorldscarTrees=westernTrees;westWorldscarStones=westernStones;northernVerges=iceVerges;eastHearthVerges=hearthVerges;
+  loadSheet(NORTHERN_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT),loadSheet(EAST_HEARTH_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT),
+  loadSheet(COLDPINE_LODGE_TREES,ROOTED_TREE_WIDTH*3,ROOTED_TREE_HEIGHT)
+ ]).then(([habitat,waystones,ravine,scrub,junipers,saplings,heath,alders,verges,foothillTrees,westernTrees,westernStones,iceVerges,hearthVerges,lodgeSpruces])=>{
+  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;thawSaplings=saplings;mossHeath=heath;mossAlders=alders;mossVerges=verges;worldscarTrees=foothillTrees;westWorldscarTrees=westernTrees;westWorldscarStones=westernStones;northernVerges=iceVerges;eastHearthVerges=hearthVerges;coldpineLodgeSpruces=lodgeSpruces;
   return !!habitatAtlas
  });
  return habitatLoad
@@ -341,6 +345,10 @@ function create(model,geometry,options={}){
    -width*.5,-WEST_STONE_FOOT*scale,width,height);
   ctx.restore();return true
  }
+ const coldpineLodge=model.nodes.find(node=>node.id==="colp_lodge")?.point.map(coordinate=>coordinate*model.worldDesign.worldUnitScale);
+ function nearColdpineLodge(o){
+  return !!coldpineLodge&&Math.hypot(o.x-coldpineLodge[0],o.y-coldpineLodge[1])<1420
+ }
  function liveNativeTree(o){
   if(o.kind!=="oak"&&o.kind!=="pine")return false;
   const region=footprint.regionAt(o.x,o.y)?.id;
@@ -348,6 +356,7 @@ function create(model,geometry,options={}){
   if(!o.solid||raster?.covers(o.x,o.y))return false;
   if(region==="mossmere")return !!mossAlders&&o.kind==="oak"&&nearSouthernMossmere(o);
   if(region==="thawline")return !!thawSaplings&&nearThawTrail(o);
+  if(region==="coldpine")return !!coldpineLodgeSpruces&&o.kind==="pine"&&nearColdpineLodge(o);
   if(region==="worldscar"&&westWorldscarTrees&&worldscarGrove(o))return true;
   return !!worldscarTrees&&(region==="worldscar"||region==="old_crown")&&nearWorldscarApproach(o)
  }
@@ -356,13 +365,25 @@ function create(model,geometry,options={}){
   const variant=hash(Math.round(o.x),Math.round(o.y),773),cell=Math.floor(variant*6)%3;
   return paintRootedTree(ctx,o,mossAlders,ALDER_EXTENTS[cell],cell,variant)
  }
- function paintRootedTree(ctx,o,atlas,[paintedWidth,paintedHeight],cell,variant){
+ function paintColdpineRootContact(ctx,x,y,width){
+  if(typeof ctx.createRadialGradient!=="function")return;
+  ctx.save();ctx.translate(x,y);ctx.scale(width*.29,width*.125);
+  const contact=ctx.createRadialGradient(0,-.11,.10,0,0,1);
+  contact.addColorStop(0,"rgba(36,32,27,.67)");
+  contact.addColorStop(.48,"rgba(51,45,38,.38)");
+  contact.addColorStop(.77,"rgba(58,53,45,.15)");
+  contact.addColorStop(1,"rgba(58,53,45,0)");
+  ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ }
+ function paintRootedTree(ctx,o,atlas,[paintedWidth,paintedHeight],cell,variant,lodgeSpruce=false){
   const scale=Math.min(o.radius*(3.25+variant*.49)/paintedWidth,o.radius*4.4/paintedHeight);
   const width=ROOTED_TREE_WIDTH*scale,height=ROOTED_TREE_HEIGHT*scale;
-  paintPlantContact(ctx,o.x,o.y,paintedWidth*scale*1.5);
+  const foot=lodgeSpruce?COLDPINE_LODGE_TREE_FEET[cell]:ROOTED_TREE_FOOT;
+  const contact=lodgeSpruce?paintColdpineRootContact:paintPlantContact;
+  contact(ctx,o.x,o.y,paintedWidth*scale*1.5);
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(o.x,o.y);ctx.scale(variant<.5?-1:1,1);
   ctx.drawImage(atlas,cell*ROOTED_TREE_WIDTH,0,ROOTED_TREE_WIDTH,ROOTED_TREE_HEIGHT,
-   -width*.5,-ROOTED_TREE_FOOT*scale,width,height);
+   -width*.5,-foot*scale,width,height);
   ctx.restore();return true
  }
  function drawHabitatFeature(ctx,o){
@@ -371,6 +392,10 @@ function create(model,geometry,options={}){
   if(["greenwood","greenwood_falls","hollowreach"].includes(region))return false;
   const radius=o.radius||40,flip=(o.variant??0)>.5;
   if(o.kind==="oak"||o.kind==="pine"){
+   if(coldpineLodgeSpruces&&region==="coldpine"&&o.kind==="pine"&&nearColdpineLodge(o)){
+    const variant=hash(Math.round(o.x),Math.round(o.y),1987),cell=Math.floor(variant*3);
+    return paintRootedTree(ctx,o,coldpineLodgeSpruces,COLDPINE_LODGE_TREE_EXTENTS[cell],cell,variant,true)
+   }
    const winterArt=window.VeilwardHollowreachArt;
    if(winterArt?.ready&&o.kind==="pine"&&(region==="coldpine"||region==="frost_river")){
     winterArt.paintTreeContact(ctx,o);winterArt.paintWinterTree(ctx,o);return true
@@ -778,6 +803,6 @@ function create(model,geometry,options={}){
   composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount,eastHearthVergeCount}}
  return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,stats}
 }
-window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get mossmereAlderReady(){return !!mossAlders},get worldscarTreesReady(){return !!worldscarTrees},get westWorldscarTreesReady(){return !!westWorldscarTrees},get westWorldscarStonesReady(){return !!westWorldscarStones},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get habitatReady(){return !!habitatAtlas},
+window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get mossmereAlderReady(){return !!mossAlders},get worldscarTreesReady(){return !!worldscarTrees},get westWorldscarTreesReady(){return !!westWorldscarTrees},get coldpineLodgeSprucesReady(){return !!coldpineLodgeSpruces},get westWorldscarStonesReady(){return !!westWorldscarStones},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get habitatReady(){return !!habitatAtlas},
  get waystonesReady(){return !!waystoneAtlas},get ravineFeaturesReady(){return !!ravineAtlas}};
 })();

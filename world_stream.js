@@ -84,10 +84,12 @@ function create(model,options={}){
     onGroundReady:markGroundChanged}):null);
  const points=Object.fromEntries(model.nodes.map(n=>[n.id,n]));
  const thawShelter=setpieces?.objects?.find(o=>o.anchor==="thaw_camp"&&o.kind==="canvas_tent");
+ const coldpineLodge=setpieces?.objects?.find(o=>o.anchor==="colp_lodge"&&o.kind==="snow_cottage");
  const landmarkFrames=[
   ["oldroad_tower",raster?.watchtowerFrame,820,550],
   ["northwatch_plaza",raster?.memorialFrame,780,560],
   ["thaw_camp_shelter",thawShelter&&raster?.thawCampFrame?.(thawShelter),450,295],
+  ["coldpine_lodge_shelter",coldpineLodge&&raster?.coldpineLodgeFrame?.(coldpineLodge),495,335],
   ["smuggler_cave",raster?.caveFrame,575,325],
   ...(raster?.worldscarStoneFrames??[]).map(([id,frame])=>[id,frame,frame.height>420?640:420,frame.height>420?460:265])
  ].filter(([,frame])=>frame);

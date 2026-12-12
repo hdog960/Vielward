@@ -245,6 +245,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.northwatchMemorialReady), true, "The original Northwatch tree memorial must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.worldscarStonesReady), true, "All original Worldscar standing stone profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.thawCampSceneryReady), true, "The Thawline shelter and provision stack must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.coldpineLodgeSceneryReady&&window.VeilwardIllustration.coldpineLodgeSprucesReady), true, "The native Coldpine lodge, firewood and spruce must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.smugglersThresholdReady&&window.VeilwardRasterPilot.smugglersSceneryReady), true, "The native cave threshold, brazier and fuel must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.marketStallsReady), true, "Both market tent paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
@@ -262,7 +263,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 340, "Native paintings cover the Worldscar court, Thawline shelter and Smuggler’s Hollow threshold");
+ assert.equal(winter.regionalGround.length, 342, "Native paintings cover the original Coldpine lodge and its snowy verge");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -1210,7 +1211,51 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("smugglers-native-cave-night",{...await visitSmugglersThreshold([66843,37461,true]),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,119,"All regional ground sheets must decode at the gameplay camera");
+ const visitColdpineLodge=([x,y,kind,depth])=>page.evaluate(async ([x,y,kind,depth])=>{
+  const world=window.surveyStream;
+  const point=world.footprint.safePoint(x,y);
+  const lodge=world.setpieces.objects.find(object=>object.anchor==="colp_lodge"&&object.kind==="snow_cottage");
+  if(!lodge||!world.blocked(lodge.x,lodge.y)||world.blocked(point.x,point.y))
+   throw Error("The original Coldpine lodge footprint and its passable court must remain intact");
+  Object.assign(world.player,point,{moving:false});
+  const {zoom,anchorY,centerX=point.x,landmark}=world.framing(innerWidth,innerHeight);
+  const cameraX=centerX-innerWidth/(zoom*2),cameraY=point.y-innerHeight*anchorY/zoom;
+  Object.assign(world.camera,{x:cameraX,y:cameraY});
+  await world.prepareGround(point.x,point.y,innerWidth/zoom+1400,innerHeight/zoom+1200);
+  world.warm(point.x,point.y,1900,1040);
+  const sources=world.art.diagnostics().residentGroundSources;
+  if(!kind)return {...point,zoom,sources};
+  const object=kind==="snow_cottage"?lodge:world.setpieces.objects.find(object=>object.anchor==="colp_lodge"&&object.kind===kind);
+  const frame=object&&world.raster.coldpineLodgeFrame(object);
+  if(!frame)throw Error("Expected native lodge or firewood at its original position");
+  const left=(frame.left-cameraX)*zoom,right=left+frame.width*zoom;
+  const top=(frame.top-cameraY)*zoom,bottom=top+frame.height*zoom;
+  const layer=document.createElement("canvas").getContext("2d");
+  const foreground=world.raster.drawArchitectureForeground(layer,world.player,world.setpieces.objects);
+  if(kind==="snow_cottage"&&(depth?foreground!==1:
+     foreground!==0||landmark!=="coldpine_lodge_shelter"||top<24||bottom>=innerHeight||left<0||right>innerWidth))
+   throw Error("The Coldpine lodge roof must cover the player behind it and stay fully in frame from the front");
+  return {...point,zoom,landmark,sources,foreground,art:{left,top,right,bottom}};
+ },[x,y,kind,depth]);
+ for(const [name,x,y,kind,source,depth=false] of [
+  ["coldpine-native-lodge-arrival",14760,9480,"","footing"],
+  ["coldpine-native-lodge-front",14600,9820,"snow_cottage","footing"],
+  ["coldpine-native-lodge-depth",14649,9522,"snow_cottage","footing",true],
+  ["coldpine-native-lodge-firewood",15145,9865,"woodpile","footing"],
+  ["coldpine-native-lodge-snow-verge",14930,9300,"","snow_verge"]
+ ]){
+  const view=await visitColdpineLodge([x,y,kind,depth]);
+  const url=`./assets/veilward_coldpine_lodge_${source}.webp?v=1`;
+  assert.ok(view.sources.includes(url),`The native Coldpine lodge surface must be available at ${name}`);
+  if(name==="coldpine-native-lodge-arrival")assert.ok(view.zoom>=.775,"The Coldpine Atlas arrival keeps its usual travel scale");
+  preparedSources.add(url);
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("coldpine-native-lodge-front-night",{...await visitColdpineLodge([14600,9820,"snow_cottage",false]),backingPixels,deviceScaleFactor:2});
+ await capture("coldpine-native-lodge-court-night",{...await visitColdpineLodge([14760,9480,"",false]),backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,121,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);
