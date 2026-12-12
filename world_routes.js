@@ -7,11 +7,13 @@
 const VERSION="1.3.32",TAU=Math.PI*2;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ROUTE_MATERIAL="./assets/veilward_route_materials.webp?v=1";
+const ASCENT_STONES="./assets/veilward_ascent_stones.webp?v=1";
 const MATERIAL_PIXELS=128;
-let materialTiles=null,materialLoad=null;
+const STONE_WIDTH=448,STONE_HEIGHT=144;
+let materialTiles=null,ascentStones=null,materialLoad=null;
 function loadMaterials(){
  if(materialLoad)return materialLoad;
- materialLoad=new Promise(resolve=>{
+ const materials=new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
    const size=MATERIAL_PIXELS;
@@ -30,6 +32,16 @@ function loadMaterials(){
   image.onerror=()=>resolve(false);
   image.src=ROUTE_MATERIAL
  }).catch(()=>false);
+ const stones=new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>{
+   if(image.naturalWidth===STONE_WIDTH*2&&image.naturalHeight===STONE_HEIGHT*2)ascentStones=image;
+   resolve()
+  };
+  image.onerror=()=>resolve();
+  image.src=ASCENT_STONES
+ }).catch(()=>{});
+ materialLoad=Promise.all([materials,stones]).then(([ready])=>ready);
  return materialLoad
 }
 const palettes={
@@ -49,13 +61,13 @@ const deckTypes={
  stone:{bed:"#a1a9a0",dark:"#58625d",trim:"#c2cec4",rail:null,joint:"#748178",spacing:54,kind:"causeway"}
 };
 const crownAscent={material:"limestone",grit:"rgba(103,81,53,.23)",face:"rgba(71,57,41,.69)",rim:"rgba(190,165,115,.40)",
- slabs:["#91846b","#89775c","#a29274","#9a8c71"]};
+ slabs:["#91846b","#89775c","#a29274","#9a8c71"],sprite:2,pitch:82,flight:330};
 const scarAscent={material:"slate",grit:"rgba(100,90,117,.22)",face:"rgba(57,48,69,.68)",rim:"rgba(184,169,190,.38)",
- slabs:["#858194","#706a81","#918899","#7a738b"]};
+ slabs:["#858194","#706a81","#918899","#7a738b"],sprite:3,pitch:75,flight:470};
 const northwatchAscent={material:"limestone",grit:"rgba(99,119,133,.24)",face:"rgba(57,67,81,.64)",rim:"rgba(201,222,235,.42)",
- slabs:["#a1acb0","#8e9da7","#b1bdc2","#9aa1a6"]};
+ slabs:["#a1acb0","#8e9da7","#b1bdc2","#9aa1a6"],sprite:0,pitch:78,flight:420};
 const fallsAscent={material:"limestone",grit:"rgba(77,84,58,.25)",face:"rgba(57,56,42,.71)",rim:"rgba(189,188,145,.38)",
- slabs:["#969071","#887f67","#a49b7f","#817c61"],pitch:82,flight:495};
+ slabs:["#969071","#887f67","#a49b7f","#817c61"],sprite:1,pitch:82,flight:495};
 const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownAscent],["oldroad_tower--oldroad_e",crownAscent],
  ["worldscar_stairs--worldscar_ring",scarAscent],["worldscar_ring--worldscar_return",scarAscent],
  ["northwatch_stairs--northwatch_plaza",northwatchAscent]]);
@@ -209,6 +221,16 @@ function create(model,geometry,options={}){
    e.kind!=="switchback"&&e.slope!=="switchback"
  }
  const treads=new Map(roads.filter(unbuiltTread).map(road=>[road.id,makeTread(road)]));
+ const ascentBeds=new Map(roads.filter(road=>erodedAscents.has(road.id)||woodland?.treatsStair(road))
+  .map(road=>[road.id,makeTread(road)]));
+ function treadOutline(samples,factor){
+  const outline=samples.map(({x,y,nx,ny,left})=>[x-nx*left*factor,y-ny*left*factor]);
+  for(let i=samples.length-1;i>=0;i--){
+   const {x,y,nx,ny,right}=samples[i];
+   outline.push([x+nx*right*factor,y+ny*right*factor])
+  }
+  return outline
+ }
  function wearStations(samples,seed){
   const stamps=[];
   for(let i=1;i<samples.length;i+=3+Math.floor(hash(i,seed,79)*5))stamps.push(samples[i]);
@@ -258,12 +280,7 @@ function create(model,geometry,options={}){
   for(const samples of ranges){
    if(samples.length<2)continue;
    function band(factor,style,alpha){
-    const outline=samples.map(({x,y,nx,ny,left})=>[x-nx*left*factor,y-ny*left*factor]);
-    for(let i=samples.length-1;i>=0;i--){
-     const {x,y,nx,ny,right}=samples[i];
-     outline.push([x+nx*right*factor,y+ny*right*factor])
-    }
-    line(ctx,outline);ctx.closePath();ctx.fillStyle=style;ctx.globalAlpha=alpha;ctx.fill()
+    line(ctx,treadOutline(samples,factor));ctx.closePath();ctx.fillStyle=style;ctx.globalAlpha=alpha;ctx.fill()
    }
    band(1,shoulder,packed?.09:forest||cold||heath?.10:.125);
    band(.81,shoulder,packed||forest||cold||heath?.12:.19);
@@ -325,7 +342,17 @@ function create(model,geometry,options={}){
   const stoneTexture=materialPattern(ctx,stone.material,e.path[0],routeSeed%37,.80,.71);
   ctx.save();
   // Open joints and low landings show the painted hillside through the walk.
-  strokePath(ctx,e.path,stone.grit,radius*.77);
+  const bed=ascentBeds.get(e.id);
+  if(ascentStones&&bed?.length>1){
+   for(const [width,opacity] of [[1.58,.31],[1.25,.49],[.97,.65]]){
+    line(ctx,treadOutline(bed,width));ctx.closePath();
+    ctx.globalAlpha=opacity;ctx.fillStyle=stone.grit;ctx.fill()
+   }
+   if(stoneTexture){
+    ctx.globalAlpha=.10;ctx.fillStyle=stoneTexture;ctx.fill()
+   }
+   ctx.globalAlpha=1
+  }else strokePath(ctx,e.path,stone.grit,radius*.77);
   for(const [a,b,prior,length] of e.parts){
    if(length<1||!closeTo(bounds,a,b,170))continue;
    const riseX=(b[0]-a[0])/length,riseY=(b[1]-a[1])/length;
@@ -335,12 +362,24 @@ function create(model,geometry,options={}){
     const wear=hash(Math.floor(distance/19),routeSeed,73);
     const drift=roadNoise(distance,303,routeSeed,81)-.5;
     const left=radius*(.41+.20*wear+drift*.28),right=radius*(.41+.16*wear-drift*.31);
-    const x=a[0]+riseX*position-riseY*radius*drift*.42;
-    const y=a[1]+riseY*position+riseX*radius*drift*.42;
+    const x=a[0]+riseX*position-riseY*radius*drift*.68;
+    const y=a[1]+riseY*position+riseX*radius*drift*.68;
     if(!closeTo(bounds,[x,y],[x,y],radius+78))continue;
     const flight=roadNoise(distance,stone.flight??390,routeSeed,17);
     const landing=flight<.35||position<pitch||position>length-pitch;
     const depth=pitch*(landing?.39:.29+.11*wear),skew=(wear-.5)*depth*.7;
+    if(!landing&&ascentStones){
+     const width=(left+right)*(1.07+wear*.22),height=pitch*(.66+wear*.20);
+     ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=.75+wear*.18;
+     ctx.translate(x,y);
+     // The painted lip faces downhill along the same physical stair.
+     ctx.rotate(Math.atan2(riseX*uphill,-riseY*uphill)+(wear-.5)*.24);
+     if(hash(i,routeSeed,49)>.5)ctx.scale(-1,1);
+     ctx.drawImage(ascentStones,(stone.sprite%2)*STONE_WIDTH,Math.floor(stone.sprite/2)*STONE_HEIGHT,
+      STONE_WIDTH,STONE_HEIGHT,-width*.5,-height*.5,width,height);
+     ctx.restore();
+     continue
+    }
     const point=(across,along)=>[x-riseY*across+riseX*along*uphill,y+riseX*across+riseY*along*uphill];
     const top=[point(-left*.91,-depth+skew),point(right*.83,-depth-skew),point(right,depth*.23),
      point(right*(.53+.24*wear),depth+skew),point(-left*(.69+.26*wear),depth),point(-left,depth*.02)];
@@ -348,7 +387,7 @@ function create(model,geometry,options={}){
      const face=[top[0],top[1],point(right*.79,-depth-skew-8-wear*9),point(-left*.89,-depth+skew-8-wear*6)];
      line(ctx,face);ctx.closePath();ctx.fillStyle=stone.face;ctx.fill()
     }
-    ctx.globalAlpha=landing?.31:.78;
+    ctx.globalAlpha=landing?.24:.78;
     line(ctx,top);ctx.closePath();ctx.fillStyle=stone.slabs[Math.floor(wear*stone.slabs.length)];ctx.fill();
     if(stoneTexture){ctx.globalAlpha=landing?.18:.46;ctx.fillStyle=stoneTexture;ctx.fill()}
     segment(ctx,top[3],top[4],stone.rim,3+wear*2);
@@ -781,5 +820,6 @@ function create(model,geometry,options={}){
  return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,draw,drawDebug,
   get naturalTreads(){return !!materialTiles&&typeof DOMMatrix!=="undefined"}}
 }
-window.VeilwardRoutes={version:VERSION,create,deckTypes,loadMaterials,get materialsReady(){return !!materialTiles}};
+window.VeilwardRoutes={version:VERSION,create,deckTypes,loadMaterials,
+ get materialsReady(){return !!materialTiles},get ascentStonesReady(){return !!ascentStones}};
 })();
