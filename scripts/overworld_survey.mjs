@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 166, "The regional paintings follow the Falls trail to the Mossmere west landing");
+ assert.equal(winter.regionalGround.length, 171, "The regional paintings include the Stoneford thaw, dry banks and shallow current");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -613,6 +613,10 @@ try {
   ["mossmere-causeway-east-water","island--mossmere_e",.714],
   ["mossmere-causeway-east-landing","island--mossmere_e",.869],
   ["mossmere-causeway-meadow","island--mossmere_e",.955],
+  ["stoneford-west-thaw","ford_w--ford_e",.11],
+  ["stoneford-west-dry-loam","ford_w--ford_e",.40],
+  ["stoneford-east-pebbled-bank","ford_w--ford_e",.75],
+  ["stoneford-east-woodland-verge","ford_w--ford_e",.956],
   ["falls-mossmere-deep-loam","falls_w--mossmere_w",.36],
   ["falls-mossmere-slate-bend","falls_w--mossmere_w",.50],
   ["falls-mossmere-fern-glade","falls_w--mossmere_w",.64],
@@ -664,7 +668,18 @@ try {
    await tap("#pauseBtn");await tap("#lightPreviewBtn");
   }
  }
- assert.equal(preparedSources.size,56,"All fifty-six regional ground sheets must decode at the gameplay camera");
+ const stoneford=await routeVisit("stoneford_shallows",2,true);
+ assert.equal(await page.evaluate(()=>{
+  const world=window.surveyStream;
+  const {residentGroundSources,paintedStonefordBanks}=world.art.diagnostics();
+  return window.VeilwardRoutes.stonefordReady&&paintedStonefordBanks>=12&&
+   residentGroundSources.includes("./assets/veilward_stoneford_current.webp?v=1");
+ }),true,"The cropped stepping stones, source-bank contacts and shallow current must decode offline");
+ await capture("phone-stoneford-shallows",{...stoneford,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("night-stoneford-shallows",{...stoneford,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,58,"All fifty-eight regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

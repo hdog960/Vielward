@@ -11,9 +11,11 @@ const ASCENT_STONES="./assets/veilward_ascent_stones.webp?v=1";
 const NORTHWATCH_LOOP_STONES="./assets/veilward_northwatch_loop_steps.webp?v=1";
 const CROWN_EAST_STONES="./assets/veilward_crown_east_steps.webp?v=1";
 const RAVINE_DECK="./assets/veilward_ravine_rope_deck.webp?v=1";
+const STONEFORD_STONES="./assets/veilward_stoneford_steps.webp?v=1";
+const FORD_STONE_WIDTH=1672,FORD_STONE_HEIGHT=280;
 const MATERIAL_PIXELS=128;
 const STONE_WIDTH=448,STONE_HEIGHT=144,RAVINE_DECK_WIDTH=1400,RAVINE_DECK_HEIGHT=331;
-let materialTiles=null,ascentStones=null,northwatchLoopStones=null,crownEastStones=null,ravineDeck=null,materialLoad=null;
+let materialTiles=null,ascentStones=null,northwatchLoopStones=null,crownEastStones=null,ravineDeck=null,fordStones=null,materialLoad=null;
 function loadRouteSheet(source,width,height){
  return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -46,9 +48,10 @@ function loadMaterials(){
  materialLoad=Promise.all([materials,loadRouteSheet(ASCENT_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
   loadRouteSheet(NORTHWATCH_LOOP_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
   loadRouteSheet(CROWN_EAST_STONES,STONE_WIDTH*2,STONE_HEIGHT*2),
-  loadRouteSheet(RAVINE_DECK,RAVINE_DECK_WIDTH,RAVINE_DECK_HEIGHT)])
-  .then(([ready,stones,loopStones,eastStones,ropeDeck])=>{
-   ascentStones=stones;northwatchLoopStones=loopStones;crownEastStones=eastStones;ravineDeck=ropeDeck;
+  loadRouteSheet(RAVINE_DECK,RAVINE_DECK_WIDTH,RAVINE_DECK_HEIGHT),
+  loadRouteSheet(STONEFORD_STONES,FORD_STONE_WIDTH,FORD_STONE_HEIGHT)])
+  .then(([ready,stones,loopStones,eastStones,ropeDeck,ford])=>{
+   ascentStones=stones;northwatchLoopStones=loopStones;crownEastStones=eastStones;ravineDeck=ropeDeck;fordStones=ford;
    return ready
   });
  return materialLoad
@@ -112,6 +115,7 @@ function create(model,geometry,options={}){
  }));
  const bridgeSpans=new Map(crossings.filter(c=>c.wetSpan&&
   (c.kind==="bridge"||woodland?.mossmere&&c.id==="island--mossmere_e")).map(c=>[c.id,c.wetSpan]));
+ const fordSpan=crossings.find(c=>c.kind==="ford")?.wetSpan;
  const categorized={bridges:crossings.filter(c=>c.kind==="bridge").length,
   fords:crossings.filter(c=>c.kind==="ford").length,
   causeways:crossings.filter(c=>c.kind==="causeway").length,
@@ -214,7 +218,11 @@ function create(model,geometry,options={}){
  const woodlandLoam={material:"earth",shade:"55,56,39",dust:"135,113,76",contrast:.24};
  const fallsBankWear={material:"earth",shade:"70,57,42",dust:"170,144,105",contrast:.34};
  const fallsSouthWear={material:"earth",shade:"62,53,43",dust:"151,128,91",contrast:.31};
+ const fordWear={material:"slate",shade:"61,57,52",dust:"162,143,115",contrast:.31};
  const weatheredTrails=new Map([
+  ["ford_w--ford_e",[fordWear,[[0,0,.68],[.09,-.60,.73],[.21,.71,.50],[.30,.18,.39],
+   [.40,-.73,.74],[.51,.48,.56],[.55,.04,.13],[.61,0,0],[.69,0,0],[.73,-.24,.20],
+   [.82,.73,.81],[.91,-.58,.57],[1,0,.74]]]],
   ["village--bridge_w",[eastLaneWear,[[0,0,.48],[.10,-.62,.81],[.20,.76,.73],[.31,.38,.27],
    [.42,-.76,.62],[.49,-.24,.14],[.61,.79,.80],[.74,.35,.56],[.87,-.68,.59],[1,0,.84]]]],
   ["north_bridge_e--northwatch_stairs",[frozenWear,[[0,0,.65],[.19,-.72,.73],[.39,.68,.54],
@@ -336,7 +344,7 @@ function create(model,geometry,options={}){
   return !e.crossing&&e.kind!=="stairs"&&e.slope!=="stairs"&&
    e.kind!=="switchback"&&e.slope!=="switchback"
  }
- const treads=new Map(roads.filter(unbuiltTread).map(road=>[road.id,makeTread(road)]));
+ const treads=new Map(roads.filter(road=>unbuiltTread(road)||road.kind==="ford").map(road=>[road.id,makeTread(road)]));
  const ascentBeds=new Map(roads.filter(road=>erodedAscents.has(road.id)||woodland?.treatsStair(road))
   .map(road=>[road.id,makeTread(road)]));
  function treadOutline(samples,factor){
@@ -763,7 +771,23 @@ function create(model,geometry,options={}){
   segment(ctx,points[0],points[1],style.trim,5);
   segment(ctx,points[3],points[2],style.trim,5)
  }
+ function paintStoneford(ctx,e,bounds){
+  if(!fordSpan||!fordStones||e.parts.length!==1)return false;
+  const [[a,b]]=e.parts,heading=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  const start=fordSpan.first-120,end=fordSpan.last+120,width=e.halfWidth*2.15;
+  // Wet stone caps extend into both dry shoulders of the original crossing.
+  ctx.save();ctx.translate(...a);ctx.rotate(heading);ctx.beginPath();
+  ctx.rect(-40,-width,fordSpan.first+45,width*2);
+  ctx.rect(fordSpan.last-5,-width,e.total-fordSpan.last+45,width*2);
+  ctx.clip();ctx.rotate(-heading);ctx.translate(-a[0],-a[1]);
+  paintTread(ctx,e,bounds);ctx.restore();
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(...a);ctx.rotate(heading);
+  ctx.shadowColor="rgba(24,32,28,.60)";ctx.shadowBlur=6;ctx.shadowOffsetY=3;
+  ctx.drawImage(fordStones,start,-width*.5,end-start,width);
+  ctx.restore();return true
+ }
  function deck(ctx,e,bounds){
+  if(e.kind==="ford"&&paintStoneford(ctx,e,bounds))return;
   const style=deckTypes[e.deck]||deckTypes.wooden;
   if(!style)throw Error("Unknown crossing deck "+e.id);
   // Layered structural underside and real worn deck; source centerline,
@@ -1002,5 +1026,5 @@ function create(model,geometry,options={}){
   get naturalTreads(){return !!materialTiles&&typeof DOMMatrix!=="undefined"}}
 }
 window.VeilwardRoutes={version:VERSION,create,deckTypes,loadMaterials,
- get materialsReady(){return !!materialTiles},get ascentStonesReady(){return !!ascentStones}};
+ get materialsReady(){return !!materialTiles},get stonefordReady(){return !!fordStones},get ascentStonesReady(){return !!ascentStones}};
 })();

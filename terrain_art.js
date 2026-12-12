@@ -57,6 +57,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_return_ground.webp?v=1",[.13,.38,.63,.88]],
  ["falls_w--falls_e","./assets/veilward_falls_landings_ground.webp?v=1",[.08,.45,.81]],
  ["ford_w--falls_w","./assets/veilward_falls_north_bank_ground.webp?v=1",[.89]],
+ ["ford_w--ford_e","./assets/veilward_stoneford_banks_ground.webp?v=1",[.11,.40,.75,.956],[1850,1040]],
+ ["ford_w--ford_e","./assets/veilward_stoneford_current.webp?v=1",[.6197],[1780,1000],"ford-current"],
  ["falls_w--mossmere_w","./assets/veilward_falls_south_bank_ground.webp?v=1",[.125]],
  ["falls_w--mossmere_w","./assets/veilward_falls_south_loam.webp?v=1",[.255],[1820,1030]],
  ["falls_w--mossmere_w","./assets/veilward_falls_mossmere_west_ground.webp?v=1",[.36,.50,.64,.78,.924],[1840,1035]],
@@ -278,7 +280,9 @@ function loadWaterMaterials(){
  }).catch(()=>false);
  return waterLoad
 }
-let shoreAtlas=null,fallsBankAtlas=null,shoreLoad=null;
+const FORD_SILT="./assets/veilward_stoneford_silt.webp?v=1";
+const FORD_SILT_WIDTH=1490,FORD_SILT_HEIGHT=215;
+let shoreAtlas=null,fallsBankAtlas=null,stonefordSilt=null,shoreLoad=null;
 function loadShoreSheet(url,width,height){
  return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -290,8 +294,9 @@ function loadShoreSheet(url,width,height){
 function loadShoreScenery(){
  if(!shoreLoad)shoreLoad=Promise.all([
   loadShoreSheet(SHORE_SCENERY,SHORE_WIDTH*2,SHORE_HEIGHT*2),
-  loadShoreSheet(FALLS_BANKS,FALLS_BANK_WIDTH,FALLS_BANK_HEIGHT*2)
- ]).then(([shore,falls])=>{shoreAtlas=shore;fallsBankAtlas=falls;return !!shoreAtlas});
+  loadShoreSheet(FALLS_BANKS,FALLS_BANK_WIDTH,FALLS_BANK_HEIGHT*2),
+  loadShoreSheet(FORD_SILT,FORD_SILT_WIDTH,FORD_SILT_HEIGHT*3)
+ ]).then(([shore,falls,ford])=>{shoreAtlas=shore;fallsBankAtlas=falls;stonefordSilt=ford;return !!shoreAtlas});
  return shoreLoad
 }
 const REGION_TILE=384, REGION_CELL=16, REGION_COLUMNS=4, REGION_PERIOD=REGION_TILE/REGION_CELL;
@@ -467,6 +472,7 @@ function create(model,geometry,options={}){
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const fallsChannel=frostbridge?.line.slice(6)||[];
  const chasmReach=waterPaintingReach(chasm),fallsReach=waterPaintingReach(frostbridge,fallsChannel);
+ const fordWaterClip=waterPaintingReach(frostbridge)?.clip;
  const waterPaintingReaches=new Map([["smugglers_chasm",chasmReach],["frostbridge_river",fallsReach]]);
  const lane=roads.find(road=>road.id==="village--bridge_w");
  const ridgeDistance=(lane?.total??0)*.77;
@@ -521,6 +527,7 @@ function create(model,geometry,options={}){
    Math.max(...areas.map(area=>area.bounds[2])),Math.max(...areas.map(area=>area.bounds[3]))];
   return [{url,layer,rows:stations.length,areas,bounds,panels:null,request:null,failed:false,usedAt:0}]
  });
+ const fordCurrent=regionalGround.find(sheet=>sheet.layer==="ford-current");
  function prepareGround(bounds){
   const now=Date.now();
   let pending;
@@ -735,7 +742,7 @@ function create(model,geometry,options={}){
      if(water(x+nx*(along-side*26),y+ny*(along-side*26),0)?.id!==frostbridge.id||
         water(x+nx*(along+side*27),y+ny*(along+side*27),0))continue;
      const variation=hash(i*121+j,j+side*413,91);
-     marks.push({x:bankX,y:bankY,angle,width:width[0]+variation*width[1],height:depth[0]+variation*depth[1],
+     marks.push({x:bankX,y:bankY,angle,side,width:width[0]+variation*width[1],height:depth[0]+variation*depth[1],
       opacity:fade*(pigment[0]+variation*pigment[1])})
     }
    }
@@ -745,6 +752,9 @@ function create(model,geometry,options={}){
  const frostMarks=crossingBankMarks("frostbridge_main",{reach:810,spacing:45,width:[28,29],depth:[25,22],pigment:[.19,.27]});
  const northwatchMarks=hollowreach?.northwatchDeckReady?crossingBankMarks("northwatch_span",{
   reach:840,spacing:44,width:[35,36],depth:[32,33],pigment:[.25,.29],submerged:true
+ }):[];
+ const stonefordMarks=stonefordSilt?crossingBankMarks("stoneford_shallows",{
+  reach:1060,spacing:51,width:[52,64],depth:[56,57],pigment:[.24,.37],submerged:true
  }):[];
  const fallsMarks=woodland?.fallsDeckReady?crossingBankMarks("falls_bridge",{
   reach:980,spacing:42,width:[48,49],depth:[48,53],pigment:[.32,.39],submerged:true
@@ -816,6 +826,18 @@ function create(model,geometry,options={}){
   });
   if(bankClear)paintedFallsBanks.push({...station,x,y,side,bounds:paintingBounds({...station,x,y})})
  }
+ const paintedStonefordBanks=stonefordSilt?crossingBankMarks("stoneford_shallows",{
+  reach:1210,spacing:201,width:[238,116],depth:[64,23],pigment:[.83,.17],submerged:true
+ }).filter(o=>{
+  const tx=Math.cos(o.angle),ty=Math.sin(o.angle),nx=-ty*o.side,ny=tx*o.side;
+  return [-.42,0,.42].every(part=>{
+   const x=o.x+tx*o.width*part,y=o.y+ty*o.width*part;
+   const dryX=x+nx*29,dryY=y+ny*29;
+   return !geometry.nearRoad(x,y,undefined,23)&&!geometry.obstacle(dryX,dryY,10)&&
+    !geometry.waterFootprintAt(dryX,dryY,3)&&geometry.waterFootprintAt(x-nx*27,y-ny*27,0)?.id===frostbridge.id&&
+    (!footprint||footprint.onLand(dryX,dryY))
+  })
+ }):[];
  function paintShoreArtwork(ctx,bounds){
   if(typeof ctx.rotate!=="function")return;
   if(shoreAtlas)for(const o of shoreArtwork){
@@ -825,6 +847,15 @@ function create(model,geometry,options={}){
    ctx.translate(o.x,o.y);ctx.rotate(o.angle);ctx.scale(1,-o.side);
    ctx.drawImage(shoreAtlas,(o.cell%2)*SHORE_WIDTH,Math.floor(o.cell/2)*SHORE_HEIGHT,
     SHORE_WIDTH,SHORE_HEIGHT,-o.width*.5,-o.height,o.width,o.height);
+   ctx.restore()
+  }
+  for(const [i,o] of paintedStonefordBanks.entries()){
+   if(!inBounds([[o.x,o.y]],bounds,o.width*.55))continue;
+   ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=o.opacity;
+   ctx.translate(o.x,o.y);ctx.rotate(o.angle);ctx.scale(1,-o.side);
+   const cell=o.side===1?i%2:1+i%2;
+   ctx.drawImage(stonefordSilt,0,cell*FORD_SILT_HEIGHT,FORD_SILT_WIDTH,FORD_SILT_HEIGHT,
+    -o.width*.5,-o.height*.57,o.width,o.height);
    ctx.restore()
   }
   for(const o of paintedFallsBanks){
@@ -955,6 +986,11 @@ function create(model,geometry,options={}){
    }
   }
   ctx.restore();
+  if(fordWaterClip&&fordCurrent?.panels&&groundIntersects(fordCurrent.bounds,bounds)){
+   ctx.save();ctx.clip(fordWaterClip);
+   drawGameplayGround(ctx,bounds,"ford-current");
+   ctx.restore()
+  }
   if(fallsReach?.clip){
    ctx.save();ctx.clip(fallsReach.clip);
    drawGameplayGround(ctx,bounds,"falls-current");
@@ -1666,6 +1702,7 @@ function create(model,geometry,options={}){
   paintCrossingMargins(ctx,bounds,frostMarks,["173,200,213","151,181,199","130,166,185"]);
   paintCrossingMargins(ctx,bounds,northwatchMarks,["160,189,205","135,174,194","133,167,190"]);
   paintCrossingMargins(ctx,bounds,fallsMarks,["55,75,66","68,91,74","65,93,85"]);
+  paintCrossingMargins(ctx,bounds,stonefordMarks,["77,86,66","91,102,80","69,81,67"]);
   paintShoreArtwork(ctx,bounds);
   hollowreach?.paintVerges(ctx,bounds);
   woodland?.paintVerges(ctx,bounds);
@@ -1718,7 +1755,7 @@ function create(model,geometry,options={}){
   workerGroundSheets:typeof ImageBitmap==="function"?resident.filter(sheet=>sheet.panels[0].image instanceof ImageBitmap).length:0,
   groundBitmapCount:groundBitmaps.size,groundBitmapLimit:MAX_GROUND_BITMAPS,
   biomeCount:Object.keys(biomeMaterial).length,
-  continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,paintedFallsBanks:paintedFallsBanks.length,
+  continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,paintedFallsBanks:paintedFallsBanks.length,paintedStonefordBanks:paintedStonefordBanks.length,
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
   hollowreachShoreCount:hollowreach?.shoreCount||0,
   woodlandJourney:!!woodland,woodlandRouteFloor:!!woodland?.routeFloorReady,woodlandFallsDeck:!!woodland?.fallsDeckReady,
