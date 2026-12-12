@@ -89,6 +89,12 @@ The Falls climb packs three original 1,672 × 941 terrain paintings in a 1,672 �
 
 Heatherwood’s native base atlas is 2,304 × 1,152. It packs two repeating 1,152-square crops from original ImageGen outputs `610d39c3-e456-43fd-aad7-35dcdf9afd9c` and `9148c21e-267f-4001-9aed-7bf8985c5eed`. The exported WebP SHA-256 is `410689b659749a10b15068244ba230c82c415a2b91b8e899f1cf26d25532cdb4`.
 
+R216 uses `f830b211-b5b1-438a-a763-3bfd60337f6c` and `73df7589-fa25-41c0-a434-bdcf269b3817` for the open Thawline’s frost and loam. The four bare birch, willow and sallow variants use `024536ec-5b37-4092-961c-0f30b8bc0651` with measured pivots at their roots.
+
+R217 uses `78fa18ec-e7bc-4611-8915-6391a8095988` and `896b16c6-f2b7-4213-83d6-e7e9fd02e9f6` for Northwatch’s rime and shale. Northwatch stones and low cairns come from `85abb6f8-fe3c-4e4f-82b4-d21842d826ca` and `876c5d64-d6fd-49fb-b4a1-7305b9111334`. The two kinds of railing use original timber from `c25ecce6-002f-4f27-baea-dec381ccf8cf` and `83ef88f2-f1ad-4237-9d49-78d2845193c6` with posts placed along the original blocking segments.
+
+R218 uses `90a4e779-4c31-4957-8531-54e3ba2f5f87` and `81dcfac5-6da0-4573-9856-2e39d87892ba` for the native Ravine loam and shale. The four low masonry fragments use `7421578b-140c-4ebb-8aaf-7e8ed09e14ed` with measured ground pivots on existing ruin contacts.
+
 The new sprites were generated specifically for Veilward in this session with OpenAI ImageGen from original text descriptions. No reference image, game screenshot, third-party pack or downloaded asset was used as input. The delivery files are WebP sprites and edge-blended surface or scene paintings at the documented native resolutions. They are project artwork, with no separate third-party asset licensor or stock license. Existing asset provenance stays in the protected manifest and source art records.
 
 | Asset | Native layout and source anchors | SHA-256 |
@@ -224,6 +230,13 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_worldscar_approach_foothill.webp` | 1672 × 2823. Three fine rock paintings below the existing monument climbs. | `fe8cd4903a540d6c1d32e9f5c9ee556b008806e916ac98f73df15ef3e2d54a6e` |
 | `assets/veilward_worldscar_approach_trees.webp` | 2304 × 832. Two pine silhouettes and a rowan rooted at original foothill tree contacts. | `4b2b00da0e1acad70f0b97504cd2ba41d7847ea6a88ffd1a77f75a166daa92ae` |
 | `assets/veilward_close_winter_floor.webp` | 2304 × 768. Separate native snow, exposed frost and thawed soil at twice the prior source density. | `3ea72ec57d1f2dc0d68b09bfa8953f146847f6cc1b1a30b6a445074cdf55ac0d` |
+| `assets/veilward_thawline_open_ground.webp` | 2304 × 1152. Native fine frost and thawed clay on both dry Thawline banks. | `7f9bfe6c2d107317467f71b4b280080621d0a351d3f714d58a2fe4ade69426a8` |
+| `assets/veilward_thawline_field_trees.webp` | 960 × 1080. Four original bare tree profiles using existing field roots. | `48931f1b99b9cfe58459b40e2a23fc221fda21573d4e5ad7e901aae664b67963` |
+| `assets/veilward_northwatch_open_bench.webp` | 2304 × 1152. Native rime and exposed slate across the Northwatch bench. | `6adb8aef3c4819ed9d7ff348859ef253d321d2c789fd35c2cd9fcfd573f069fb` |
+| `assets/veilward_northwatch_bench_stones.webp` | 832 × 1024. Four low stones and four cairns seated at existing source contacts. | `62039bf8603f899140395b968450e4e01b846eb061e6681c47ebd121554aa12d` |
+| `assets/veilward_northwatch_ravine_rails.webp` | 1024 × 1280. Upright posts and timber beams for the four original physical rails. | `2a38369c6cc8fcbd375e025f56393a90dddad26a2bc8851f111c6a204ea1466b` |
+| `assets/veilward_ravine_open_ground.webp` | 2304 × 1152. Fine loam and exposed shale clipped to the dry Ravine floor. | `d320adc0c016ddfe07f3f364691a0098f2c46a4f5a421937877f907cb8fca4f4` |
+| `assets/veilward_ravine_field_rubble.webp` | 880 × 656. Four low masonry fragments seated at existing Ravine ruin contacts. | `e91079061c41241591e119639b178e1bec16eeba7f1cb637b6066b40c33cd5fe` |
 | `assets/veilward_hollowreach_open_snow.webp` | 2304 × 1152. Native wind-packed snow and exposed frost. | `d6b34339a8fe62db28b24e489865d6230713b9944d98821033627478254b6446` |
 | `assets/veilward_hollowreach_snowfield_spruces.webp` | 768 × 1056. Four profiles with measured trunk contacts. | `7470406933c76b84f721e0598da1f9ad863f76bb9f7a976ec6444b0d1af8e5fe` |
 | `assets/veilward_hollowreach_fieldstones.webp` | 800 × 480. Four low stone groups with measured ground contacts. | `d486d846b6ad9425e1c187dce002137258b8fdba246e7a28db48082569132410` |
