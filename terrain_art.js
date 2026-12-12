@@ -122,6 +122,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["cave_mouth","./assets/veilward_smugglers_south_footing.webp?v=1",[0],[2070,1190,660,-.07]],
  ["ravine_bridge_e--ravine_high","./assets/veilward_ravine_east_grade_ground.webp?v=1",[.15,.49,.83],[1840,1040]],
  ["smugglers_chasm","./assets/veilward_ravine_chasm_floor.webp?v=1",[.36,.54],[1820,425],"chasm"],
+ ["village","./assets/veilward_hollowreach_square_yard.webp?v=1",[0],[2080,1170,15,-.22],"village-court"],
+ ["village","./assets/veilward_hollowreach_square_flagstones.webp?v=1",[0],[895,505,-66,.14],"village-court"],
  ["village--bridge_w","./assets/veilward_hollowreach_east_lane_ground.webp?v=1",[.16,.36,.545]],
  ["village--village_south","./assets/veilward_hollowreach_south_snow.webp?v=1",[.072,.225,.379,.531],[2000,1190,0,0]],
  ["village--village_south","./assets/veilward_hollowreach_south_frost.webp?v=1",[.687,.840,.955],[2000,1190,0,0]],
@@ -1881,6 +1883,7 @@ function create(model,geometry,options={}){
    paintShoreArtwork(ctx,bounds);
    hollowreach?.paintVerges(ctx,bounds);
    woodland?.paintVerges(ctx,bounds);
+   drawGameplayGround(ctx,bounds,"village-court");
    if(raster)raster.drawVillageGround(ctx,bounds,setpieces?.objects||[]);
    if(routeArt)routeArt.draw(ctx,bounds);else drawRoads(ctx,bounds);
    // Actual boots have walked the original snowy roads; never stamp false paths.

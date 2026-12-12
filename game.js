@@ -205,7 +205,8 @@ async function toggleWorldPreview(){
    ...stream.geometry.solids.filter(s=>s.material==="lantern-post")
     .map(s=>({x:s.cx,y:s.cy-95,radius:163})),
    ...(stream.setpieces.objects||[]).filter(o=>["snow_cottage","brazier","forge_stall"].includes(o.kind))
-    .map(o=>({x:o.x,y:o.y-(o.kind==="snow_cottage"?112:72),radius:170}))
+    .flatMap(o=>stream.raster.hollowreachCottageLights?.(o)??
+      [{x:o.x,y:o.y-(o.kind==="snow_cottage"?112:72),radius:170}])
   ];
    worldPreview.enabled=true;worldPreview.lastDt=.016;worldPreview.showcaseIndex=-1;worldPreview.crossingIndex=-1;
   clearJoystick();closeAll();showWorldPreviewStatus(true);

@@ -246,6 +246,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.worldscarStonesReady), true, "All original Worldscar standing stone profiles must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.thawCampSceneryReady), true, "The Thawline shelter and provision stack must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.coldpineLodgeSceneryReady&&window.VeilwardIllustration.coldpineLodgeSprucesReady), true, "The native Coldpine lodge, firewood and spruce must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.hollowreachCottagesReady&&window.VeilwardRasterPilot.hollowreachShelterbeltReady), true, "The native Hollowreach cottages, terrace walls and shelterbelt must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.smugglersThresholdReady&&window.VeilwardRasterPilot.smugglersSceneryReady), true, "The native cave threshold, brazier and fuel must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.marketStallsReady), true, "Both market tent paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
@@ -263,14 +264,16 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 342, "Native paintings cover the original Coldpine lodge and its snowy verge");
+ assert.equal(winter.regionalGround.length, 344, "Native paintings cover the Hollowreach square and the original cottage footings");
  const hollowreachEntrySources=[
+  "./assets/veilward_hollowreach_square_yard.webp?v=1",
+  "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
   "./assets/veilward_hollowreach_northern_road.webp?v=1"
  ];
  assert.deepEqual(winter.residentGroundSources,hollowreachEntrySources,
-  "Hollowreach must open with the painted east lane and nearby southern snow prepared");
+  "Hollowreach must open with the cottage yard and its exit paintings prepared");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
@@ -1255,7 +1258,51 @@ try {
  await capture("coldpine-native-lodge-front-night",{...await visitColdpineLodge([14600,9820,"snow_cottage",false]),backingPixels,deviceScaleFactor:2});
  await capture("coldpine-native-lodge-court-night",{...await visitColdpineLodge([14760,9480,"",false]),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,121,"All regional ground sheets must decode at the gameplay camera");
+ const visitVillageSquare=([x,y,seed,view])=>page.evaluate(async ([x,y,seed,view])=>{
+  const world=window.surveyStream;
+  const point=world.footprint.safePoint(x,y);
+  const house=world.setpieces.objects.find(o=>o.kind==="snow_cottage"&&o.seed===seed);
+  if(!house||!world.blocked(house.x,house.y)||world.blocked(point.x,point.y))
+   throw Error("The original Hollowreach cottage footprint and the walkable court must remain intact");
+  Object.assign(world.player,point,{moving:false});
+  const {zoom,anchorY,centerX=point.x,landmark}=world.framing(innerWidth,innerHeight);
+  const cameraX=centerX-innerWidth/(zoom*2),cameraY=point.y-innerHeight*anchorY/zoom;
+  Object.assign(world.camera,{x:cameraX,y:cameraY});
+  await world.prepareGround(point.x,point.y,innerWidth/zoom+1200,innerHeight/zoom+1000);
+  world.warm(point.x,point.y,1920,1100);
+  const frame=world.raster.hollowreachCottageFrame(house), lights=world.raster.hollowreachCottageLights(house);
+  if(!frame||!lights.length||lights.some(light=>light.x<frame.left||light.x>frame.left+frame.width||light.y<=frame.top+frame.height*.5||light.y>=frame.footY))
+   throw Error("The native cottage and its original position must have lights on the painted walls");
+  const left=(frame.left-cameraX)*zoom,right=left+frame.width*zoom;
+  const top=(frame.top-cameraY)*zoom,bottom=top+frame.height*zoom;
+  const layer=document.createElement("canvas").getContext("2d");
+  const foreground=world.raster.drawArchitectureForeground(layer,world.player,world.setpieces.objects);
+  if(view==="front"&&(foreground!==0||landmark!=="hollowreach_cottage_"+seed||top<52||bottom>=innerHeight||left<0||right>innerWidth))
+   throw Error("The complete roof and Wanderer must fit together in front of the original cottage");
+  if(view==="behind"&&foreground!==1)throw Error("The native south cottage must cover the Wanderer across its original rear");
+  if(view==="arrival"&&(top<52||bottom>=innerHeight||anchorY*innerHeight-129*zoom<61))
+   throw Error("The first landscape view should keep the southern cottage and the Wanderer below the HUD");
+  return {...point,zoom,landmark,foreground,lights,art:{left,top,right,bottom},sources:world.art.diagnostics().residentGroundSources};
+ },[x,y,seed,view]);
+ const villageArrival=await visitVillageSquare([16920,18300,13,"arrival"]);
+ for(const url of hollowreachEntrySources.slice(0,2)){
+  assert.ok(villageArrival.sources.includes(url),`Expected the native village square painting ${url}`);
+  preparedSources.add(url);
+ }
+ await capture("hollowreach-native-square-arrival",{...villageArrival,backingPixels,deviceScaleFactor:2});
+ for(const [name,x,y,seed,view] of [
+  ["hollowreach-native-north-cottage",16710,18298,11,"front"],
+  ["hollowreach-native-south-cottage",16660,18736,13,"front"],
+  ["hollowreach-native-cottage-roof-depth",16635,18465,13,"behind"],
+  ["hollowreach-native-shelterbelt",16820,17910,11,"pass"],
+  ["hollowreach-native-square-outlet",17115,18422,11,"pass"],
+  ["hollowreach-native-smith-annex",18202,18912,39,"front"]
+ ])await capture(name,{...await visitVillageSquare([x,y,seed,view]),backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("hollowreach-native-square-night",{...await visitVillageSquare([16920,18300,13,"arrival"]),backingPixels,deviceScaleFactor:2});
+ await capture("hollowreach-native-south-cottage-night",{...await visitVillageSquare([16660,18736,13,"front"]),backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,123,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);

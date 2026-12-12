@@ -85,13 +85,17 @@ function create(model,options={}){
  const points=Object.fromEntries(model.nodes.map(n=>[n.id,n]));
  const thawShelter=setpieces?.objects?.find(o=>o.anchor==="thaw_camp"&&o.kind==="canvas_tent");
  const coldpineLodge=setpieces?.objects?.find(o=>o.anchor==="colp_lodge"&&o.kind==="snow_cottage");
+ const cottages=setpieces?.objects?.filter(o=>o.kind==="snow_cottage"&&(o.anchor==="village"||o.anchor==="joren"))??[];
+ const villageFrames=cottages.map(o=>["hollowreach_cottage_"+o.seed,raster?.hollowreachCottageFrame?.(o),405,285]);
+ const southHome=villageFrames.find(([id])=>id==="hollowreach_cottage_13")?.[1];
  const landmarkFrames=[
   ["oldroad_tower",raster?.watchtowerFrame,820,550],
   ["northwatch_plaza",raster?.memorialFrame,780,560],
   ["thaw_camp_shelter",thawShelter&&raster?.thawCampFrame?.(thawShelter),450,295],
   ["coldpine_lodge_shelter",coldpineLodge&&raster?.coldpineLodgeFrame?.(coldpineLodge),495,335],
   ["smuggler_cave",raster?.caveFrame,575,325],
-  ...(raster?.worldscarStoneFrames??[]).map(([id,frame])=>[id,frame,frame.height>420?640:420,frame.height>420?460:265])
+  ...(raster?.worldscarStoneFrames??[]).map(([id,frame])=>[id,frame,frame.height>420?640:420,frame.height>420?460:265]),
+  ...villageFrames
  ].filter(([,frame])=>frame);
  const edges=model.edges.map(e=>({
   ...e,polyline:[points[e.from].point,...(e.via||[]),points[e.to].point]
@@ -109,6 +113,21 @@ function create(model,options={}){
  // painted refuge. Only *small landscape* viewports need more vertical room:
  // keep player and roof in one image without zooming the entire world out.
  function framing(screenW,screenH,baseZoom=.78){
+  const view=terrainFraming(screenW,screenH,baseZoom);
+  if(!southHome||screenW<screenH*1.25||screenH<220)return view;
+  const distance=Math.hypot(player.x-points.village.point[0]*unit,player.y-points.village.point[1]*unit);
+  const t=clamp((182-distance)/140,0,1),courtFocus=t*t*(3-2*t);
+  if(!courtFocus)return view;
+  const arrivalZoom=Math.min(baseZoom,Math.max(.56,screenH*.66/390));
+  const zoom=view.zoom+(arrivalZoom-view.zoom)*courtFocus;
+  const lowerFoot=(southHome.footY-player.y)*zoom;
+  const arrivalAnchor=clamp((screenH-36-lowerFoot)/screenH,.412,.49);
+  const centerX=view.centerX??player.x;
+  const arrivalCenter=player.x+(southHome.x-player.x)*.42;
+  return {...view,zoom,anchorY:view.anchorY+(arrivalAnchor-view.anchorY)*courtFocus,
+   centerX:centerX+(arrivalCenter-centerX)*courtFocus}
+ }
+ function terrainFraming(screenW,screenH,baseZoom){
   const hub=points.hermit;
   // Landscape-only framing: actor and painted roofs share the same camera.
   if(!hub||screenW<screenH*1.25||screenH<220)return{zoom:baseZoom,anchorY:.52,focus:0};
@@ -152,7 +171,7 @@ function create(model,options={}){
    if(focus>0){
     const clearance=frame.fitFromPlayer?Math.max(112,player.y-frame.footY):112;
     const maximumAnchor=frame.anchorMax??.91;
-    const artHeightFraction=frame.fitFromPlayer&&frame.anchorMax!==undefined?maximumAnchor-.07:.84;
+    const artHeightFraction=frame.fitFromPlayer&&frame.anchorMax!==undefined?maximumAnchor-(frame.topClearance??.07):.84;
     const safeZoom=Math.min(baseZoom,Math.max(frame.fitFromPlayer?.34:.39,screenH*artHeightFraction/(frame.foot+clearance)));
     const centerX=player.x+(frame.x-player.x)*focus*.65;
     return {zoom:baseZoom+(safeZoom-baseZoom)*focus,anchorY:.52+(frame.anchorMax===undefined?.39:maximumAnchor-.52)*focus,focus,centerX,landmark}
