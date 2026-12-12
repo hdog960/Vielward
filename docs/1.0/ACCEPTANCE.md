@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R205 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R206 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -62,7 +62,7 @@ The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the
 
 | Severity | Reproduction and disposition |
 |---|---|
-| P2 appearance | The Coldpine lodge-to-span routes have native ground along the full walk. Some of the exposed terrain away from both routes still uses the shared winter materials. The Old Crown bypass and watchtower switchback have close ground. Some of the surrounding hillside and roads away from the main routes still use enlarged base textures. |
+| P2 appearance | The Coldpine lodge-to-span routes have native ground along the full walk. R206 gives the open field around the Coldpine escarpment native snow and exposed gravel. Shared winter materials remain on nearby fields beyond the Coldpine influence. The Old Crown bypass and watchtower switchback have close ground. Some of the surrounding hillside and roads away from the main routes still use enlarged base textures. |
 | P2 appearance | The Falls span, both banks and nearby channel have close artwork. Some leaf shapes in the northeast painting still look large beside the Wanderer. Long outer sections of the river and portions of the trail to Mossmere still return to older terrain. The rebuilt east Mossmere causeway rests on two native landings with distinct shore contacts. Sections of the lake farther from the two crossings still have sharply defined shoreline edges. |
 | P2 appearance | Snow on the Hollowreach east lane interrupts the old continuous tread. Ground outside the painted corridors and on some secondary village roads still shows enlarged color and texture. |
 | P2 appearance | The original Northwatch to Worldscar connection has close paintings along its full length. Broad soft terrain still returns away from the painted routes. The Ravine loop now has close paintings along both rim trails and the bridge. Enlarged ground still returns along the exposed sides of the ravine and beyond the repainted corridors. |
@@ -72,6 +72,8 @@ The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the
 The [issue register](../overworld/ISSUE_REGISTER.md) retains the original IDs and counts. These observations track the current review revision. Creator art acceptance remains pending.
 
 ## Asset provenance
+
+Coldpine’s open floor uses two original files, `01a9fdef-c697-4a60-a184-ddf523cd6d63` and `a2105cb7-63d7-4e5a-b1bb-f9b004113c92`. Both are packed as 1,152-square tiles in a 2,304 × 1,152 WebP with SHA-256 `b7c70bb2c550734e16179d27692252c632ad94ab1dccc21e2c239ba5021bdf77`.
 
 The Mossmere east deck uses source `a9692d12-bfac-4697-87ba-088b1d2c66d4` in a 1,480 × 900 WebP with SHA-256 `76c028633564dde80e3645d9bb5f4b0fa1b96832e8d2743645e9d17d4b99bd7c`. The five shore contacts from `d2175fe5-20b8-4e0e-ad86-09a9ebe87be6` use a 1,536 × 320 atlas with SHA-256 `34354dc9fe0e5fff094f84104481eed7cbaf1142859bb744249498aadf0808a9`. Two distinct bank paintings from `bb341eec-211e-433c-8f05-a54429aa949a` and `c430013b-dd4b-46d8-a970-151d864e26e5` pack into a 1,672 × 1,882 WebP with SHA-256 `eece50dc3ad1a84cf09131b516c0bbc13447c000db305af6ed464d545a3f9676`.
 
