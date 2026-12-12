@@ -12,7 +12,7 @@
 
 | Region | Runtime views | What remains |
 |---|---|---|
-| Hollowreach | Village, Joren’s approach, workshop frontage, east lane, night and phone-sized views | The original cottages sit over a painted forecourt. Three new close paintings join the square outlet, wind drift and exposed slate to the existing ridge. The first overworld scene opens with the local painting prepared. |
+| Hollowreach | Village, Joren’s approach, workshop frontage, east lane, night and phone-sized views | Two independent cottages, Joren’s annex, original retaining walls and four shelterbelt roots share a wrought stone winter court. The first overworld view opens with the yard and exit paintings prepared. Roof depth and window light are visible in matched gameplay views. |
 | Northwatch | Monument plaza, memorial frontage, bridge landings, two stair approaches and the ridge loop | Four close paintings cover the bridge’s dry approaches and grade to the stairs. Three bed the memorial flights into exposed limestone and snow. The native carved tree, candle and snowy plinth are visible together from the original landing. Eight more follow the loop from its upper trail to the return flights and landings. Seven paintings lead down East Ridge into Greenwood. Three local cairns use distinct grounded sprites on their original field contacts. Twenty further paintings follow the western high pass and the upper shelf all the way to Worldscar Outlook. |
 | Coldpine | Trail lodge, upper shelf, east saddle, wind gap, gorge descent and Northwatch span approach | Nine new close paintings distinguish the court, climb, saddle, shingle descent and approach to the span. Windblown snow interrupts the tread through the high pass. Two native limestone faces and a snowy apron anchor the exposed Coldpine escarpment. Four original dry viewpoints were visited from the lodge using the normal mover. |
 | Frostbridge | West drift and landing, over-water deck, east landing and thaw | Worn timber spans the actual river with ice pigment along the shore and stone at both ends. Four close snow and grit paintings carry the approaches through to dry ground. |
@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R198 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R199 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -255,6 +255,10 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_thawline_camp_court.webp` | 1672 × 941. Fine clay and compacted silt through the original wayside center. | `fcb2757cc9a6653dc3551de8ee6acb60778990b50be70ce0c7209bfbcfea3661` |
 | `assets/veilward_thawline_camp_snowmelt.webp` | 1672 × 941. Thawing soil and fine gravel on the first original lower track. | `cc72d8218e6d37aeb66b54c4d8d3eb68ac5358ee31ba1899e9e44110bbd90826` |
 | `assets/veilward_thawline_shelter_apron.webp` | 1672 × 941. Worn dry walking ground around the existing canvas shelter. | `0ecec8815ccd1da36ab05123f3244ee1407b551a4744737f3971be91cd16480a` |
+| `assets/veilward_hollowreach_square_cottages.webp` | 3708 × 1129. Two original cottages and the annex at the existing setpiece footprints. | `2a87028787bafde47b134ea27fcd4af96f569a2c51c6def0cd4f8144b2fe8d7b` |
+| `assets/veilward_hollowreach_square_flagstones.webp` | 1672 × 941. Native worn stone paving and exposed joints in the original square. | `791d7ab9ce94f3f3be859ea9467850e36c7a6b95204906682725e10e9d817c65` |
+| `assets/veilward_hollowreach_square_shelterbelt.webp` | 1723 × 1315. Two authored wall profiles and two spruce silhouettes at the original roots and wall segments. | `e6e4bc229dbfbe64f2d792c88f7ed4569f6849f642bddbb27a3a48aa03020042` |
+| `assets/veilward_hollowreach_square_yard.webp` | 1672 × 941. Walkable native compacted yard with frost on the existing square. | `22db07cf8895546a0c50851df6656b4de9c5a96356b36377d80ab9545ea5b88f` |
 | `assets/veilward_coldpine_lodge_footing.webp` | 1672 × 941. Native worn gravel at the doorstep and old refuge footing. | `31ff98e092831dcca5758da0560f20a6727b0c76fa99ed5ef59f8d8c70e5d9b6` |
 | `assets/veilward_coldpine_lodge_snow_verge.webp` | 1672 × 941. Native fine snow and loose schist at the original approach. | `cf52dab08fa335439795b3bd0f20b095478ec03cab1837bf5ae88a3ea989d4e9` |
 | `assets/veilward_coldpine_lodge_scenery.webp` | 2376 × 974. Original timber and stone refuge with separate stacked hardwood. | `62a5694c1f8c438020389b69727c73c7f4938c892a144e870ecbf6ffa88825cb` |
