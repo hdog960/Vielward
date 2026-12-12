@@ -58,6 +58,11 @@ const crownStairToe=[53039.75,24568.25],crownStairVerge=[53038.25,24569.75];
 ok(!g.blocked(...crownStairToe)&&!g.blocked(...crownStairVerge),"Both original Old Crown footpoints are dry and clear");
 ok(g.step(...crownStairToe,...crownStairVerge)&&g.step(...crownStairVerge,...crownStairToe),
  "The ordinary mover can step both ways between the Old Crown stairs and the dry shoulder");
+const marketRoad=[63520,41511],marketVerge=[63520,41511.5];
+ok(!g.blocked(...marketRoad)&&!g.blocked(...marketVerge),"The western market verge is dry, clear ground");
+ok(g.step(...marketRoad,...marketVerge)&&g.step(...marketVerge,...marketRoad),
+ "The existing market approach remains walkable in both directions across its road edge");
+eq(g.elevationAt(...coords("market")),2,"Heatherwood market keeps its original route elevation");
 ok(g.blocked(58080,22730),"The original Old Crown watchtower foundation remains solid");
 ok(!g.blocked(...coords("village")),"village square safely walkable");
 ok(g.blocked(-10,0)&&g.blocked(map.worldDesign.designWorldUnits[0]+10,1),"world boundaries always block feet");

@@ -283,7 +283,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length,375,"Native ground covers the original shores, landings, and regional routes");
+ assert.equal(winter.regionalGround.length,378,"Native ground covers the original shores, landings, and regional routes");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1782,7 +1782,26 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("heatherwood-trade-fire-at-night",{...fireside,marketFire,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,142,"All regional ground sheets must decode at the gameplay camera");
+ for(const [panel,x,y,maxZoom] of [
+  ["frontage",30000,10652,.46],
+  ["fork",30780,11040,.78],
+  ["shoulder",31300,10810,.78]
+ ]){
+  const view=await nativeCliffVisit(null,x,y);
+  assert.equal(view.x,x,"The memorial approach must keep its original footpoint");
+  assert.equal(view.y,y,"The memorial approach must keep its original footpoint");
+  assert.ok(view.zoom<=maxZoom,"The memorial and ordinary route retain their gameplay framing");
+  const source=`./assets/veilward_northwatch_native_court_${panel}.webp?v=1`;
+  const ready=await page.evaluate(({source,x,y})=>{
+   const world=window.surveyStream;
+   return world.art.diagnostics().residentGroundSources.includes(source)&&
+    world.blocked(30000,10200)&&!world.geometry.waterFootprintAt(x,y);
+  },{source,x,y});
+  assert.ok(ready,`Native Northwatch ${panel} must decode on dry ground around the original solid plinth`);
+  preparedSources.add(source);
+  await capture(`northwatch-native-court-${panel}`,{...view,backingPixels,deviceScaleFactor:2});
+ }
+ assert.equal(preparedSources.size,145,"All regional ground sheets must decode at the gameplay camera");
  for(const [name,x,y] of [
   ["coldpine-open-western-snowfield",8980,7270],
   ["coldpine-open-upper-rim",10001,4886],

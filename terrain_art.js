@@ -190,7 +190,10 @@ const REGIONAL_TRAIL_GROUND=[
  ["heather_path","./assets/veilward_heatherwood_north_track_junction.webp?v=1",[0],[1880,1160,0,-.16]],
  ["ravine_w","./assets/veilward_heatherwood_ravine_track_junction.webp?v=1",[0],[2000,1200,38,-.17]],
  ["northwatch_plinth","./assets/veilward_northwatch_memorial_court.webp?v=1",[0],[1600,1600,340,0],"trail",[1254,1254]],
- ["northwatch_plaza","./assets/veilward_northwatch_memorial_fork.webp?v=1",[0],[1600,1600,8,0],"trail",[1254,1254]]
+ ["northwatch_plaza","./assets/veilward_northwatch_memorial_fork.webp?v=1",[0],[1600,1600,8,0],"trail",[1254,1254]],
+ ["northwatch_plaza","./assets/veilward_northwatch_native_court_frontage.webp?v=1",[0],[1672,941,-361,0,-750],"trail",[1672,941]],
+ ["northwatch_plaza","./assets/veilward_northwatch_native_court_fork.webp?v=1",[0],[1672,941,-29,0,-41],"trail",[1672,941]],
+ ["northwatch_plaza","./assets/veilward_northwatch_native_court_shoulder.webp?v=1",[0],[1672,941,-284,0,756],"trail",[1672,941]],
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
