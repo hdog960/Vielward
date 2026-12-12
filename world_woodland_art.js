@@ -3,7 +3,7 @@
 "use strict";
 
 const ATLAS="./assets/veilward_woodland_journey.webp?v=3";
-const ROUTE_FLOOR="./assets/veilward_greenwood_route_floor.webp?v=1";
+const ROUTE_FLOOR="./assets/veilward_greenwood_route_floor.webp?v=2";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const FLOOR_WIDTH=1672,FLOOR_HEIGHT=941;
 const SHELF_WIDTH=250,SHELF_HEIGHT=148;
@@ -23,7 +23,7 @@ function loadImage(url,width,height){
 
 function load(){
  if(!loading)loading=Promise.all([
-  loadImage(ATLAS,2112,1978),loadImage(ROUTE_FLOOR,FLOOR_WIDTH*2,FLOOR_HEIGHT)
+  loadImage(ATLAS,2112,1978),loadImage(ROUTE_FLOOR,FLOOR_WIDTH*2,FLOOR_HEIGHT*2)
  ]).then(([scenery,floor])=>{
   atlas=scenery;routeFloor=floor;
   return !!atlas
@@ -190,12 +190,16 @@ function create(geometry,footprint){
  const floorPlans=plans.filter(({cell})=>cell<2).map(({cell,x,y})=>({
   cell,x:x-(cell===1?330:35),y:y+(cell===1?-28:0),width:2250,height:1290
  }));
+ const hillside=station(steps,steps.total*.62),lookout=place("falls_overlook");
+ floorPlans.push({cell:2,x:hillside.x-32,y:hillside.y+48,width:2170,height:1290},
+  {cell:3,x:lookout.x+38,y:lookout.y+122,width:2050,height:1260});
  function paintGround(ctx,bounds){
   for(const {cell,x,y,width,height} of plans){
    if(!visible(x,y,Math.max(width,height)*.5,bounds))continue;
    const sourceY=cell>=6?1284:Math.floor(cell/3)*PANEL_HEIGHT;
    ctx.save();
    if(routeFloor&&cell<2)ctx.globalAlpha=cell===0?.30:.24;
+   if(routeFloor&&cell===3)ctx.globalAlpha=.30;
    stamp(ctx,[(cell%3)*PANEL_WIDTH,sourceY,PANEL_WIDTH,PANEL_HEIGHT],
     x,y,width,height)
    ctx.restore()
@@ -203,7 +207,8 @@ function create(geometry,footprint){
   if(routeFloor)for(const {cell,x,y,width,height} of floorPlans){
    if(!visible(x,y,Math.max(width,height)*.5,bounds))continue;
    ctx.save();ctx.imageSmoothingEnabled=true;
-   stamp(ctx,[cell*FLOOR_WIDTH,0,FLOOR_WIDTH,FLOOR_HEIGHT],x,y,width,height,0,false,routeFloor);
+   const source=[cell%2*FLOOR_WIDTH,Math.floor(cell/2)*FLOOR_HEIGHT,FLOOR_WIDTH,FLOOR_HEIGHT];
+   stamp(ctx,source,x,y,width,height,0,false,routeFloor);
    ctx.restore()
   }
   const [x,y]=nodes.get("falls_overlook");
@@ -255,6 +260,9 @@ function create(geometry,footprint){
  }
  const trails=new Set([gate,hearth,south,overlook,paths.get("greenwood_south--greenwood_gate")]);
  return {paintGround,paintVerges,bridgeDeck,bridgeApron,bridgeCoping,mossmere,routeFloorReady:!!routeFloor,
+  routeFloorPlacements:routeFloor?floorPlans.map(({width,height})=>({
+   width,height,sourceWidth:FLOOR_WIDTH,sourceHeight:FLOOR_HEIGHT
+  })):[],
   treatsTrail:route=>trails.has(route),treatsBridge:route=>route===bridge,
   treatsStair:route=>route===steps,
   treatsMossmere:route=>!!mossmere&&(route.crossing==="mossmere_west_footbridge"||route.crossing==="mossmere_east_causeway"),

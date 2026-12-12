@@ -368,7 +368,9 @@ function create(model,geometry,options={}){
     const flight=roadNoise(distance,stone.flight??390,routeSeed,17);
     const landing=flight<.35||position<pitch||position>length-pitch;
     const depth=pitch*(landing?.39:.29+.11*wear),skew=(wear-.5)*depth*.7;
-    if(!landing&&ascentStones){
+    if(ascentStones){
+     // Landings expose the continuous weathered ground between flights.
+     if(landing)continue;
      const width=(left+right)*(1.07+wear*.22),height=pitch*(.66+wear*.20);
      ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=.75+wear*.18;
      ctx.translate(x,y);
