@@ -7,7 +7,6 @@ const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const SHELF_WIDTH=250,SHELF_HEIGHT=148;
 const SPAN=[1080,1088,880,196];
 const STONES=[1980,1088,132,90];
-const STEPS=[1040,1828,300,126];
 const TERRACE=[1370,1828,430,150];
 let atlas=null,loading=null;
 
@@ -234,26 +233,8 @@ function create(geometry,footprint){
    ctx.restore()
   }
  }
- function paintStaircase(ctx,route,bounds){
-  // Some original steps give way to worn flat landings. Keep each flight
-  // inside the existing climbable corridor and let the painted earth show
-  // between the flights and under the irregular stone edges.
-  const spacing=162;
-  for(let i=0,at=78;at<route.total-36;i++,at+=spacing){
-   const p=station(route,at);
-   if(!visible(p.x,p.y,170,bounds))continue;
-   const endSpace=Math.min(at,route.total-at),length=Math.min(186,endSpace*1.9);
-   const flat=i%6===2||at>route.total-210;
-   const width=route.halfWidth*(flat?1.43:1.48+.12*Math.sin(i*2.37));
-   ctx.save();ctx.globalAlpha=flat?.74:.98;
-   if(flat)stamp(ctx,STONES,p.x,p.y,length,width,p.angle+.03);
-   else stamp(ctx,STEPS,p.x,p.y,width,length,p.angle+Math.PI*.5);
-   ctx.restore()
-  }
- }
-
  const trails=new Set([gate,hearth,south,overlook,paths.get("greenwood_south--greenwood_gate")]);
- return {paintGround,paintVerges,bridgeDeck,bridgeApron,bridgeCoping,mossmere,paintStaircase,
+ return {paintGround,paintVerges,bridgeDeck,bridgeApron,bridgeCoping,mossmere,
   treatsTrail:route=>trails.has(route),treatsBridge:route=>route===bridge,
   treatsStair:route=>route===steps,
   treatsMossmere:route=>!!mossmere&&(route.crossing==="mossmere_west_footbridge"||route.crossing==="mossmere_east_causeway"),

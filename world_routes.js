@@ -54,6 +54,8 @@ const scarAscent={material:"slate",grit:"rgba(100,90,117,.22)",face:"rgba(57,48,
  slabs:["#858194","#706a81","#918899","#7a738b"]};
 const northwatchAscent={material:"limestone",grit:"rgba(99,119,133,.24)",face:"rgba(57,67,81,.64)",rim:"rgba(201,222,235,.42)",
  slabs:["#a1acb0","#8e9da7","#b1bdc2","#9aa1a6"]};
+const fallsAscent={material:"limestone",grit:"rgba(77,84,58,.25)",face:"rgba(57,56,42,.71)",rim:"rgba(189,188,145,.38)",
+ slabs:["#969071","#887f67","#a49b7f","#817c61"],pitch:82,flight:495};
 const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownAscent],["oldroad_tower--oldroad_e",crownAscent],
  ["worldscar_stairs--worldscar_ring",scarAscent],["worldscar_ring--worldscar_return",scarAscent],
  ["northwatch_stairs--northwatch_plaza",northwatchAscent]]);
@@ -327,7 +329,7 @@ function create(model,geometry,options={}){
   for(const [a,b,prior,length] of e.parts){
    if(length<1||!closeTo(bounds,a,b,170))continue;
    const riseX=(b[0]-a[0])/length,riseY=(b[1]-a[1])/length;
-   const count=Math.max(1,Math.round(length/64)),pitch=length/count;
+   const count=Math.max(1,Math.round(length/(stone.pitch??64))),pitch=length/count;
    for(let i=0;i<count;i++){
     const position=(i+.5)*pitch,distance=prior+position;
     const wear=hash(Math.floor(distance/19),routeSeed,73);
@@ -336,7 +338,7 @@ function create(model,geometry,options={}){
     const x=a[0]+riseX*position-riseY*radius*drift*.42;
     const y=a[1]+riseY*position+riseX*radius*drift*.42;
     if(!closeTo(bounds,[x,y],[x,y],radius+78))continue;
-    const flight=roadNoise(distance,390,routeSeed,17);
+    const flight=roadNoise(distance,stone.flight??390,routeSeed,17);
     const landing=flight<.35||position<pitch||position>length-pitch;
     const depth=pitch*(landing?.39:.29+.11*wear),skew=(wear-.5)*depth*.7;
     const point=(across,along)=>[x-riseY*across+riseX*along*uphill,y+riseX*across+riseY*along*uphill];
@@ -473,7 +475,7 @@ function create(model,geometry,options={}){
 
  function ribbon(ctx,e,bounds){
   if(paintTread(ctx,e,bounds))return;
-  if(woodland?.treatsStair(e)){woodland.paintStaircase(ctx,e,bounds);return}
+  if(woodland?.treatsStair(e)){paintErodedAscent(ctx,e,bounds,fallsAscent);return}
   if(raster?.paintedRoad(ctx,e,bounds))return;
   const stair=e.kind==="stairs"||e.slope==="stairs",
    steep=e.kind==="switchback"||e.slope==="switchback";
@@ -582,6 +584,7 @@ function create(model,geometry,options={}){
   const snowyApproach=span&&e===dryBridge&&frostApproaches;
   const woodedApproach=span&&woodland?.treatsBridge(e);
   const lakeApproach=span&&woodland?.treatsMossmere(e);
+  const ravineApproach=span&&woodland&&e.crossing==="ravine_ropebridge";
   if(span){
    const ramp=materialPattern(ctx,"slate",first,angle*.27,1.42);
    ctx.save();
@@ -593,6 +596,11 @@ function create(model,geometry,options={}){
     strokePath(ctx,e.path,"rgba(92,77,54,.14)",e.halfWidth*1.19);
     woodland.bridgeApron(ctx,e,span.start,-1,bounds,lakeApproach);
     woodland.bridgeApron(ctx,e,span.end,1,bounds,lakeApproach);
+   }else if(ravineApproach){
+    const clay=materialPattern(ctx,"earth",first,angle,.90,1.22);
+    strokePath(ctx,e.path,"rgba(122,85,58,.19)",e.halfWidth*1.12);
+    ctx.globalAlpha=.27;
+    strokePath(ctx,e.path,clay||style.dark,e.halfWidth*.89);
    }else{
     strokePath(ctx,e.path,"rgba(36,43,48,.20)",e.halfWidth*1.87);
     ctx.globalAlpha=.65;
@@ -678,7 +686,7 @@ function create(model,geometry,options={}){
      // balustrade and post silhouettes begin at the source water span.
      for(const [from,to] of [[start,Math.min(end,span.start)],[Math.max(start,span.end),end]]){
       if(snowyApproach){hollowreach.paintCoping(ctx,e,from,to,offset,bounds);continue}
-      if(woodedApproach||lakeApproach){woodland.bridgeCoping(ctx,e,from,to,offset,span,bounds);continue}
+      if(woodedApproach||lakeApproach||ravineApproach){woodland.bridgeCoping(ctx,e,from,to,offset,span,bounds);continue}
       const coping=routeSection(e,from,to,offset);
       if(coping.length<2)continue;
       strokePath(ctx,coping,"rgba(35,43,47,.53)",17);
@@ -698,7 +706,7 @@ function create(model,geometry,options={}){
    }
   }
   const a=e.parts[0],z=e.parts[e.parts.length-1];
-  if(a&&z&&!snowyApproach&&!woodedApproach&&!lakeApproach){
+  if(a&&z&&!snowyApproach&&!woodedApproach&&!lakeApproach&&!ravineApproach){
    const d0=(a[3]||1),dz=(z[3]||1);
    landing(ctx,e.path[0],[(a[1][0]-a[0][0])/d0,(a[1][1]-a[0][1])/d0],style,e.halfWidth);
    landing(ctx,e.path[e.path.length-1],[(z[1][0]-z[0][0])/dz,(z[1][1]-z[0][1])/dz],style,e.halfWidth)
