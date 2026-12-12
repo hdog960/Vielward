@@ -5,7 +5,7 @@
 const ATLAS="./assets/veilward_woodland_journey.webp?v=3";
 const ROUTE_FLOOR="./assets/veilward_greenwood_route_floor.webp?v=3";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
-const FLOOR_WIDTH=1672,FLOOR_HEIGHT=941;
+const FLOOR_WIDTH=1672,FLOOR_HEIGHT=941,FLOOR_COLUMNS=2,FLOOR_ROWS=3;
 const SHELF_WIDTH=250,SHELF_HEIGHT=148;
 const SPAN=[1080,1088,880,196];
 const STONES=[1980,1088,132,90];
@@ -15,7 +15,11 @@ let atlas=null,routeFloor=null,loading=null;
 function loadImage(url,width,height){
  return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
-  image.onload=()=>resolve(image.naturalWidth===width&&image.naturalHeight===height?image:null);
+  image.onload=async()=>{
+   if(image.naturalWidth!==width||image.naturalHeight!==height){resolve(null);return}
+   if(image.decode)await image.decode().catch(()=>{});
+   resolve(image)
+  };
   image.onerror=()=>resolve(null);
   image.src=url
  }).catch(()=>null)
@@ -23,9 +27,21 @@ function loadImage(url,width,height){
 
 function load(){
  if(!loading)loading=Promise.all([
-  loadImage(ATLAS,2112,1978),loadImage(ROUTE_FLOOR,FLOOR_WIDTH*2,FLOOR_HEIGHT*3)
- ]).then(([scenery,floor])=>{
-  atlas=scenery;routeFloor=floor;
+  loadImage(ATLAS,2112,1978),loadImage(ROUTE_FLOOR,FLOOR_WIDTH*FLOOR_COLUMNS,FLOOR_HEIGHT*FLOOR_ROWS)
+ ]).then(async ([scenery,floor])=>{
+  atlas=scenery;
+  if(floor){
+   routeFloor=Array.from({length:FLOOR_COLUMNS*FLOOR_ROWS},(_,i)=>({image:floor,
+    source:[i%FLOOR_COLUMNS*FLOOR_WIDTH,Math.floor(i/FLOOR_COLUMNS)*FLOOR_HEIGHT,FLOOR_WIDTH,FLOOR_HEIGHT]}));
+   if(typeof createImageBitmap==="function"){
+    await Promise.all(routeFloor.map(async panel=>{
+     try{
+      panel.image=await createImageBitmap(panel.image,...panel.source);
+      panel.source=[0,0,FLOOR_WIDTH,FLOOR_HEIGHT]
+     }catch{}
+    }))
+   }
+  }
   return !!atlas
  });
  return loading
@@ -42,11 +58,11 @@ function station(route,position){
  return {x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,nx:-dy,ny:dx,angle:Math.atan2(dy,dx)}
 }
 
-function stamp(ctx,cell,x,y,w,h,angle=0,flip=false,source=atlas){
+function stamp(ctx,cell,x,y,w,h,angle=0,flip=false){
  ctx.save();ctx.translate(x,y);
  if(angle)ctx.rotate(angle);
  if(flip)ctx.scale(-1,1);
- ctx.drawImage(source,...cell,-w*.5,-h*.5,w,h);
+ ctx.drawImage(atlas,...cell,-w*.5,-h*.5,w,h);
  ctx.restore()
 }
 
@@ -207,11 +223,14 @@ function create(geometry,footprint){
     x,y,width,height)
    ctx.restore()
   }
-  if(routeFloor)for(const {cell,x,y,width,height} of floorPlans){
-   if(!visible(x,y,Math.max(width,height)*.5,bounds))continue;
+  if(routeFloor){
    ctx.save();ctx.imageSmoothingEnabled=true;
-   const source=[cell%2*FLOOR_WIDTH,Math.floor(cell/2)*FLOOR_HEIGHT,FLOOR_WIDTH,FLOOR_HEIGHT];
-   stamp(ctx,source,x,y,width,height,0,false,routeFloor);
+   for(const {cell,x,y,width,height} of floorPlans){
+    const left=x-width*.5,top=y-height*.5;
+    if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
+    const {image,source}=routeFloor[cell];
+    ctx.drawImage(image,...source,left,top,width,height)
+   }
    ctx.restore()
   }
   const [x,y]=nodes.get("falls_overlook");

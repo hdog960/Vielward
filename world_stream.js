@@ -6,6 +6,7 @@
 (function(){
 "use strict";
 const VERSION="1.3.32",TAU=Math.PI*2;
+const TERRAIN_PREFETCH_DISTANCE=420;
 function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
 function hash(x,y,s=0){let n=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
 function rgb(hex){return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]}
@@ -289,7 +290,9 @@ function create(model,options={}){
   const visibleKeys=new Set(visible.map(t=>t.key));
   const cacheLimit=Math.max(maxTiles,visible.length);
   const prefetchSlots=cacheLimit-visible.length;
-  const nearby=prefetchSlots?cells(camera.x,camera.y,viewW,viewH,size)
+  // Warm upcoming edges about 2.5 seconds before they enter the camera
+  // at walking speed, without painting a whole ring outside the view.
+  const nearby=prefetchSlots?cells(camera.x,camera.y,viewW,viewH,TERRAIN_PREFETCH_DISTANCE)
    .filter(t=>!visibleKeys.has(t.key)).slice(0,prefetchSlots):[];
   // Paint every visible square immediately. Missing tiles get a *colored*
   // fallback rather than black; nearby tiles stream within a bounded budget.

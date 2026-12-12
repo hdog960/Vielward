@@ -58,7 +58,20 @@ let detailGround=[],detailGroundLoad=null;
 function loadDetailGround(){
  if(!detailGroundLoad)detailGroundLoad=Promise.all(DETAIL_ATLASES.map(([url,columns])=>new Promise(resolve=>{
   const image=new Image();image.decoding="async";
-  image.onload=()=>resolve(image.naturalWidth===columns*DETAIL_WIDTH&&image.naturalHeight===DETAIL_HEIGHT?image:null);
+  image.onload=async()=>{
+   if(image.naturalWidth!==columns*DETAIL_WIDTH||image.naturalHeight!==DETAIL_HEIGHT){resolve(null);return}
+   if(image.decode)await image.decode().catch(()=>{});
+   const panels=Array.from({length:columns},(_,i)=>({image,source:[i*DETAIL_WIDTH,0,DETAIL_WIDTH,DETAIL_HEIGHT]}));
+   if(typeof createImageBitmap==="function"){
+    await Promise.all(panels.map(async panel=>{
+     try{
+      panel.image=await createImageBitmap(panel.image,...panel.source);
+      panel.source=[0,0,DETAIL_WIDTH,DETAIL_HEIGHT]
+     }catch{}
+    }))
+   }
+   resolve(panels)
+  };
   image.onerror=()=>resolve(null);
   image.src=url
  }).catch(()=>null))).then(atlases=>{
@@ -1040,15 +1053,16 @@ function create(model,geometry,options={}){
   }
  }
  function drawGameplayGround(ctx,bounds){
+  ctx.save();ctx.imageSmoothingEnabled=true;
   for(const {cell,x,y,width,height,opacity=1} of detailAreas){
-   const sheet=detailGround[Math.floor(cell/2)];
-   if(!sheet)continue;
+   const panel=detailGround[Math.floor(cell/2)]?.[cell%2];
+   if(!panel)continue;
    const left=x-width*.5,top=y-height*.5;
    if(left+width<bounds[0]||left>bounds[2]||top+height<bounds[1]||top>bounds[3])continue;
-   ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=opacity;
-   ctx.drawImage(sheet,cell%2*DETAIL_WIDTH,0,DETAIL_WIDTH,DETAIL_HEIGHT,left,top,width,height);
-   ctx.restore()
+   ctx.globalAlpha=opacity;
+   ctx.drawImage(panel.image,...panel.source,left,top,width,height)
   }
+  ctx.restore()
  }
  function polygon(ctx,p){
   ctx.beginPath();for(let i=0;i<p.length;i++)i?ctx.lineTo(...p[i]):ctx.moveTo(...p[i]);ctx.closePath()
