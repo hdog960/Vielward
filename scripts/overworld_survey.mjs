@@ -1661,7 +1661,6 @@ try {
   for(const source of point.sources)preparedSources.add(source);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,131,"All regional ground sheets must decode at the gameplay camera");
  const memorialNight=await visitMemorial([30000,10652],true);
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("northwatch-memorial-native-night",{...memorialNight,backingPixels,deviceScaleFactor:2});
@@ -1723,10 +1722,10 @@ try {
   const view=await nativeCliffVisit(null,x,y);
   assert.equal(view.zoom,.78,"The original east shelf must keep the normal walking camera");
   if(name==="worldscar-east-shelf-mica"){
-   const {panelCount,paintedFrames,originalContact,frontContact,backContact}=await page.evaluate(()=>{
+   const {shelfSources,paintedFrames,originalContact,frontContact,backContact}=await page.evaluate(()=>{
     const world=window.surveyStream;
     const bounds=[64890,12980,67350,14280];
-    const panelCount=world.art.diagnostics().residentGroundSources.filter(url=>url.includes("worldscar_east_shelf_")).length;
+    const shelfSources=world.art.diagnostics().residentGroundSources.filter(url=>url.includes("worldscar_east_shelf_"));
     const features=world.footprint.cells(bounds);
     const cairn=features.find(feature=>feature.id==="field_171_36");
     const ruin=features.find(feature=>feature.id==="field_174_35");
@@ -1749,16 +1748,20 @@ try {
     const frontContact=atRuin;
     atRuin=false;
     world.illustration.drawDynamicForest(ctx,bounds,{x:ruin.x-60,y:ruin.y+90},"back");
-    return {panelCount,paintedFrames,originalContact:cairn?.solid&&world.blocked(cairn.x,cairn.y),
+    return {shelfSources,paintedFrames,originalContact:cairn?.solid&&world.blocked(cairn.x,cairn.y),
      frontContact,backContact:atRuin};
    });
-   assert.equal(panelCount,6,"All east shelf paintings must decode offline");
+   const expectedSources=["iron","lower","mica","rim","ring","saddle"]
+    .map(panel=>`./assets/veilward_worldscar_east_shelf_${panel}.webp?v=1`);
+   assert.deepEqual(shelfSources.toSorted(),expectedSources,"All six named east shelf paintings must decode offline");
+   for(const source of shelfSources)preparedSources.add(source);
    assert.equal(paintedFrames,4,"The source cairn and ruins must use distinct native silhouettes");
    assert.equal(originalContact,true,"The original cairn footprint must remain solid");
    assert.ok(frontContact&&backContact,"The ruin must sort around the Wanderer's feet in both directions");
   }
   await capture(name,{...view,backingPixels,deviceScaleFactor:2});
  }
+ assert.equal(preparedSources.size,137,"All regional ground sheets must decode at the gameplay camera");
  for(const [name,x,y] of [
   ["coldpine-open-western-snowfield",8980,7270],
   ["coldpine-open-upper-rim",10001,4886],
