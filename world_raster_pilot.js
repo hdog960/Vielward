@@ -16,6 +16,12 @@ const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
 const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
 const WORLDSCAR_STONES="./assets/veilward_worldscar_standing_stones.webp?v=1";
 const WORLDSCAR_STONE_WIDTH=1748,WORLDSCAR_STONE_HEIGHT=1971;
+const THAW_CAMP_SCENERY="./assets/veilward_thawline_camp_shelter.webp?v=1";
+const THAW_CAMP_WIDTH=2014,THAW_CAMP_HEIGHT=1054;
+const THAW_CAMP_CELLS=new Map([
+ ["canvas_tent",[12,12,978,1030]],
+ ["woodpile",[1002,12,1000,879]]
+]);
 const WORLDSCAR_STONE_CELLS=new Map([
  ["worldscar_pillar_n",[12,12,431,1180,3.79]],
  ["worldscar_pillar_e",[455,12,801,1180,2.75]],
@@ -68,7 +74,7 @@ const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,
  worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158],
  mossmere_shrine:[610,212,230,200],
  heatherwood_dyer:[0,412,218,172],heatherwood_herbalist:[230,412,230,172]};
-let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,worldscarStones=null,landmarkSceneryLoad=null;
+let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,worldscarStones=null,thawCampScenery=null,landmarkSceneryLoad=null;
 function loadLandmarkScenery(){
  if(!landmarkSceneryLoad)landmarkSceneryLoad=Promise.all([
   decode(LANDMARK_SCENERY,950,584,"landmark scenery")
@@ -77,10 +83,11 @@ function loadLandmarkScenery(){
   decode(WATCHTOWER_NATIVE,WATCHTOWER_WIDTH,WATCHTOWER_HEIGHT,"Old Crown watchtower").catch(()=>null),
   decode(WATCHTOWER_REAR,WATCHTOWER_REAR_WIDTH,WATCHTOWER_REAR_HEIGHT,"Old Crown rear wall").catch(()=>null),
   decode(NORTHWATCH_MEMORIAL,MEMORIAL_WIDTH,MEMORIAL_HEIGHT,"Northwatch memorial").catch(()=>null),
-  decode(WORLDSCAR_STONES,WORLDSCAR_STONE_WIDTH,WORLDSCAR_STONE_HEIGHT,"Worldscar standing stones").catch(()=>null)
- ]).then(([scenery,stalls,tower,rear,memorial,stones])=>{
+  decode(WORLDSCAR_STONES,WORLDSCAR_STONE_WIDTH,WORLDSCAR_STONE_HEIGHT,"Worldscar standing stones").catch(()=>null),
+  decode(THAW_CAMP_SCENERY,THAW_CAMP_WIDTH,THAW_CAMP_HEIGHT,"Thawline wayside shelter").catch(()=>null)
+ ]).then(([scenery,stalls,tower,rear,memorial,stones,camp])=>{
   landmarkScenery=scenery;marketStalls=stalls;watchtowerNative=tower;watchtowerRear=rear;
-  northwatchMemorial=memorial;worldscarStones=stones;return scenery
+  northwatchMemorial=memorial;worldscarStones=stones;thawCampScenery=camp;return scenery
  });
  return landmarkSceneryLoad
 }
@@ -237,6 +244,7 @@ function create(model,geometry,options={}){
  ];
  const workshopNode=nodes.get("joren")?.point.map(value=>value*model.worldDesign.worldUnitScale);
  const marketNode=nodes.get("market")?.point.map(value=>value*model.worldDesign.worldUnitScale);
+ const thawCampNode=nodes.get("thaw_camp")?.point.map(value=>value*model.worldDesign.worldUnitScale);
  function landmarkFrame(polygon,sourceWidth,sourceHeight,sourceFoot){
   if(!polygon?.length)return null;
   const left=Math.min(...polygon.map(([x])=>x)),right=Math.max(...polygon.map(([x])=>x));
@@ -902,6 +910,29 @@ function create(model,geometry,options={}){
   }
   return true
  }
+ function thawCampFrame(o){
+  const source=THAW_CAMP_CELLS.get(o.kind);
+  if(!source||o.anchor!=="thaw_camp")return null;
+  const tent=o.kind==="canvas_tent";
+  const width=o.r*(tent?2.77:3.05),height=width*source[3]/source[2];
+  const footY=o.y+o.r*(tent?.50:.32),left=o.x-width*.5,top=footY-height*.972;
+  return {source,left,top,x:o.x,footY,width,height,foot:height*.972,anchorMax:.79}
+ }
+ function paintThawCampScenery(ctx,o,contact=true){
+  const frame=thawCampScenery&&thawCampFrame(o);
+  if(!frame)return false;
+  const {source,left,top,footY,width,height}=frame;
+  ctx.save();
+  if(contact&&typeof ctx.createRadialGradient==="function"){
+   ctx.translate(o.x+o.r*.08,footY-3);ctx.scale(width*.61,height*.19);
+   const shade=ctx.createRadialGradient(0,0,.14,0,0,1);
+   shade.addColorStop(0,"rgba(37,31,25,.54)");shade.addColorStop(.58,"rgba(37,31,25,.25)");
+   shade.addColorStop(1,"rgba(37,31,25,0)");ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);
+   ctx.restore();ctx.save()
+  }
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(thawCampScenery,...source,left,top,width,height);
+  ctx.restore();return true
+ }
  function drawMarketForeground(ctx,player,objects){
   if(!marketStalls||!marketNode||Math.abs(player.x-marketNode[0])>560||
    Math.abs(player.y-marketNode[1])>560)return 0;
@@ -935,6 +966,13 @@ function create(model,geometry,options={}){
     if(player.y>=footY||player.y<footY-foot||Math.abs(player.x-x)>width*.5+29)continue;
     ctx.save();ctx.beginPath();ctx.rect(player.x-38,player.y-113,76,126);ctx.clip();
     paintWorldscarStone(ctx,stone,false);ctx.restore();return 1
+   }
+   if(thawCampScenery&&thawCampNode&&Math.abs(player.x-thawCampNode[0])<710&&Math.abs(player.y-thawCampNode[1])<530)for(const o of objects){
+    if(o.anchor!=="thaw_camp"||o.y<=player.y)continue;
+    const frame=thawCampFrame(o);
+    if(!frame||player.x<frame.left-34||player.x>frame.left+frame.width+34||player.y<frame.top-6)continue;
+    ctx.save();ctx.beginPath();ctx.rect(player.x-38,player.y-113,76,126);ctx.clip();
+    paintThawCampScenery(ctx,o,false);ctx.restore();return 1
    }
    return drawMarketForeground(ctx,player,objects)
   }
@@ -1636,11 +1674,11 @@ function create(model,geometry,options={}){
   fullBackgroundPasted:false,creatorApproved:false}}
  return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
-  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintLandmarkSolid,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},get worldscarStoneFrames(){return worldscarStones?[...worldscarStoneFrames]:[]},paintWetlandReeds,paintPassFeature,stats}
+  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintThawCampScenery,thawCampFrame,paintLandmarkSolid,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},get worldscarStoneFrames(){return worldscarStones?[...worldscarStoneFrames]:[]},paintWetlandReeds,paintPassFeature,stats}
 }
 window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,loadWorkshopScenery,create,
  get workshopSceneryReady(){return !!workshopScenery},
- get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},get worldscarStonesReady(){return !!worldscarStones},
+ get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},get worldscarStonesReady(){return !!worldscarStones},get thawCampSceneryReady(){return !!thawCampScenery},
  get winterSceneryReady(){return !!winterScenery},
  get ready(){return !!picture&&!!detail&&!!ground&&!!neighborhood},
  get materialPlateMode(){return groundPlates?"seam-composed":"single-cell fallback"},

@@ -124,6 +124,9 @@ const REGIONAL_TRAIL_GROUND=[
  ["village--village_south","./assets/veilward_hollowreach_south_frost.webp?v=1",[.687,.840,.955],[2000,1190,0,0]],
  ["village_south--thaw_camp","./assets/veilward_hollowreach_south_thawline.webp?v=1",[.070,.210,.350,.490],[2010,1170]],
  ["village_south--thaw_camp","./assets/veilward_thawline_camp_upper_ground.webp?v=1",[.630,.772,.911],[2020,1170]],
+ ["thaw_camp","./assets/veilward_thawline_camp_court.webp?v=1",[0],[2110,1200,0,.14]],
+ ["thaw_camp--thaw_lower","./assets/veilward_thawline_camp_snowmelt.webp?v=1",[.14],[2070,1200,18,.11]],
+ ["thaw_camp-canvas_tent-81","./assets/veilward_thawline_shelter_apron.webp?v=1",[0],[2040,1180,0,-.17]],
  ["village--village_north","./assets/veilward_hollowreach_northern_road.webp?v=1",[.115,.355,.595,.835],[1995,1190,0,0]],
  ["village_north--north_bridge_w","./assets/veilward_hollowreach_northwatch_verge.webp?v=1",[.10,.335,.575,.815],[2040,1190]],
  ["village_north--colp_lodge","./assets/veilward_coldpine_lodge_route_frost.webp?v=1",[.09,.28,.47],[1970,1190,0,0]],
@@ -625,7 +628,8 @@ function create(model,geometry,options={}){
   if(!reach&&stations.length===1){
    const node=model.nodes.find(node=>node.id===id);
    const solid=solids.find(solid=>solid.id===id&&solid.shape==="circle");
-   const anchor=node?.point.map(coordinate=>coordinate*unit)??(solid?[solid.cx,solid.cy]:null);
+   const scenery=!node&&!solid&&setpieces?.objects.find(object=>object.id===id);
+   const anchor=node?.point.map(coordinate=>coordinate*unit)??(solid?[solid.cx,solid.cy]:scenery?[scenery.x,scenery.y]:null);
    if(anchor)areas.push({cell:0,x:anchor[0],y:anchor[1],width,height,angle:0})
   }
   if(!areas.length)return [];

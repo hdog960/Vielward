@@ -83,9 +83,11 @@ function create(model,options={}){
    window.VeilwardTerrainArt.create(model,geometry,{canvasFactory:factory,footprint,climate,routeArt,illustration,setpieces,raster,hollowreach,woodland,
     onGroundReady:markGroundChanged}):null);
  const points=Object.fromEntries(model.nodes.map(n=>[n.id,n]));
+ const thawShelter=setpieces?.objects?.find(o=>o.anchor==="thaw_camp"&&o.kind==="canvas_tent");
  const landmarkFrames=[
   ["oldroad_tower",raster?.watchtowerFrame,820,550],
   ["northwatch_plaza",raster?.memorialFrame,780,560],
+  ["thaw_camp_shelter",thawShelter&&raster?.thawCampFrame?.(thawShelter),450,295],
   ...(raster?.worldscarStoneFrames??[]).map(([id,frame])=>[id,frame,frame.height>420?640:420,frame.height>420?460:265])
  ].filter(([,frame])=>frame);
  const edges=model.edges.map(e=>({
@@ -148,7 +150,7 @@ function create(model,options={}){
     const clearance=frame.fitFromPlayer?Math.max(112,player.y-frame.footY):112;
     const safeZoom=Math.min(baseZoom,Math.max(frame.fitFromPlayer?.34:.39,screenH*.84/(frame.foot+clearance)));
     const centerX=player.x+(frame.x-player.x)*focus*.65;
-    return {zoom:baseZoom+(safeZoom-baseZoom)*focus,anchorY:.52+.39*focus,focus,centerX,landmark}
+    return {zoom:baseZoom+(safeZoom-baseZoom)*focus,anchorY:.52+(frame.anchorMax===undefined?.39:frame.anchorMax-.52)*focus,focus,centerX,landmark}
    }
   }
   const hx=hub.point[0]*unit,hy=hub.point[1]*unit;

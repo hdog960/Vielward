@@ -244,6 +244,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.watchtowerNativeReady), true, "Both native Old Crown masonry paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.northwatchMemorialReady), true, "The original Northwatch tree memorial must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.worldscarStonesReady), true, "All original Worldscar standing stone profiles must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.thawCampSceneryReady), true, "The Thawline shelter and provision stack must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.marketStallsReady), true, "Both market tent paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
@@ -260,7 +261,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 16, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 334, "Native paintings cover the Coldpine pass and the Worldscar stairs and court");
+ assert.equal(winter.regionalGround.length, 337, "Native paintings cover the Worldscar court, Coldpine pass and Thawline shelter");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -1117,7 +1118,52 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("worldscar-native-west-night",{...worldscarNight,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,113,"All regional ground sheets must decode at the gameplay camera");
+ const visitThawCamp=([x,y,kind,behind])=>page.evaluate(async ([x,y,kind,behind])=>{
+  const world=window.surveyStream;
+  const point=world.footprint.safePoint(x,y);
+  const tent=world.setpieces.objects.find(object=>object.anchor==="thaw_camp"&&object.kind==="canvas_tent");
+  if(!tent||!world.blocked(tent.x,tent.y)||world.blocked(point.x,point.y))
+   throw Error("Expected walkable Thawline ground and the original solid tent footprint");
+  Object.assign(world.player,point,{moving:false});
+  const {zoom,anchorY,centerX=point.x,landmark}=world.framing(innerWidth,innerHeight);
+  Object.assign(world.camera,{x:centerX-innerWidth/(zoom*2),y:point.y-innerHeight*anchorY/zoom});
+  await world.prepareGround(point.x,point.y);
+  world.warm(point.x,point.y,1900,1040);
+  const sources=world.art.diagnostics().residentGroundSources;
+  const object=world.setpieces.objects.find(object=>object.anchor==="thaw_camp"&&object.kind===kind);
+  const frame=object&&world.raster.thawCampFrame(object);
+  if(!frame)return {...point,zoom,sources};
+  const {x:camX,y:camY}=world.camera;
+  const left=(frame.left-camX)*zoom,right=left+frame.width*zoom;
+  const top=(frame.top-camY)*zoom,bottom=top+frame.height*zoom;
+  const layer=document.createElement("canvas").getContext("2d");
+  const foreground=world.raster.drawArchitectureForeground(layer,world.player,world.setpieces.objects);
+  if(kind==="canvas_tent"&&(behind?foreground!==1:foreground!==0||landmark!=="thaw_camp_shelter"||top<24||bottom>=innerHeight||left<0||right>innerWidth))
+   throw Error("The shelter should fit the near approach and hide the player passing behind the canvas");
+  return {...point,zoom,landmark,sources,foreground,art:{left,top,right,bottom}};
+ },[x,y,kind,behind]);
+ for(const [name,x,y,kind,source,behind=false] of [
+  ["thawline-native-camp-court",25860,27660,"","camp_court"],
+  ["thawline-native-shelter-front",25340,27516,"canvas_tent","shelter_apron"],
+  ["thawline-native-shelter-depth",25340,27257,"canvas_tent","shelter_apron",true],
+  ["thawline-native-split-firewood",26239,28043,"woodpile","camp_court"]
+ ]){
+  const view=await visitThawCamp([x,y,kind,behind]);
+  const url=`./assets/veilward_thawline_${source}.webp?v=1`;
+  assert.ok(view.sources.includes(url),`The native Thawline painting must be available at ${name}`);
+  preparedSources.add(url);
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
+ const campVerge=await routeVisit("thaw_camp--thaw_lower",2,false,.14);
+ const campSnowmelt="./assets/veilward_thawline_camp_snowmelt.webp?v=1";
+ assert.ok(await page.evaluate(url=>window.surveyStream.art.diagnostics().residentGroundSources.includes(url),campSnowmelt));
+ preparedSources.add(campSnowmelt);
+ await capture("thawline-native-camp-snowmelt",{...campVerge,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("thawline-native-shelter-night",{...await visitThawCamp([25340,27516,"canvas_tent",false]),backingPixels,deviceScaleFactor:2});
+ await capture("thawline-native-camp-night",{...await visitThawCamp([25860,27660,"",false]),backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,116,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);
