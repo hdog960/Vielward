@@ -522,6 +522,7 @@ try {
  await capture("phone-high-density-old-crown",{
   ...await visitStoneFrontage("old_crown_tower","oldroad_tower"),backingPixels,deviceScaleFactor:2
  });
+ const preparedSources=new Set();
  for (const [name, id, position, ground] of [
   ["coldpine-native-lodge-court", "colp_lodge--colp_ridge", .014, "lodge_court"],
   ["coldpine-lodge-rise", "colp_lodge--colp_ridge", .26, "pass_climb"],
@@ -546,10 +547,10 @@ try {
    const source=`./assets/veilward_coldpine_${ground}.webp?v=1`;
    const resident=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
    assert.ok(resident.includes(source),`The native ground must be resident at ${name}`);
+   preparedSources.add(source);
   }
   await capture(name,{...visit,backingPixels,deviceScaleFactor:2});
  }
- const preparedSources=new Set();
  for(const [name,id,position] of [
   ["heatherwood-mossmere-exit","mossmere_e--commons",.16],
   ["heatherwood-wet-meadow","mossmere_e--commons",.49],
@@ -1054,7 +1055,7 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("old-crown-native-night",{...oldCrownNight,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,101,"All one hundred and one regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,106,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);
