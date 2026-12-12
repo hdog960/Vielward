@@ -1578,6 +1578,20 @@ try {
   preparedSources.add(url);
   await capture(name,{...view,backingPixels,deviceScaleFactor:2});
  }
+ for(const [name,x,y,band] of [
+  ["commons-arrival",55460,35625,"lower"],
+  ["fork-center",55260,35160,"fork"],
+  ["western-verge",54965,35198,"fork"],
+  ["greenwood-exit",54863,34679,"upper"],
+  ["ravine-exit",55750,34728,"upper"]
+ ]){
+  const view=await heatherwoodTrackPoint([x,y,null]);
+  const url=heatherTrackPrefix+"north_fork_"+band+".webp?v=1";
+  assert.deepEqual([view.x,view.y,view.zoom],[x,y,.78],"The original fork must stay walkable at the normal camera");
+  assert.ok(view.sources.includes(url),`The native fork painting should decode at ${name}`);
+  preparedSources.add(url);
+  await capture(`heatherwood-fork-${name}`,{...view,backingPixels,deviceScaleFactor:2});
+ }
  await capture("heatherwood-native-rooted-tree",{...await heatherwoodTrackPoint([56300,37577,"front"]),backingPixels,deviceScaleFactor:2});
  await capture("heatherwood-native-tree-depth",{...await heatherwoodTrackPoint([56300,37577,"behind"]),backingPixels,deviceScaleFactor:2});
  for(const [name,x,y] of [

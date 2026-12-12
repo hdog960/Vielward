@@ -193,6 +193,10 @@ const REGIONAL_TRAIL_GROUND=[
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_worldscar_western_scree_ground.webp?v=1",[.691,.741,.792,.842],[2010,1130]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_worldscar_outlook_sill_ground.webp?v=1",[.892,.942,.982],[2010,1130]],
  ["heather_path","./assets/veilward_heatherwood_north_track_junction.webp?v=1",[0],[1880,1160,0,-.16]],
+ // The native bands share one world-aligned painting across the three dry approaches.
+ ["heather_path","./assets/veilward_heatherwood_north_fork_upper.webp?v=1",[0],[1810,704,-732,0,71],"trail",[1810,704]],
+ ["heather_path","./assets/veilward_heatherwood_north_fork_fork.webp?v=1",[0],[1978,740,-10,0,130],"trail",[1978,740]],
+ ["heather_path","./assets/veilward_heatherwood_north_fork_lower.webp?v=1",[0],[1955,730,725,0,134.5],"trail",[1955,730]],
  ["ravine_w","./assets/veilward_heatherwood_ravine_track_junction.webp?v=1",[0],[2000,1200,38,-.17]],
  ["northwatch_plinth","./assets/veilward_northwatch_memorial_court.webp?v=1",[0],[1600,1600,340,0],"trail",[1254,1254]],
  ["northwatch_plaza","./assets/veilward_northwatch_memorial_fork.webp?v=1",[0],[1600,1600,8,0],"trail",[1254,1254]],
