@@ -1020,6 +1020,7 @@ try {
   ["phone-off-trail-hollowreach-snow",15170,20940],
   ["hollowreach-field-spruce-pocket",15590,21350],["hollowreach-field-wind-comb",16320,21920],
   ["hollowreach-field-stony-shoulder",18600,22200],["hollowreach-field-lower-drift",14520,23010],
+  ["hollowreach-field-crossing-tread",17270,22004],["hollowreach-field-northern-tread",17172,21050],
   ["hollowreach-field-upper-snowline",17040,19835],["phone-off-trail-northwatch-frost",32521,11031],
   ["phone-off-trail-thaw-soil",23700,28040]
  ]){
