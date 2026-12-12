@@ -219,7 +219,7 @@ function create(model,geometry,options={}){
   return false
  }
  function drawFeature(ctx,o){
-  if(waystoneAtlas&&o.biome==="worldscar"&&(o.kind==="cairn"||o.kind==="ruin")){
+  if(waystoneAtlas&&(o.biome==="worldscar"||o.biome==="old_crown")&&(o.kind==="cairn"||o.kind==="ruin")){
    const variant=o.kind==="ruin"?1:o.variant<.64?0:2;
    const width=clamp(o.radius*2.16,105,202),scale=width/WAYSTONE_WIDTH;
    // The painted front foot lands on the same source point as collision.

@@ -232,7 +232,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 43, "The regional paintings include the five new Falls landings and banks");
+ assert.equal(winter.regionalGround.length, 48, "The regional paintings include the five Old Crown grade surfaces");
  assert.equal(winter.residentGroundSheets, 0, "Distant ground should remain outside the Hollowreach entry view");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
@@ -480,7 +480,12 @@ try {
   ["falls-stone-terrace","falls_w--falls_e",.45],
   ["falls-east-fork","falls_w--falls_e",.81],
   ["falls-bank-north-trail","ford_w--falls_w",.89],
-  ["falls-bank-south-trail","falls_w--mossmere_w",.125]
+  ["falls-bank-south-trail","falls_w--mossmere_w",.125],
+  ["crown-grade-shale","worldscar_return--oldroad_e",.095],
+  ["crown-grade-dry-ridge","worldscar_return--oldroad_e",.29],
+  ["crown-grade-fractured-shoulder","worldscar_return--oldroad_e",.49],
+  ["crown-grade-old-track","worldscar_return--oldroad_e",.69],
+  ["crown-grade-limestone-verge","worldscar_return--oldroad_e",.89]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -488,7 +493,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,15,"All fifteen regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,17,"All seventeen regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await jump("village");

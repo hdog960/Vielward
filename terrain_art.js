@@ -57,7 +57,9 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_return_ground.webp?v=1",[.13,.38,.63,.88]],
  ["falls_w--falls_e","./assets/veilward_falls_landings_ground.webp?v=1",[.08,.45,.81]],
  ["ford_w--falls_w","./assets/veilward_falls_north_bank_ground.webp?v=1",[.89]],
- ["falls_w--mossmere_w","./assets/veilward_falls_south_bank_ground.webp?v=1",[.125]]
+ ["falls_w--mossmere_w","./assets/veilward_falls_south_bank_ground.webp?v=1",[.125]],
+ ["worldscar_return--oldroad_e","./assets/veilward_crown_upper_grade_ground.webp?v=1",[.095,.29,.49]],
+ ["worldscar_return--oldroad_e","./assets/veilward_crown_lower_grade_ground.webp?v=1",[.69,.89]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;

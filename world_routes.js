@@ -187,6 +187,7 @@ function create(model,geometry,options={}){
  const ravineWear={material:"earth",shade:"83,57,46",dust:"151,112,87",contrast:.33};
  const marketWear={material:"earth",shade:"86,72,50",dust:"171,150,114",contrast:.36};
  const oldRoadWear={material:"earth",shade:"70,60,43",dust:"150,131,101",contrast:.32};
+ const crownGradeWear={material:"limestone",shade:"75,60,45",dust:"171,139,99",contrast:.36};
  const frozenWear={material:"slate",shade:"68,72,76",dust:"140,137,124",contrast:.26};
  const thawWear={material:"earth",shade:"68,60,51",dust:"149,124,94",contrast:.27};
  const weatheredTrails=new Map([
@@ -198,6 +199,8 @@ function create(model,geometry,options={}){
    [.59,-.82,.74],[.74,.73,.86],[.90,-.41,.54],[1,0,.82]]]],
   ["worldscar_ring--worldscar_outlook",[slateWear,[[0,0,.67],[.13,.76,.82],[.28,-.80,.72],[.42,-.33,.34],
    [.57,.77,.78],[.66,-.65,.53],[.83,.78,.82],[.94,.47,.41],[1,0,.74]]]],
+  ["worldscar_return--oldroad_e",[crownGradeWear,[[0,0,.63],[.09,.70,.78],[.17,-.73,.90],[.29,-.55,.44],
+   [.39,.82,.84],[.53,.39,.27],[.64,-.77,.77],[.76,.72,.90],[.88,-.71,.68],[1,0,.82]]]],
   ["mossmere_e--commons",[meadowWear,[[0,0,.68],[.12,-.75,.88],[.28,.61,.51],[.43,.70,.32],
    [.57,-.78,.73],[.72,.36,.42],[.87,.74,.79],[1,0,.78]]]],
   ["commons--heather_path",[meadowWear,[[0,0,.77],[.14,.72,.83],[.29,-.79,.64],[.40,-.31,.32],
@@ -259,6 +262,8 @@ function create(model,geometry,options={}){
   return samples
  }
  function unbuiltTread(e){
+  // The Old Crown grade is a walkable ramp with residual road wear.
+  if(e.slope==="ramp"&&weatheredTrails.has(e.id))return true;
   return !e.crossing&&e.kind!=="stairs"&&e.slope!=="stairs"&&
    e.kind!=="switchback"&&e.slope!=="switchback"
  }
