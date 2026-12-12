@@ -38,9 +38,10 @@ const DETAIL_ALPINE="./assets/veilward_northwatch_coldpine_ground.webp?v=1";
 const DETAIL_SNOWLINE="./assets/veilward_frostbridge_thawline_ground.webp?v=1";
 const DETAIL_CROWN="./assets/veilward_old_crown_ground.webp?v=1";
 const DETAIL_COLDPINE_PASS="./assets/veilward_coldpine_pass_ground.webp?v=1";
+const DETAIL_WORLDSCAR_RIDGE="./assets/veilward_worldscar_ridge_ground.webp?v=1";
 const DETAIL_WIDTH=1672,DETAIL_HEIGHT=941;
 const DETAIL_ATLASES=[[DETAIL_GROUND,2],[DETAIL_MIDLAND,2],[DETAIL_SETTLEMENT,2],[DETAIL_LANDMARK,2],
- [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1],[DETAIL_COLDPINE_PASS,2,3]];
+ [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1],[DETAIL_COLDPINE_PASS,2,3],[DETAIL_WORLDSCAR_RIDGE,2,3]];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
@@ -354,12 +355,15 @@ function create(model,geometry,options={}){
   const point=model.nodes.find(node=>node.id===id)?.point;
   if(point)detailAreas.push({cell,x:point[0]*unit+dx,y:point[1]*unit+dy,width,height,opacity})
  }
- // The long axes of these six original ground paintings follow the two
- // physical trail reaches, so the near-camera detail continues between hubs.
+ // Align these original ground paintings to the physical trails, so the
+ // near-camera detail continues through the reaches between landmarks.
  for(const [id,placements] of [
   ["colp_lodge--colp_ridge",[[13,.26,2110,1190],[14,.73,2140,1180]]],
   ["colp_ridge--north_bridge_w",[[15,.14,2140,1190],[16,.38,2140,1200],
-   [17,.62,2140,1190],[18,.86,2140,1190]]]
+   [17,.62,2140,1190],[18,.86,2140,1190]]],
+  ["worldscar_foothill--worldscar_stairs",[[19,.22,2140,1200],[20,.69,2140,1200]]],
+  ["worldscar_stairs--worldscar_ring",[[21,.24,2140,1200],[22,.69,2140,1200]]],
+  ["worldscar_ring--worldscar_outlook",[[23,.34,2140,1200],[24,.70,2140,1200]]]
  ]){
   const reach=roads.find(road=>road.id===id);
   if(!reach)continue;

@@ -141,6 +141,7 @@ function gameSession(){
       path.includes("veilward_frostbridge_thawline_ground.webp")?[3344,941]:
       path.includes("veilward_old_crown_ground.webp")?[1672,941]:
       path.includes("veilward_coldpine_pass_ground.webp")?[3344,2823]:
+      path.includes("veilward_worldscar_ridge_ground.webp")?[3344,2823]:
       path.includes("veilward_falls_rapids.webp")?[216,320]:
       path.includes("veilward_shore_setpieces.webp")?[416,170]:
       path.includes("veilward_water_materials.webp")?[384,128]:

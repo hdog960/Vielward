@@ -62,8 +62,8 @@ const deckTypes={
 };
 const crownAscent={material:"limestone",grit:"rgba(103,81,53,.23)",face:"rgba(71,57,41,.69)",rim:"rgba(190,165,115,.40)",
  slabs:["#91846b","#89775c","#a29274","#9a8c71"],sprite:2,pitch:82,flight:330};
-const scarAscent={material:"slate",grit:"rgba(100,90,117,.22)",face:"rgba(57,48,69,.68)",rim:"rgba(184,169,190,.38)",
- slabs:["#858194","#706a81","#918899","#7a738b"],sprite:3,pitch:75,flight:470};
+const scarAscent={material:"slate",grit:"rgba(100,90,117,.29)",face:"rgba(57,48,69,.68)",rim:"rgba(184,169,190,.38)",
+ footings:"rgba(61,51,65,.32)",slabs:["#858194","#706a81","#918899","#7a738b"],sprite:3,pitch:64,flight:470};
 const northwatchAscent={material:"limestone",grit:"rgba(99,119,133,.24)",face:"rgba(57,67,81,.64)",rim:"rgba(201,222,235,.42)",
  slabs:["#a1acb0","#8e9da7","#b1bdc2","#9aa1a6"],sprite:0,pitch:78,flight:420};
 const fallsAscent={material:"limestone",grit:"rgba(77,84,58,.25)",face:"rgba(57,56,42,.71)",rim:"rgba(189,188,145,.38)",
@@ -177,15 +177,21 @@ function create(model,geometry,options={}){
  }
  const paintedCourts=new Map([["village",[155,215]],["northwatch_plaza",[195,265]],["worldscar_ring",[120,230]],
   ["commons",[78,290]],["market",[135,240]],["colp_ridge",[115,245]]]);
- // Drift collects on different sides of the climb and descent. The line
- // and width describe wear inside the physical route, including buried gaps.
- const coldpineTrails=new Map([
-  ["colp_lodge--colp_ridge",[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
-   [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]],
-  ["colp_ridge--north_bridge_w",[[0,0,.72],[.10,.78,.88],[.23,-.79,.90],[.35,.72,.38],
-   [.45,.30,.20],[.56,-.78,.91],[.67,.77,.64],[.81,-.83,.92],[.94,.63,.70],[1,0,.92]]]
+ // Drift and wear describe the line inside each physical route. Weather
+ // buries stretches in Coldpine and exposes fractured slate in Worldscar.
+ const snowWear={shade:"60,74,87",dust:"156,153,141",contrast:.55};
+ const slateWear={shade:"91,69,86",dust:"151,128,113",contrast:.34};
+ const weatheredTrails=new Map([
+  ["colp_lodge--colp_ridge",[snowWear,[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
+   [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]]],
+  ["colp_ridge--north_bridge_w",[snowWear,[[0,0,.72],[.10,.78,.88],[.23,-.79,.90],[.35,.72,.38],
+   [.45,.30,.20],[.56,-.78,.91],[.67,.77,.64],[.81,-.83,.92],[.94,.63,.70],[1,0,.92]]]],
+  ["worldscar_foothill--worldscar_stairs",[slateWear,[[0,0,.72],[.13,-.68,.82],[.29,.72,.68],[.44,.32,.38],
+   [.59,-.82,.74],[.74,.73,.86],[.90,-.41,.54],[1,0,.82]]]],
+  ["worldscar_ring--worldscar_outlook",[slateWear,[[0,0,.67],[.13,.76,.82],[.28,-.80,.72],[.42,-.33,.34],
+   [.57,.77,.78],[.66,-.65,.53],[.83,.78,.82],[.94,.47,.41],[1,0,.74]]]]
  ]);
- function coldpineWear(profile,t){
+ function trailWear(profile,t){
   const upper=Math.max(1,profile.findIndex(([at])=>at>=t));
   const [a,driftA,wearA]=profile[upper-1],[b,driftB,wearB]=profile[upper];
   const linear=clamp((t-a)/(b-a),0,1),ease=linear*linear*(3-2*linear);
@@ -197,8 +203,8 @@ function create(model,geometry,options={}){
   const seed=roadSeed(road.id),samples=[];
   const packed=hollowreach?.treatsRoad(road);
   const forest=woodland?.treatsTrail(road);
-  const cold=coldpineTrails.get(road.id);
-  const local=heathTrails.has(road.id)||cold;
+  const weathered=weatheredTrails.get(road.id);
+  const local=heathTrails.has(road.id)||weathered;
   const courtEntry=options.composedCourt&&paintedCourts.get(road.from);
   const courtExit=options.composedCourt&&paintedCourts.get(road.to);
   for(const [a,b,prior,len] of road.parts){
@@ -209,7 +215,7 @@ function create(model,geometry,options={}){
     if(samples.length&&i===0)continue;
     const along=(i/steps)*len,distance=prior+along;
     const atJoin=Math.min(1,along/138,(len-along)/138);
-    const lane=cold ? coldpineWear(cold,clamp(distance/road.total,0,1)) : hollowreach?.laneProfile(road,distance);
+    const lane=weathered ? trailWear(weathered[1],clamp(distance/road.total,0,1)) : hollowreach?.laneProfile(road,distance);
     const drift=(lane?.drift??((roadNoise(distance,packed||forest||local?570:330,seed,47)*2-1)*.88))+
      (roadNoise(distance,packed?185:113,seed,71)*2-1)*.21;
     const limit=lane ? .88 : forest||local ? .82 : packed ? .74 : .66;
@@ -220,7 +226,7 @@ function create(model,geometry,options={}){
     const entry=courtEntry?clamp((distance-courtEntry[0])/courtEntry[1],0,1):1;
     const exit=courtExit?clamp((road.total-distance-courtExit[0])/courtExit[1],0,1):1;
     const approach=Math.min(entry,exit);
-    const exposed=cold ? .42+lane.wear*.58 : 1;
+    const exposed=weathered ? .42+lane.wear*.58 : 1;
     const shoulder=radius*(.28+.33*roadNoise(distance,packed||forest||local?389:251,seed,63))*exposed*approach*approach*(3-2*approach);
     const free=radius-Math.abs(offset)-6;
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
@@ -261,7 +267,7 @@ function create(model,geometry,options={}){
   !geometry.waterFootprintAt(x,y,dryBridge.halfWidth+28));
  function paintTread(ctx,e,bounds){
   const full=treads.get(e.id),packed=hollowreach?.treatsRoad(e),forest=woodland?.treatsTrail(e);
-  const cold=coldpineTrails.get(e.id),heath=heathTrails.has(e.id);
+  const wearProfile=weatheredTrails.get(e.id),heath=heathTrails.has(e.id);
   if(!full?.length||!materialTiles||typeof DOMMatrix==="undefined")return false;
   // Keep adjacent samples outside the chunk so the polygon is clipped by
   // the same canvas edge on either side of a streaming seam.
@@ -275,19 +281,20 @@ function create(model,geometry,options={}){
    ranges.push(full.slice(Math.max(0,start-1),i+2))
   }
   const seed=roadSeed(e.id),first=e.path[0],last=e.path[e.path.length-1];
-  const earth=materialPattern(ctx,cold?"slate":"earth",first,seed%93,1.14,1.07);
+  const earth=materialPattern(ctx,wearProfile?"slate":"earth",first,seed%93,1.14,1.07);
   if(!earth)return false;
-  if(cold){
+  if(wearProfile){
+   const [{shade,dust,contrast},stations]=wearProfile;
    const weathered=ctx.createLinearGradient(...first,...last);
    const mineral=ctx.createLinearGradient(...first,...last);
-   for(const [at,,wear] of cold){
-    weathered.addColorStop(at,`rgba(60,74,87,${.15+wear*.44})`);
-    mineral.addColorStop(at,`rgba(156,153,141,${.04+wear*.20})`)
+   for(const [at,,wear] of stations){
+    weathered.addColorStop(at,`rgba(${shade},${.15+wear*.44})`);
+    mineral.addColorStop(at,`rgba(${dust},${.04+wear*.20})`)
    }
    ctx.save();
    for(const samples of ranges){
     if(samples.length<2)continue;
-    for(const [width,material,alpha] of [[1,weathered,.55],[.74,earth,.22],[.56,mineral,.84]]){
+    for(const [width,material,alpha] of [[1,weathered,contrast],[.74,earth,contrast*.4],[.56,mineral,.84]]){
      line(ctx,treadOutline(samples,width));ctx.closePath();ctx.globalAlpha=alpha;
      ctx.fillStyle=material;ctx.fill()
     }
@@ -404,14 +411,21 @@ function create(model,geometry,options={}){
     if(ascentStones){
      // Landings expose the continuous weathered ground between flights.
      if(landing)continue;
-     const width=(left+right)*(1.07+wear*.22),height=pitch*(.66+wear*.20);
-     ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=.75+wear*.18;
+     const width=(left+right)*(1.07+wear*.22);
+     const height=pitch*(stone.footings ? .93+wear*.13 : .66+wear*.20);
+     const treadWidth=stone.footings ? Math.min(width*1.17,2*(radius-Math.abs(radius*drift*.68)-5)) : width;
+     ctx.save();ctx.imageSmoothingEnabled=true;
      ctx.translate(x,y);
      // The painted lip faces downhill along the same physical stair.
      ctx.rotate(Math.atan2(riseX*uphill,-riseY*uphill)+(wear-.5)*.24);
+     if(stone.footings){
+      ctx.fillStyle=stone.footings;
+      ctx.beginPath();ctx.ellipse(0,height*.08,treadWidth*.53,height*.61,0,0,TAU);ctx.fill()
+     }
+     ctx.globalAlpha=.75+wear*.18;
      if(hash(i,routeSeed,49)>.5)ctx.scale(-1,1);
      ctx.drawImage(ascentStones,(stone.sprite%2)*STONE_WIDTH,Math.floor(stone.sprite/2)*STONE_HEIGHT,
-      STONE_WIDTH,STONE_HEIGHT,-width*.5,-height*.5,width,height);
+      STONE_WIDTH,STONE_HEIGHT,-treadWidth*.5,-height*.5,treadWidth,height);
      ctx.restore();
      continue
     }

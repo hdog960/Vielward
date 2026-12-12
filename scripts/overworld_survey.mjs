@@ -228,7 +228,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
- assert.equal(winter.gameplayGround.length, 19, "All nineteen full-density ground paintings must decode offline");
+ assert.equal(winter.gameplayGround.length, 25, "All twenty-five full-density ground paintings must decode offline");
  const cameraScale = await page.evaluate(() => {
   const stream = window.surveyStream;
   return {zoom: stream.framing(innerWidth,innerHeight).zoom, pixelsPerChunk: stream.stats().tilePixels, chunkWidth:stream.size};
@@ -321,6 +321,14 @@ try {
   ["coldpine-wind-gap", "colp_ridge--north_bridge_w", .38],
   ["coldpine-gorge-descent", "colp_ridge--north_bridge_w", .62],
   ["coldpine-span-approach", "colp_ridge--north_bridge_w", .86]
+ ]) await capture(name, await routeVisit(id, 2, false, position));
+ for (const [name, id, position] of [
+  ["worldscar-lower-foothill", "worldscar_foothill--worldscar_stairs", .22],
+  ["worldscar-upper-foothill", "worldscar_foothill--worldscar_stairs", .69],
+  ["worldscar-lower-flight", "worldscar_stairs--worldscar_ring", .24],
+  ["worldscar-upper-flight", "worldscar_stairs--worldscar_ring", .69],
+  ["worldscar-outlook-approach", "worldscar_ring--worldscar_outlook", .34],
+  ["worldscar-outlook-shelf", "worldscar_ring--worldscar_outlook", .70]
  ]) await capture(name, await routeVisit(id, 2, false, position));
  for (const [name,id,position] of [
   ["woodland-thawline-exit", "thaw_upper--greenwood_gate", .20],
