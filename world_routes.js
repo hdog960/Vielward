@@ -201,6 +201,7 @@ function create(model,geometry,options={}){
  const crownGradeWear={material:"limestone",shade:"75,60,45",dust:"171,139,99",contrast:.36};
  const frozenWear={material:"slate",shade:"68,72,76",dust:"140,137,124",contrast:.26};
  const thawWear={material:"earth",shade:"68,60,51",dust:"149,124,94",contrast:.27};
+ const woodlandLoam={material:"earth",shade:"55,56,39",dust:"135,113,76",contrast:.24};
  const weatheredTrails=new Map([
   ["village--bridge_w",[eastLaneWear,[[0,0,.48],[.10,-.62,.81],[.20,.76,.73],[.31,.38,.27],
    [.42,-.76,.62],[.49,-.24,.14],[.61,.79,.80],[.74,.35,.56],[.87,-.68,.59],[1,0,.84]]]],
@@ -214,6 +215,8 @@ function create(model,geometry,options={}){
    [.32,.34,.34],[.43,-.76,.62],[.56,.74,.52],[.69,.22,.28],[.83,-.72,.81],[.92,.65,.69],[1,0,.75]]]],
   ["east_ridge--north_woods",[thawWear,[[0,0,.75],[.15,.72,.76],[.28,-.68,.61],
    [.42,-.33,.35],[.57,.77,.67],[.71,-.67,.81],[.89,.73,.70],[1,0,.82]]]],
+  ["north_woods--greenwood_gate",[woodlandLoam,[[0,0,.70],[.11,-.64,.65],[.24,.77,.74],
+   [.35,.38,.25],[.47,-.72,.71],[.59,.64,.79],[.72,-.55,.47],[.86,.74,.72],[1,0,.76]]]],
   ["northwatch_plaza--worldscar_outlook",[highPassWear,[[0,0,.76],[.038,.64,.61],[.07,-.74,.85],
    [.108,-.33,.32],[.139,.80,.75],[.174,-.72,.87],[.210,.22,.43],[.242,.72,.82],[.274,-.71,.58],
    [.305,-.38,.33],[.334,.75,.81],[.388,-.69,.72],[.411,.57,.47],[.430,.08,.12],[.449,-.61,.14],

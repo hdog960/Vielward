@@ -71,6 +71,7 @@ const REGIONAL_TRAIL_GROUND=[
  ["northwatch_loop--northwatch_stairs","./assets/veilward_northwatch_loop_lower_ground.webp?v=1",[.71,.92],[1820,1030]],
  ["northwatch_loop--east_ridge","./assets/veilward_east_ridge_snowline_ground.webp?v=1",[.114,.373,.631,.891],[1880,1060]],
  ["east_ridge--north_woods","./assets/veilward_north_woods_thaw_ground.webp?v=1",[.157,.49,.826],[1820,1030]],
+ ["north_woods--greenwood_gate","./assets/veilward_north_woods_greenwood_ground.webp?v=1",[.126,.376,.627,.875],[1880,1060]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_northwatch_high_pass_ground.webp?v=1",[.031,.082,.133,.184],[2010,1130]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_northwatch_white_bench_ground.webp?v=1",[.235,.286,.337],[2010,1130]],
  ["northwatch_plaza--worldscar_outlook","./assets/veilward_northwatch_upper_snow_ground.webp?v=1",[.386,.437,.488],[2010,1130]],
