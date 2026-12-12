@@ -477,6 +477,26 @@ function create(model,geometry,options={}){
  const drySpan=dryBridge&&bridgeSpans.get(dryBridge.id);
  const frostApproaches=hollowreach&&drySpan&&wearStations(makeTread(dryBridge),roadSeed(dryBridge.id)).filter(({x,y})=>
   !geometry.waterFootprintAt(x,y,dryBridge.halfWidth+28));
+ function frostbridgeRail(side){
+  return routeSection(dryBridge,Math.max(dryBridge.total*.07,drySpan.start),
+    Math.min(dryBridge.total*.93,drySpan.end),dryBridge.halfWidth*.87*side)
+ }
+ function drawFrostbridgeForeground(ctx,player){
+  if(!hollowreach?.frostbridgeCrossingReady||!drySpan||!player)return false;
+  for(const side of [-1,1]){
+   const rail=frostbridgeRail(side);
+   if(rail.length!==2)continue;
+   const [a,b]=rail;
+   if(player.x<a[0]+2||player.x>b[0]-2)continue;
+   const point=window.VeilwardGeometry.closest(player.x,player.y,a,b);
+   if(point.d>65||player.y>=a[1]+(b[1]-a[1])*point.t)continue;
+   ctx.save();ctx.beginPath();ctx.rect(player.x-40,player.y-115,80,130);ctx.clip();
+   hollowreach.paintFrostbridgeRail(ctx,rail,side>0);
+   ctx.restore();return true
+  }
+  return false
+ }
+
  function paintTread(ctx,e,bounds){
   const full=treads.get(e.id),packed=hollowreach?.treatsRoad(e),forest=woodland?.treatsTrail(e);
   const wearProfile=weatheredTrails.get(e.id);
@@ -926,6 +946,7 @@ function create(model,geometry,options={}){
   const span=surface?bridgeSpans.get(e.id):null;
   const deckPath=span?routeSection(e,span.start,span.end):e.path;
   const snowyApproach=span&&e===dryBridge&&frostApproaches;
+  const paintedFrostbridge=snowyApproach&&hollowreach.frostbridgeCrossingReady&&deckPath.length===2;
   const northernApproach=span&&hollowreach?.northwatchDeckReady&&e.crossing==="northwatch_span";
   const winterApproach=snowyApproach||northernApproach;
   const woodedApproach=span&&woodland?.treatsBridge(e);
@@ -956,7 +977,7 @@ function create(model,geometry,options={}){
     strokePath(ctx,e.path,ramp||style.dark,e.halfWidth*1.62);
    }
    ctx.restore();
-   if(snowyApproach)hollowreach.paintWear(ctx,frostApproaches,bounds,7)
+   if(snowyApproach&&!paintedFrostbridge)hollowreach.paintWear(ctx,frostApproaches,bounds,7)
   }
   const cap=span?"butt":"round";
   let paintedDeck=false;
@@ -1026,7 +1047,7 @@ function create(model,geometry,options={}){
      const left=[x-nx*width*.50,y-ny*width*.50],right=[x+nx*width*.56,y+ny*width*.56];
      segment(ctx,left,right,"rgba(169,183,161,.38)",5)
     }
-    if(!woodedApproach&&!northernApproach&&!paintedRavine&&!paintedLakeRail&&style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
+    if(!woodedApproach&&!northernApproach&&!paintedRavine&&!paintedLakeRail&&!paintedFrostbridge&&style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
        Math.floor((prior+k)/style.spacing)%3===0){
      for(const side of [-1,1]){
       const px=x+nx*side*e.halfWidth*.87,py=y+ny*side*e.halfWidth*.87;
@@ -1059,6 +1080,7 @@ function create(model,geometry,options={}){
      woodland.paintMossmereRail(ctx,e,Math.max(start,span.start),Math.min(end,span.end),offset,bounds);
      continue
     }
+    if(paintedFrostbridge&&hollowreach.paintFrostbridgeRail(ctx,frostbridgeRail(side),side>0))continue;
     if(northernApproach||paintedRavine||woodedApproach&&woodland.fallsDeckReady)continue;
     const rail=routeSection(e,span?Math.max(start,span.start):start,span?Math.min(end,span.end):end,offset);
     if(rail.length>=2){
@@ -1083,7 +1105,7 @@ function create(model,geometry,options={}){
     landing(ctx,end,[dx/length,dy/length],style,e.halfWidth)
    }
   }
-  if(snowyApproach){
+  if(snowyApproach&&!paintedFrostbridge){
    const art=window.VeilwardHollowreachArt;
    for(const side of [-1,1]){
     const ends=routeSection(e,span.start,span.end,e.halfWidth*.87*side);
@@ -1144,7 +1166,7 @@ function create(model,geometry,options={}){
  function stats(){return{version:VERSION,...categorized,railGuards:"source-coupled bridge rail clearance",
   climatePaths:!!climate,authoredWinterRoads:!!raster,waterCrossingOnly:true,
   sourceWoodlandTrails:roads.filter(woodlandEdge).length,greenwoodTrailR29:true,fallsMossStoneAscentR35b:true}}
- return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,draw,drawDebug,
+ return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,draw,drawDebug,drawFrostbridgeForeground,
   get naturalTreads(){return !!materialTiles&&typeof DOMMatrix!=="undefined"}}
 }
 window.VeilwardRoutes={version:VERSION,create,deckTypes,loadMaterials,

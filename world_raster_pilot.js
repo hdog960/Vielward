@@ -278,6 +278,11 @@ function create(model,geometry,options={}){
  const region="hollowreach";
  const winter=(x,y)=>footprint.regionAt(x,y)?.id===region;
  const nodes=new Map(model.nodes.map(n=>[n.id,n]));
+ const frostbridgeWest=nodes.get("bridge_w")?.point.map(value=>value*model.worldDesign.worldUnitScale);
+ function frostbridgeWestFir(o){
+  if(o.kind!=="pine"||!frostbridgeWest||Math.hypot(o.x-frostbridgeWest[0],o.y-frostbridgeWest[1])>=900)return null;
+  return window.VeilwardIllustration?.frostbridgeFirFrame?.(o)
+ }
  const workshopPolygon=geometry.solids.find(solid=>solid.id==="joren_building")?.polygon;
  const hasMossmereShrine=geometry.solids.some(solid=>solid.id==="mossmere_shrine"&&solid.shape==="circle");
  const workshopBounds=workshopPolygon&&[
@@ -457,7 +462,9 @@ function create(model,geometry,options={}){
    if(hollowreach&&winter(o.x,o.y)){
     const art=window.VeilwardHollowreachArt,growth=hollowreach.canopyScale(o);
     const frame=villageSpruceFrame(o,art.treeDimensions(o,growth).height*.93);
+    const frostFir=frostbridgeWestFir(o);
     if(frame)paintVillageSpruce(ctx,frame);
+    else if(frostFir)window.VeilwardIllustration.paintFrostbridgeFir(ctx,o,frostFir);
     else art.paintWinterTree(ctx,o,growth);
     return true
    }
@@ -978,14 +985,15 @@ function create(model,geometry,options={}){
     seen.add(tree.id);
     const growth=hollowreach.canopyScale(tree);
     const dimensions=art.treeDimensions(tree,growth);
-    const frame=villageSpruceFrame(tree,dimensions.height*.93);
-    const {width,height}=frame||dimensions;
+    const frame=villageSpruceFrame(tree,dimensions.height*.93),frostFir=frostbridgeWestFir(tree);
+    const {width,height}=frame||frostFir||dimensions;
     if(Math.abs(tree.x-player.x)>width*.63+48||tree.y-height>player.y+12)continue;
     // The cached tree remains in the normal terrain order. Mask only the
     // character pixels where a rooted tree in front crosses their silhouette.
     ctx.save();ctx.beginPath();ctx.rect(player.x-48,player.y-112,96,125);ctx.clip();
     ctx.globalAlpha=.86;
     if(frame)paintVillageSpruce(ctx,frame);
+    else if(frostFir)window.VeilwardIllustration.paintFrostbridgeFir(ctx,tree,frostFir);
     else art.paintWinterTree(ctx,tree,growth);
     ctx.restore();
    }

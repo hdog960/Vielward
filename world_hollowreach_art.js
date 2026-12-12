@@ -7,6 +7,10 @@
 
 const ATLAS="./assets/veilward_hollowreach_landscape.webp?v=4";
 const BRIDGE_DECK="./assets/veilward_frostbridge_timber.webp?v=1";
+const FROSTBRIDGE_CROSSING="./assets/veilward_frostbridge_native_crossing.webp?v=2";
+const FROSTBRIDGE_CROSSING_SIZE=[1696,1664];
+const FROSTBRIDGE_CELLS=[[12, 12, 1672, 468], [12, 492, 1672, 124], [12, 628, 1672, 133], [12, 773, 795, 351], [819, 773, 795, 338]];
+const FROSTBRIDGE_ICE_SHELVES=[[12, 1136, 1629, 266], [12, 1414, 1672, 238]];
 const NORTHWATCH_DECK="./assets/veilward_northwatch_span_masonry.webp?v=1";
 const PANEL_WIDTH=704,PANEL_HEIGHT=544;
 const TREE_WIDTH=156,TREE_HEIGHT=256;
@@ -23,7 +27,7 @@ const eastLane=[
  [.48,-.62,.89],[.61,-.14,.57],[.73,.64,1.06],[.87,-.58,.72],[1,0,.94]
 ];
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-let atlas=null,bridgeDeck=null,northwatchDeck=null,loading=null;
+let atlas=null,bridgeDeck=null,northwatchDeck=null,frostbridgeCrossing=null,loading=null;
 
 function loadPainting(url,width,height){
  return new Promise(resolve=>{
@@ -36,8 +40,10 @@ function loadPainting(url,width,height){
 }
 function load(){
  if(!loading)loading=Promise.all([loadPainting(ATLAS,2112,2176),loadPainting(BRIDGE_DECK,1672,337),
-  loadPainting(NORTHWATCH_DECK,1672,462)])
-  .then(([winter,timber,masonry])=>{atlas=winter;bridgeDeck=timber;northwatchDeck=masonry;return !!atlas});
+  loadPainting(NORTHWATCH_DECK,1672,462),loadPainting(FROSTBRIDGE_CROSSING,...FROSTBRIDGE_CROSSING_SIZE)])
+  .then(([winter,timber,masonry,crossing])=>{
+    atlas=winter;bridgeDeck=timber;northwatchDeck=masonry;frostbridgeCrossing=crossing;return !!atlas
+  });
  return loading
 }
 
@@ -154,6 +160,40 @@ function create(geometry,footprint){
  const shores=[];
  const water=geometry.waterways.find(w=>w.id===bridge.waterway);
  const midpoint=onRoad(bridge,(bankDistance+exitBank)*.5);
+ const mainBank=[];
+ const line=water?.line??[];
+ let nearestVertex=0;
+ for(let i=1;i<line.length;i++){
+  const [bestX,bestY]=line[nearestVertex],[x,y]=line[i];
+  if(Math.hypot(x-midpoint.x,y-midpoint.y)<Math.hypot(bestX-midpoint.x,bestY-midpoint.y))nearestVertex=i
+ }
+ const vertex=line[nearestVertex];
+ if(vertex&&nearestVertex>0&&nearestVertex<line.length-1){
+  for(const [direction,width,position] of [[-1,850,350],[1,1030,420]]){
+   const other=line[nearestVertex+direction],length=Math.hypot(other[0]-vertex[0],other[1]-vertex[1]);
+   if(length<width||!frostbridgeCrossing)continue;
+   const dx=(other[0]-vertex[0])*direction/length,dy=(other[1]-vertex[1])*direction/length;
+   for(const side of [-1,1]){
+    const nx=-dy*side,ny=dx*side;
+    const x=vertex[0]+dx*position*direction+nx*water.halfWidth;
+    const y=vertex[1]+dy*position*direction+ny*water.halfWidth;
+    if(geometry.waterFootprintAt(x-nx*24,y-ny*24)?.id!==water.id||geometry.waterFootprintAt(x+nx*24,y+ny*24))continue;
+    mainBank.push({x,y,angle:Math.atan2(dy,dx),side,cell:side===1?1:0,width,height:direction<0?126:139})
+   }
+  }
+ }
+ function paintFrostbridgeShore(ctx,bounds){
+  let drawn=0;
+  for(const {x,y,width,height,angle,side,cell} of mainBank){
+   if(!visible(x,y,width*.58,bounds))continue;
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(1,-side);ctx.imageSmoothingEnabled=true;
+   ctx.globalAlpha=.88;
+   ctx.drawImage(frostbridgeCrossing,...FROSTBRIDGE_ICE_SHELVES[cell],-width*.5,-height*.60,width,height);
+   ctx.restore();drawn++
+  }
+  return drawn
+ }
+
  for(let i=1;i<(water?.line.length||0);i++){
   const a=water.line[i-1],b=water.line[i];
   const nearest=window.VeilwardGeometry.closest(midpoint.x,midpoint.y,a,b);
@@ -226,6 +266,12 @@ function create(geometry,footprint){
   const p=onRoad(route,from);
   if(!visible(p.x,p.y,290,bounds))return;
   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(-p.nx,p.ny)+direction*.05);
+  if(frostbridgeCrossing&&route.crossing==="frostbridge_main"){
+   const cell=FROSTBRIDGE_CELLS[direction<0?3:4],length=270,width=route.halfWidth*2.12;
+   ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(frostbridgeCrossing,...cell,direction*82-length*.5,-width*.5,length,width);
+   ctx.restore();return
+  }
   stamp(ctx,COBBLES,direction*36,0,162,route.halfWidth*1.96,.5,.5,direction<0);
   ctx.globalAlpha=.83;
   stamp(ctx,COBBLES,direction*93,-6,204,route.halfWidth*1.57,.5,.5,direction<0);
@@ -234,12 +280,23 @@ function create(geometry,footprint){
   ctx.restore()
  }
  function paintDeck(ctx,a,b,width,northwatch=false){
-  const painting=northwatch?northwatchDeck:bridgeDeck;
+  const native=!northwatch&&frostbridgeCrossing;
+  const painting=northwatch?northwatchDeck:(native||bridgeDeck);
   if(!painting)return false;
   const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
   if(!length)return false;
   ctx.save();ctx.translate(...a);ctx.rotate(Math.atan2(dy,dx));ctx.imageSmoothingEnabled=true;
-  ctx.drawImage(painting,0,-width*.5,length,width);
+  if(native)ctx.drawImage(painting,...FROSTBRIDGE_CELLS[0],0,-width*.5,length,width);
+  else ctx.drawImage(painting,0,-width*.5,length,width);
+  ctx.restore();return true
+ }
+ function paintFrostbridgeRail(ctx,line,south){
+  if(!frostbridgeCrossing||line.length!==2)return false;
+  const [a,b]=line,dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+  if(!length)return false;
+  const height=68;
+  ctx.save();ctx.translate(...a);ctx.rotate(Math.atan2(dy,dx));ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(frostbridgeCrossing,...FROSTBRIDGE_CELLS[south?2:1],-5,-height+9,length+10,height);
   ctx.restore();return true
  }
  function laneProfile(edge,distance){
@@ -260,9 +317,9 @@ function create(geometry,footprint){
   return sunward?1.52:1.27
  }
  return {paintGround,paintVerges,paintWear,laneProfile,canopyScale,vergeCount:verges.length,shoreCount:shores.length,
-  paintCoping,paintAbutment,paintDeck,northwatchDeckReady:!!northwatchDeck,treatsRoad:route=>winterRoads.has(route.id)}
+  paintCoping,paintAbutment,paintDeck,paintFrostbridgeRail,paintFrostbridgeShore,frostbridgeCrossingReady:!!frostbridgeCrossing,northwatchDeckReady:!!northwatchDeck,treatsRoad:route=>winterRoads.has(route.id)}
 }
 
 window.VeilwardHollowreachArt={load,create,treeDimensions,paintWinterTree,paintTreeContact,paintBridgePost,
- get ready(){return !!atlas},get bridgeDeckReady(){return !!bridgeDeck},get northwatchDeckReady(){return !!northwatchDeck}};
+ get ready(){return !!atlas},get bridgeDeckReady(){return !!bridgeDeck},get frostbridgeCrossingReady(){return !!frostbridgeCrossing},get northwatchDeckReady(){return !!northwatchDeck}};
 })();

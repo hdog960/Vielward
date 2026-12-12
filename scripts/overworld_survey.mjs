@@ -155,6 +155,8 @@ const routeVisit = (id, replayedDirections = 0, wet = false, fraction = .5) => p
   throw Error(`Deck frame ${id} missed the source water footprint`);
  await world.prepareGround(x, y);
  Object.assign(world.player, {x, y, moving: false});
+ const {zoom,anchorY,centerX=x}=world.framing(innerWidth,innerHeight);
+ Object.assign(world.camera,{x:centerX-innerWidth/(zoom*2),y:y-innerHeight*anchorY/zoom});
  world.warm(x, y, 2400, 1500);
  return {route: road.id, deck: road.deck, x, y, replayedDirections, overSourceWater: wet};
 }, {id, replayedDirections, wet, position: fraction});
@@ -261,10 +263,11 @@ try {
  assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeWinterGroundReady),true,"Native snow, frost and thaw soil must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
+ assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.frostbridgeCrossingReady&&window.VeilwardIllustration.frostbridgeFirsReady),true,"The native Frostbridge timber, stone, ice shelves and rooted firs must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 344, "Native paintings cover the Hollowreach square and the original cottage footings");
+ assert.equal(winter.regionalGround.length, 350, "Native paintings cover the Frostbridge approach, both river landings and the original current");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1324,7 +1327,46 @@ try {
  await capture("hollowreach-native-square-night",{...await visitVillageSquare([16920,18300,13,"arrival"]),backingPixels,deviceScaleFactor:2});
  await capture("hollowreach-native-south-cottage-night",{...await visitVillageSquare([16660,18736,13,"front"]),backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
- assert.equal(preparedSources.size,123,"All regional ground sheets must decode at the gameplay camera");
+ const visitFrostbridge=([x,y,wet,front])=>page.evaluate(async ([x,y,wet,front])=>{
+  const world=window.surveyStream;
+  const route=world.geometry.roads.find(edge=>edge.crossing==="frostbridge_main");
+  const point=world.footprint.safePoint(x,y??21180+route.halfWidth*.63);
+  if(world.blocked(point.x,point.y)||!world.blocked(24950,21620)||
+     (wet&&world.geometry.waterFootprintAt(point.x,point.y,0)?.id!==route.waterway))
+   throw Error("Frostbridge must keep its original passable deck and the physical water around it");
+  Object.assign(world.player,point,{moving:false});
+  const {zoom,anchorY,centerX=point.x}=world.framing(innerWidth,innerHeight);
+  const cameraX=centerX-innerWidth/(zoom*2),cameraY=point.y-innerHeight*anchorY/zoom;
+  Object.assign(world.camera,{x:cameraX,y:cameraY});
+  await world.prepareGround(point.x,point.y,innerWidth/zoom+960,innerHeight/zoom+820);
+  world.warm(point.x,point.y,1920,1080);
+  const canvas=document.createElement("canvas").getContext("2d");
+  const foreground=world.routeArt.drawFrostbridgeForeground(canvas,world.player);
+  const winter=window.VeilwardHollowreachArt.create(world.geometry,world.footprint);
+  const ice=wet?winter.paintFrostbridgeShore(canvas,[x-680,point.y-520,x+680,point.y+520]):0;
+  if(front&&!foreground||wet&&ice<2)throw Error("The original bridge rail and terrain-backed river ice must render at their physical contacts");
+  return {...point,zoom,wet,foreground,ice,sources:world.art.diagnostics().residentGroundSources};
+ },[x,y,wet,front]);
+ const bridgeFooting="./assets/veilward_frostbridge_bank_footing.webp?v=2";
+ const bridgeCurrent="./assets/veilward_frostbridge_bridge_current.webp?v=2";
+ for(const [name,x,y,source,wet=false,front=false] of [
+  ["frostbridge-native-west-arrival",21900,21180,bridgeFooting],
+  ["frostbridge-native-west-drift",22709,21180,bridgeFooting],
+  ["frostbridge-native-west-abutment",24370,21180,bridgeFooting],
+  ["frostbridge-native-deck",24643,21180,bridgeCurrent,true],
+  ["frostbridge-native-south-rail",24643,null,bridgeCurrent,true,true],
+  ["frostbridge-native-east-abutment",24965,21180,bridgeFooting],
+  ["frostbridge-native-east-landing",25303,21180,bridgeFooting]
+ ]){
+  const view=await visitFrostbridge([x,y,wet,front]);
+  assert.ok(view.sources.includes(source),`The native Frostbridge painting should decode at ${name}`);
+  preparedSources.add(source);
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("frostbridge-native-timber-night",{...await visitFrostbridge([24643,21180,true,false]),backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,125,"All regional ground sheets must decode at the gameplay camera");
  const visitMemorial=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);

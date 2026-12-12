@@ -53,6 +53,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["heather_path--greenwood_east","./assets/veilward_old_crown_east_ground.webp?v=1",[.50,.64]],
  ["heather_path--greenwood_east","./assets/veilward_greenwood_east_road_ground.webp?v=1",[.78,.92]],
  ["bridge_w--bridge_e","./assets/veilward_frostbridge_landings_ground.webp?v=1",[.155,.405,.652,.90]],
+ ["bridge_w--bridge_e","./assets/veilward_frostbridge_bank_footing.webp?v=2",[.014,.163,.36,.658],[1930,1120,0,.04]],
+ ["frostbridge_main_channel","./assets/veilward_frostbridge_bridge_current.webp?v=2",[.239,.318],[1620,424],"frostbridge-current"],
  ["bridge_e--thaw_upper","./assets/veilward_frostbridge_thaw_route_ground.webp?v=1",[.155,.49,.825]],
  ["thaw_upper--greenwood_gate","./assets/veilward_thawline_woodland_road_ground.webp?v=1",[.12,.31,.50,.69]],
  ["worldscar_ring--worldscar_return","./assets/veilward_worldscar_return_ground.webp?v=1",[.13,.38,.63,.88]],
@@ -589,10 +591,11 @@ function create(model,geometry,options={}){
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
  const fallsChannel=frostbridge?.line.slice(6)||[];
  const chasmReach=waterPaintingReach(chasm),fallsReach=waterPaintingReach(frostbridge,fallsChannel);
+ const frostbridgeCrossingReach=waterPaintingReach(frostbridge,frostbridge?.line.slice(3,7));
  const fordWaterClip=waterPaintingReach(frostbridge)?.clip;
  const southernLakeReach=waterPaintingReach(lake,lake?.polygon.slice(4));
  const waterPaintingReaches=new Map([["smugglers_chasm",chasmReach],["frostbridge_river",fallsReach],
-  ["mossmere_south_water",southernLakeReach]]);
+  ["mossmere_south_water",southernLakeReach],["frostbridge_main_channel",frostbridgeCrossingReach]]);
  const lane=roads.find(road=>road.id==="village--bridge_w");
  const ridgeDistance=(lane?.total??0)*.77;
  const ridgePart=lane?.parts.find(([, , prior,length])=>prior+length>=ridgeDistance);
@@ -1148,6 +1151,11 @@ function create(model,geometry,options={}){
    }
   }
   ctx.restore();
+  if(frostbridgeCrossingReach?.clip){
+   ctx.save();ctx.clip(frostbridgeCrossingReach.clip);
+   drawGameplayGround(ctx,bounds,"frostbridge-current");
+   ctx.restore()
+  }
   if(fordWaterClip&&fordCurrent?.panels[0]&&groundIntersects(fordCurrent.bounds,bounds)){
    ctx.save();ctx.clip(fordWaterClip);
    drawGameplayGround(ctx,bounds,"ford-current");
@@ -1881,6 +1889,7 @@ function create(model,geometry,options={}){
    paintCrossingMargins(ctx,bounds,fallsMarks,["55,75,66","68,91,74","65,93,85"]);
    paintCrossingMargins(ctx,bounds,stonefordMarks,["77,86,66","91,102,80","69,81,67"]);
    paintShoreArtwork(ctx,bounds);
+   hollowreach?.paintFrostbridgeShore?.(ctx,bounds);
    hollowreach?.paintVerges(ctx,bounds);
    woodland?.paintVerges(ctx,bounds);
    drawGameplayGround(ctx,bounds,"village-court");
@@ -1915,6 +1924,7 @@ function create(model,geometry,options={}){
   // source wall panel is physically in front of the character's boots.
   if(raster?.drawRetainingWallForeground)
    raster.drawRetainingWallForeground(ctx,player);
+  routeArt?.drawFrostbridgeForeground?.(ctx,player);
   // Painter's order: only trees physically *in front* of the player's boots
   // gain a translucent crown overlap. Roots and shadows remain on terrain.
   for(const s of solids){

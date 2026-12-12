@@ -17,6 +17,8 @@ const MOSS_ALDERS="./assets/veilward_mossmere_south_alder.webp?v=1";
 const WORLDSCAR_TREES="./assets/veilward_worldscar_approach_trees.webp?v=1";
 const WEST_WORLDSCAR_TREES="./assets/veilward_worldscar_western_trees.webp?v=1";
 const COLDPINE_LODGE_TREES="./assets/veilward_coldpine_lodge_spruces.webp?v=2";
+const FROSTBRIDGE_FIRS="./assets/veilward_frostbridge_riverside_firs.webp?v=1";
+const FROSTBRIDGE_FIR_EXTENTS=[[480, 391], [524, 696]];
 const COLDPINE_LODGE_TREE_EXTENTS=[[396, 695], [429, 695], [366, 695]];
 const COLDPINE_LODGE_TREE_FEET=[681,673,684];
 const WEST_WORLDSCAR_STONES="./assets/veilward_worldscar_western_stones.webp?v=1";
@@ -71,7 +73,7 @@ const habitatCells={
 // Contacts in the original atlas cells, measured at the visible base of each trunk.
 const treeContacts={alder:[.49,.94],birch:[.50,.94],spruce:[.40,.96],juniper:[.40,.88],
  windpine:[.46,.94],thawBirch:[.45,.94],meadowOak:[.51,.94],uplandLarch:[.46,.94]};
-let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,thawSaplings=null,mossHeath=null,mossAlders=null,mossVerges=null,worldscarTrees=null,westWorldscarTrees=null,westWorldscarStones=null,northernVerges=null,eastHearthVerges=null,coldpineLodgeSpruces=null,habitatLoad=null;
+let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,thawSaplings=null,mossHeath=null,mossAlders=null,mossVerges=null,worldscarTrees=null,westWorldscarTrees=null,westWorldscarStones=null,northernVerges=null,eastHearthVerges=null,coldpineLodgeSpruces=null,frostbridgeFirs=null,habitatLoad=null;
 function loadHabitat(){
  function loadSheet(url,width,height){return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -90,9 +92,10 @@ function loadHabitat(){
   loadSheet(WEST_WORLDSCAR_TREES,ROOTED_TREE_WIDTH*3,ROOTED_TREE_HEIGHT),
   loadSheet(WEST_WORLDSCAR_STONES,WEST_STONE_WIDTH*4,WEST_STONE_HEIGHT),
   loadSheet(NORTHERN_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT),loadSheet(EAST_HEARTH_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT),
-  loadSheet(COLDPINE_LODGE_TREES,ROOTED_TREE_WIDTH*3,ROOTED_TREE_HEIGHT)
- ]).then(([habitat,waystones,ravine,scrub,junipers,saplings,heath,alders,verges,foothillTrees,westernTrees,westernStones,iceVerges,hearthVerges,lodgeSpruces])=>{
-  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;thawSaplings=saplings;mossHeath=heath;mossAlders=alders;mossVerges=verges;worldscarTrees=foothillTrees;westWorldscarTrees=westernTrees;westWorldscarStones=westernStones;northernVerges=iceVerges;eastHearthVerges=hearthVerges;coldpineLodgeSpruces=lodgeSpruces;
+  loadSheet(COLDPINE_LODGE_TREES,ROOTED_TREE_WIDTH*3,ROOTED_TREE_HEIGHT),
+  loadSheet(FROSTBRIDGE_FIRS,ROOTED_TREE_WIDTH*2,ROOTED_TREE_HEIGHT)
+ ]).then(([habitat,waystones,ravine,scrub,junipers,saplings,heath,alders,verges,foothillTrees,westernTrees,westernStones,iceVerges,hearthVerges,lodgeSpruces,riverFirs])=>{
+  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;thawSaplings=saplings;mossHeath=heath;mossAlders=alders;mossVerges=verges;worldscarTrees=foothillTrees;westWorldscarTrees=westernTrees;westWorldscarStones=westernStones;northernVerges=iceVerges;eastHearthVerges=hearthVerges;coldpineLodgeSpruces=lodgeSpruces;frostbridgeFirs=riverFirs;
   return !!habitatAtlas
  });
  return habitatLoad
@@ -133,6 +136,37 @@ function poly(ctx,pts,col){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],
 function oval(ctx,x,y,rx,ry,col){ctx.save();ctx.translate(x,y);ctx.scale(Math.max(1,rx),Math.max(1,ry));ctx.beginPath();ctx.arc(0,0,1,0,PI*2);ctx.fillStyle=col;ctx.fill();ctx.restore()}
 function line(ctx,a,b,color,w){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke()}
 function inView(x,y,b,pad=400){return x>b[0]-pad&&x<b[2]+pad&&y>b[1]-pad&&y<b[3]+pad}
+function paintColdpineRootContact(ctx,x,y,width){
+ if(typeof ctx.createRadialGradient!=="function")return;
+ ctx.save();ctx.translate(x,y);ctx.scale(width*.29,width*.125);
+ const contact=ctx.createRadialGradient(0,-.11,.10,0,0,1);
+ contact.addColorStop(0,"rgba(36,32,27,.67)");
+ contact.addColorStop(.48,"rgba(51,45,38,.38)");
+ contact.addColorStop(.77,"rgba(58,53,45,.15)");
+ contact.addColorStop(1,"rgba(58,53,45,0)");
+ ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);ctx.restore()
+}
+function paintRootedTree(ctx,o,atlas,[paintedWidth,paintedHeight],cell,variant,lodgeSpruce=false){
+ const scale=Math.min(o.radius*(3.25+variant*.49)/paintedWidth,o.radius*4.4/paintedHeight);
+ const width=ROOTED_TREE_WIDTH*scale,height=ROOTED_TREE_HEIGHT*scale;
+ const foot=lodgeSpruce?COLDPINE_LODGE_TREE_FEET[cell]:ROOTED_TREE_FOOT;
+ const contact=lodgeSpruce?paintColdpineRootContact:paintPlantContact;
+ contact(ctx,o.x,o.y,paintedWidth*scale*1.5);
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(o.x,o.y);ctx.scale(variant<.5?-1:1,1);
+ ctx.drawImage(atlas,cell*ROOTED_TREE_WIDTH,0,ROOTED_TREE_WIDTH,ROOTED_TREE_HEIGHT,
+  -width*.5,-foot*scale,width,height);
+ ctx.restore();return true
+}
+function frostbridgeFirFrame(o){
+ if(!frostbridgeFirs)return null;
+ const variant=hash(Math.round(o.x),Math.round(o.y),2017),cell=Math.floor(variant*2);
+ const [width,height]=FROSTBRIDGE_FIR_EXTENTS[cell],radius=o.radius||40;
+ const scale=Math.min(radius*(3.25+variant*.49)/width,radius*4.4/height);
+ return {variant,cell,width:width*scale,height:height*scale}
+}
+function paintFrostbridgeFir(ctx,o,frame){
+ return paintRootedTree(ctx,o,frostbridgeFirs,FROSTBRIDGE_FIR_EXTENTS[frame.cell],frame.cell,frame.variant)
+}
 function create(model,geometry,options={}){
  const footprint=options.footprint,climate=options.climate,setpieces=options.setpieces||null,raster=options.raster||null,unit=model.worldDesign.worldUnitScale;
  if(!footprint||!climate||!geometry?.roads)throw Error("Illustrated environment requires the actual land, climate and solid sources");
@@ -350,6 +384,9 @@ function create(model,geometry,options={}){
   const inLodgeStand=!!coldpineLodge&&Math.hypot(o.x-coldpineLodge[0],o.y-coldpineLodge[1])<1420;
   return inLodgeStand||geometry.nearRoad(o.x,o.y,edge=>edge.id==="colp_lodge--colp_ridge",510)
  }
+ function nearFrostbridgeFooting(o){
+  return geometry.nearRoad(o.x,o.y,edge=>edge.crossing==="frostbridge_main",575)
+ }
  function liveNativeTree(o){
   if(o.kind!=="oak"&&o.kind!=="pine")return false;
   const region=footprint.regionAt(o.x,o.y)?.id;
@@ -358,6 +395,7 @@ function create(model,geometry,options={}){
   if(region==="mossmere")return !!mossAlders&&o.kind==="oak"&&nearSouthernMossmere(o);
   if(region==="thawline")return !!thawSaplings&&nearThawTrail(o);
   if(region==="coldpine")return !!coldpineLodgeSpruces&&o.kind==="pine"&&nearColdpineSpruceStand(o);
+  if(region==="frost_river")return !!frostbridgeFirs&&o.kind==="pine"&&nearFrostbridgeFooting(o);
   if(region==="worldscar"&&westWorldscarTrees&&worldscarGrove(o))return true;
   return !!worldscarTrees&&(region==="worldscar"||region==="old_crown")&&nearWorldscarApproach(o)
  }
@@ -365,27 +403,6 @@ function create(model,geometry,options={}){
   if(!mossAlders||!nearSouthernMossmere(o))return false;
   const variant=hash(Math.round(o.x),Math.round(o.y),773),cell=Math.floor(variant*6)%3;
   return paintRootedTree(ctx,o,mossAlders,ALDER_EXTENTS[cell],cell,variant)
- }
- function paintColdpineRootContact(ctx,x,y,width){
-  if(typeof ctx.createRadialGradient!=="function")return;
-  ctx.save();ctx.translate(x,y);ctx.scale(width*.29,width*.125);
-  const contact=ctx.createRadialGradient(0,-.11,.10,0,0,1);
-  contact.addColorStop(0,"rgba(36,32,27,.67)");
-  contact.addColorStop(.48,"rgba(51,45,38,.38)");
-  contact.addColorStop(.77,"rgba(58,53,45,.15)");
-  contact.addColorStop(1,"rgba(58,53,45,0)");
-  ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);ctx.restore()
- }
- function paintRootedTree(ctx,o,atlas,[paintedWidth,paintedHeight],cell,variant,lodgeSpruce=false){
-  const scale=Math.min(o.radius*(3.25+variant*.49)/paintedWidth,o.radius*4.4/paintedHeight);
-  const width=ROOTED_TREE_WIDTH*scale,height=ROOTED_TREE_HEIGHT*scale;
-  const foot=lodgeSpruce?COLDPINE_LODGE_TREE_FEET[cell]:ROOTED_TREE_FOOT;
-  const contact=lodgeSpruce?paintColdpineRootContact:paintPlantContact;
-  contact(ctx,o.x,o.y,paintedWidth*scale*1.5);
-  ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(o.x,o.y);ctx.scale(variant<.5?-1:1,1);
-  ctx.drawImage(atlas,cell*ROOTED_TREE_WIDTH,0,ROOTED_TREE_WIDTH,ROOTED_TREE_HEIGHT,
-   -width*.5,-foot*scale,width,height);
-  ctx.restore();return true
  }
  function drawHabitatFeature(ctx,o){
   if(!habitatAtlas)return false;
@@ -396,6 +413,9 @@ function create(model,geometry,options={}){
    if(coldpineLodgeSpruces&&region==="coldpine"&&o.kind==="pine"&&nearColdpineSpruceStand(o)){
     const variant=hash(Math.round(o.x),Math.round(o.y),1987),cell=Math.floor(variant*3);
     return paintRootedTree(ctx,o,coldpineLodgeSpruces,COLDPINE_LODGE_TREE_EXTENTS[cell],cell,variant,true)
+   }
+   if(frostbridgeFirs&&region==="frost_river"&&o.kind==="pine"&&nearFrostbridgeFooting(o)){
+    return paintFrostbridgeFir(ctx,o,frostbridgeFirFrame(o))
    }
    const winterArt=window.VeilwardHollowreachArt;
    if(winterArt?.ready&&o.kind==="pine"&&(region==="coldpine"||region==="frost_river")){
@@ -804,6 +824,6 @@ function create(model,geometry,options={}){
   composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount,eastHearthVergeCount}}
  return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,stats}
 }
-window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get mossmereAlderReady(){return !!mossAlders},get worldscarTreesReady(){return !!worldscarTrees},get westWorldscarTreesReady(){return !!westWorldscarTrees},get coldpineLodgeSprucesReady(){return !!coldpineLodgeSpruces},get westWorldscarStonesReady(){return !!westWorldscarStones},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get habitatReady(){return !!habitatAtlas},
+window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,frostbridgeFirFrame,paintFrostbridgeFir,get mossmereAlderReady(){return !!mossAlders},get worldscarTreesReady(){return !!worldscarTrees},get westWorldscarTreesReady(){return !!westWorldscarTrees},get coldpineLodgeSprucesReady(){return !!coldpineLodgeSpruces},get frostbridgeFirsReady(){return !!frostbridgeFirs},get westWorldscarStonesReady(){return !!westWorldscarStones},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get habitatReady(){return !!habitatAtlas},
  get waystonesReady(){return !!waystoneAtlas},get ravineFeaturesReady(){return !!ravineAtlas}};
 })();
