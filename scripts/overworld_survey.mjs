@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 192, "The regional paintings connect Stoneford through Greenwood South to the Hearth");
+ assert.equal(winter.regionalGround.length, 209, "Regional terrain follows both routes from Greenwood Falls to Mossmere");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -638,6 +638,23 @@ try {
   ["stoneford-west-dry-loam","ford_w--ford_e",.40],
   ["stoneford-east-pebbled-bank","ford_w--ford_e",.75],
   ["stoneford-east-woodland-verge","ford_w--ford_e",.956],
+  ["falls-east-woodland-start","falls_e--mossmere_e",.073],
+  ["falls-east-wet-duff","falls_e--mossmere_e",.131],
+  ["falls-east-brittle-gravel","falls_e--mossmere_e",.19],
+  ["falls-east-clay-verge","falls_e--mossmere_e",.249],
+  ["falls-east-lichen-shelf","falls_e--mossmere_e",.306],
+  ["falls-east-exposed-shale","falls_e--mossmere_e",.365],
+  ["falls-east-gravel-shoulder","falls_e--mossmere_e",.424],
+  ["falls-east-heather-edge","falls_e--mossmere_e",.481],
+  ["falls-east-first-heath","falls_e--mossmere_e",.542],
+  ["falls-east-worn-silt","falls_e--mossmere_e",.601],
+  ["falls-east-dark-heather","falls_e--mossmere_e",.658],
+  ["falls-east-low-windbank","falls_e--mossmere_e",.713],
+  ["falls-east-distant-runoff","falls_e--mossmere_e",.766],
+  ["falls-east-tawny-approach","falls_e--mossmere_e",.821],
+  ["falls-east-sedge-threshold","falls_e--mossmere_e",.876],
+  ["falls-east-dry-bank","falls_e--mossmere_e",.926],
+  ["falls-east-mossmere-junction","falls_e--mossmere_e",.967],
   ["falls-mossmere-deep-loam","falls_w--mossmere_w",.36],
   ["falls-mossmere-slate-bend","falls_w--mossmere_w",.50],
   ["falls-mossmere-fern-glade","falls_w--mossmere_w",.64],
@@ -702,7 +719,8 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  assert.equal(await page.evaluate(()=>window.VeilwardIllustration.thawSaplingsReady),true,"The local four rooted saplings must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardGreenwoodArt.southernTreesReady),true,"The four rooted southern Greenwood trees must decode offline");
- assert.equal(preparedSources.size,62,"All sixty-two regional ground sheets must decode at the gameplay camera");
+ assert.equal(await page.evaluate(()=>window.VeilwardIllustration.mossmereHeathReady),true,"Native Mossmere heath must decode offline");
+ assert.equal(preparedSources.size,66,"All sixty-six regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();
