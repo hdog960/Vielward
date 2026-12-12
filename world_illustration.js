@@ -245,7 +245,7 @@ function create(model,geometry,options={}){
   ctx.restore();return true
  }
  function drawFeature(ctx,o){
-  if(drawHighlandStone(ctx,o))return;
+  if(raster?.paintPassFeature?.(ctx,o)||drawHighlandStone(ctx,o))return;
   if(raster?.paintWetlandReeds?.(ctx,o)||drawHabitatFeature(ctx,o)||raster?.drawFeature(ctx,o))return;
   // R17: detailed, native-pixel art only on EXISTING Greenwood root objects.
   if(greenwood?.paintFeature(ctx,o))return;

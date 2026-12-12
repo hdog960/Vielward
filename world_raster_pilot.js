@@ -16,8 +16,21 @@ const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
 const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
 const WORKSHOP_SCENERY="./assets/veilward_workshop_setpieces.webp?v=1";
 const EAST_RIDGE_CAIRN="./assets/veilward_east_ridge_cairns.webp?v=1";
-const CAIRN_WIDTH=560,CAIRN_HEIGHT=412,CAIRN_FOOT_Y=370;
-const EAST_RIDGE_CAIRN_CELLS=new Map([["field_93_41",0],["field_92_40",1],["field_91_41",2]]);
+const HIGH_PASS_ROCKS="./assets/veilward_northwatch_worldscar_rocks.webp?v=1";
+const PASS_STONE_WIDTH=560,PASS_STONE_HEIGHT=412,PASS_STONE_FOOT_Y=370,PASS_STONE_COLUMNS=3;
+const PASS_CAIRN_CELLS=new Map([
+ ["field_93_41",0],["field_92_40",1],["field_91_41",2],
+ ["field_84_26",0],["field_86_27",2],["field_87_24",1],["field_88_27",0],
+ ["field_101_18",1],["field_103_18",2]
+]);
+const PASS_ROCK_CELLS=new Map([
+ ["field_88_24","field_94_22","field_108_16"],
+ ["field_89_24","field_96_21","field_106_18"],
+ ["field_90_23","field_95_24","field_116_15"],
+ ["field_125_17","field_128_17","field_135_17"],
+ ["field_126_17","field_130_17","field_144_21"],
+ ["field_126_15","field_134_17","field_138_16","field_156_24"]
+].flatMap((ids,cell)=>ids.map(id=>[id,cell])));
 let workshopScenery=null,workshopSceneryLoad=null;
 function loadWorkshopScenery(){
  if(!workshopSceneryLoad)workshopSceneryLoad=decode(WORKSHOP_SCENERY,484,296,"Joren's workshop")
@@ -53,7 +66,8 @@ const PAINTED_GROUND_REGIONS=new Set(["hollowreach","northwatch","coldpine","fro
 const PAINTED_MATERIALS=new Set(["snow","frost","stone","cliff","road","dirt","thaw","ruin","moss","grass","wetland"]);
 let winterScenery=null,winterSceneryLoad=null;
 
-let picture=null,detail=null,ground=null,neighborhood=null,environment=null,eastRidgeCairn=null,groundPlates=null,pending=null,error=null;
+let picture=null,detail=null,ground=null,neighborhood=null,environment=null,passCairns=null,passRocks=null;
+let groundPlates=null,pending=null,error=null;
 const PLATE_CELLS=8,PLATE_CELL=32,PLATE_SIZE=PLATE_CELLS*PLATE_CELL;
 // Hand-selected material variations, used only with the NEW independent
 // authored raster atlas. Never sample, mirror, or tile the reference painting.
@@ -146,9 +160,10 @@ function load(){
   // optional richer environment asset is blocked by an old iPhone cache.
   decode(ENVIRONMENT,576,144,"R15 independent winter landscape sprites")
    .catch(e=>{console.warn("R15 art unavailable; retaining established terrain",e);return null}),
-  decode(EAST_RIDGE_CAIRN,CAIRN_WIDTH*EAST_RIDGE_CAIRN_CELLS.size,CAIRN_HEIGHT,"East Ridge cairns").catch(()=>null)
+  decode(EAST_RIDGE_CAIRN,PASS_STONE_WIDTH*PASS_STONE_COLUMNS,PASS_STONE_HEIGHT,"winter cairns").catch(()=>null),
+  decode(HIGH_PASS_ROCKS,PASS_STONE_WIDTH*PASS_STONE_COLUMNS,PASS_STONE_HEIGHT*2,"high pass rocks").catch(()=>null)
  ]).then(images=>{
-  [picture,detail,ground,neighborhood,environment,eastRidgeCairn]=images;
+  [picture,detail,ground,neighborhood,environment,passCairns,passRocks]=images;
   // The material stage is optional ONLY in synthetic test canvases. Normal
   // browsers produce four composited plates from the real source art.
   try{groundPlates=makeGroundPlates(ground)}catch(e){
@@ -261,17 +276,23 @@ function create(model,geometry,options={}){
   const n=(Math.round(o.x/29)+Math.round(o.y/43)+(o.id?.length||0))>>>0;
   return n%2
  }
+ function paintPassFeature(ctx,o){
+  // Individual source contacts keep the original solid footprint and depth order.
+  const cairn=o.kind==="cairn";
+  const cell=cairn?PASS_CAIRN_CELLS.get(o.id):PASS_ROCK_CELLS.get(o.id);
+  const atlas=cairn?passCairns:passRocks;
+  if(cell===undefined||!atlas)return false;
+  const width=(o.radius||40)*(cairn?2.45:2.36),scale=width/PASS_STONE_WIDTH;
+  const col=cell%PASS_STONE_COLUMNS,row=Math.floor(cell/PASS_STONE_COLUMNS);
+  ctx.save();ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(atlas,col*PASS_STONE_WIDTH,row*PASS_STONE_HEIGHT,PASS_STONE_WIDTH,PASS_STONE_HEIGHT,
+   o.x-width*.5,o.y-PASS_STONE_FOOT_Y*scale,width,PASS_STONE_HEIGHT*scale);
+  ctx.restore();return true
+ }
  function drawFeature(ctx,o){
   if(!o||!coversGround(o.x,o.y))return false;
+  if(paintPassFeature(ctx,o))return true;
   const r=o.radius||40,flip=(o.variant??0)>.5;
-  const cairnCell=o.kind==="cairn"?EAST_RIDGE_CAIRN_CELLS.get(o.id):undefined;
-  if(eastRidgeCairn&&cairnCell!==undefined){
-   const width=r*2.45,scale=width/CAIRN_WIDTH;
-   ctx.save();ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(eastRidgeCairn,cairnCell*CAIRN_WIDTH,0,CAIRN_WIDTH,CAIRN_HEIGHT,
-    o.x-width*.5,o.y-CAIRN_FOOT_Y*scale,width,CAIRN_HEIGHT*scale);
-   ctx.restore();return true
-  }
   if(o.kind==="pine"||o.kind==="oak"){
    if(hollowreach&&winter(o.x,o.y)){
     window.VeilwardHollowreachArt.paintWinterTree(ctx,o,hollowreach.canopyScale(o));return true
@@ -1426,7 +1447,7 @@ function create(model,geometry,options={}){
   fullBackgroundPasted:false,creatorApproved:false}}
  return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
-  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintLandmarkSolid,paintLandmarkHub,paintWetlandReeds,stats}
+  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintLandmarkSolid,paintLandmarkHub,paintWetlandReeds,paintPassFeature,stats}
 }
 window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,loadWorkshopScenery,create,
  get workshopSceneryReady(){return !!workshopScenery},
