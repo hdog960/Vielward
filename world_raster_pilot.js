@@ -15,8 +15,9 @@ const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
 const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
 const WORKSHOP_SCENERY="./assets/veilward_workshop_setpieces.webp?v=1";
-const EAST_RIDGE_CAIRN="./assets/veilward_east_ridge_cairn.webp?v=1";
+const EAST_RIDGE_CAIRN="./assets/veilward_east_ridge_cairns.webp?v=1";
 const CAIRN_WIDTH=560,CAIRN_HEIGHT=412,CAIRN_FOOT_Y=370;
+const EAST_RIDGE_CAIRN_CELLS=new Map([["field_93_41",0],["field_92_40",1],["field_91_41",2]]);
 let workshopScenery=null,workshopSceneryLoad=null;
 function loadWorkshopScenery(){
  if(!workshopSceneryLoad)workshopSceneryLoad=decode(WORKSHOP_SCENERY,484,296,"Joren's workshop")
@@ -145,7 +146,7 @@ function load(){
   // optional richer environment asset is blocked by an old iPhone cache.
   decode(ENVIRONMENT,576,144,"R15 independent winter landscape sprites")
    .catch(e=>{console.warn("R15 art unavailable; retaining established terrain",e);return null}),
-  decode(EAST_RIDGE_CAIRN,CAIRN_WIDTH,CAIRN_HEIGHT,"East Ridge cairn").catch(()=>null)
+  decode(EAST_RIDGE_CAIRN,CAIRN_WIDTH*EAST_RIDGE_CAIRN_CELLS.size,CAIRN_HEIGHT,"East Ridge cairns").catch(()=>null)
  ]).then(images=>{
   [picture,detail,ground,neighborhood,environment,eastRidgeCairn]=images;
   // The material stage is optional ONLY in synthetic test canvases. Normal
@@ -263,10 +264,12 @@ function create(model,geometry,options={}){
  function drawFeature(ctx,o){
   if(!o||!coversGround(o.x,o.y))return false;
   const r=o.radius||40,flip=(o.variant??0)>.5;
-  if(eastRidgeCairn&&o.kind==="cairn"&&o.id==="field_93_41"){
+  const cairnCell=o.kind==="cairn"?EAST_RIDGE_CAIRN_CELLS.get(o.id):undefined;
+  if(eastRidgeCairn&&cairnCell!==undefined){
    const width=r*2.45,scale=width/CAIRN_WIDTH;
    ctx.save();ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(eastRidgeCairn,o.x-width*.5,o.y-CAIRN_FOOT_Y*scale,width,CAIRN_HEIGHT*scale);
+   ctx.drawImage(eastRidgeCairn,cairnCell*CAIRN_WIDTH,0,CAIRN_WIDTH,CAIRN_HEIGHT,
+    o.x-width*.5,o.y-CAIRN_FOOT_Y*scale,width,CAIRN_HEIGHT*scale);
    ctx.restore();return true
   }
   if(o.kind==="pine"||o.kind==="oak"){
