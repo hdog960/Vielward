@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 141, "The regional paintings include the Old Crown bypass and east switchback");
+ assert.equal(winter.regionalGround.length, 149, "The regional paintings include the Falls current and the surrounding forest floor");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -597,7 +597,8 @@ try {
   ["crown-bypass-east-junction","oldroad_w--oldroad_e",.897],
   ["crown-east-stair-top","oldroad_tower--oldroad_e",.156],
   ["crown-east-open-landing","oldroad_tower--oldroad_e",.49],
-  ["crown-east-stair-foot","oldroad_tower--oldroad_e",.825]
+  ["crown-east-stair-foot","oldroad_tower--oldroad_e",.825],
+  ["falls-south-loam","falls_w--mossmere_w",.255]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -605,7 +606,33 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,47,"All forty-seven regional ground sheets must decode at the gameplay camera");
+ for(const [name,x,y] of [
+  ["falls-northwest-river-shelf",34395,33935], ["falls-northeast-river-shelf",35015,33322],
+  ["falls-downstream-west-bank",36625,35948], ["falls-downstream-east-bank",37127,35478]
+ ]){
+  const result=await page.evaluate(async([x,y])=>{
+   const world=window.surveyStream,point=world.geometry.safePoint(x,y);
+   if(!point||world.blocked(point.x,point.y)||world.geometry.waterFootprintAt(point.x,point.y))
+    throw Error("Expected a passable dry bank at Greenwood Falls");
+   Object.assign(world.player,{...point,moving:false});
+   const {zoom,anchorY}=world.framing(innerWidth,innerHeight);
+   Object.assign(world.camera,{x:point.x-innerWidth/(2*zoom),y:point.y-innerHeight*anchorY/zoom});
+   await world.prepareGround(point.x,point.y);
+   world.warm(point.x,point.y,2400,1500);
+   const {residentGroundSources,paintedFallsBanks}=world.art.diagnostics();
+   return {point,residentGroundSources,paintedFallsBanks};
+  },[x,y]);
+  assert.ok(result.paintedFallsBanks>=4,"The native bank sprites must sit at source-cleared positions");
+  assert.ok(result.residentGroundSources.includes("./assets/veilward_falls_current.webp?v=1"),"The distinct stream paintings must decode offline");
+  for(const url of result.residentGroundSources)preparedSources.add(url);
+  await capture(name,{...result.point,backingPixels,deviceScaleFactor:2});
+  if(name==="falls-downstream-west-bank"){
+   await tap("#pauseBtn");await tap("#lightPreviewBtn");
+   await capture("night-falls-downstream-west-bank",{...result.point,backingPixels,deviceScaleFactor:2});
+   await tap("#pauseBtn");await tap("#lightPreviewBtn");
+  }
+ }
+ assert.equal(preparedSources.size,51,"All fifty-one regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-northwatch-masonry",{...await routeVisit("northwatch_span",2,true),backingPixels,deviceScaleFactor:2});

@@ -459,8 +459,10 @@ function create(model,geometry,options={}){
   return false
  }
  function paintWetlandReeds(ctx,object){
-  return object.kind==="reeds"&&footprint.regionAt(object.x,object.y)?.id==="mossmere"&&
-   stampLandmark(ctx,"reeds",object.x,object.y,object.radius*2.5,(object.variant??0)>.5)
+  if(object.kind!=="reeds")return false;
+  const region=footprint.regionAt(object.x,object.y)?.id;
+  if(region!=="mossmere"&&region!=="greenwood_falls")return false;
+  return stampLandmark(ctx,"reeds",object.x,object.y,object.radius*(region==="mossmere"?2.5:2.08),(object.variant??0)>.5)
  }
  function coversGround(x,y){return PAINTED_GROUND_REGIONS.has(footprint.regionAt(x,y)?.id)}
  function paintGroundCell(ctx,material,gx,gy,x,y,size){

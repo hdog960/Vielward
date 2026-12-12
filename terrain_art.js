@@ -58,6 +58,7 @@ const REGIONAL_TRAIL_GROUND=[
  ["falls_w--falls_e","./assets/veilward_falls_landings_ground.webp?v=1",[.08,.45,.81]],
  ["ford_w--falls_w","./assets/veilward_falls_north_bank_ground.webp?v=1",[.89]],
  ["falls_w--mossmere_w","./assets/veilward_falls_south_bank_ground.webp?v=1",[.125]],
+ ["falls_w--mossmere_w","./assets/veilward_falls_south_loam.webp?v=1",[.255],[1820,1030]],
  ["worldscar_return--oldroad_e","./assets/veilward_crown_upper_grade_ground.webp?v=1",[.095,.29,.49]],
  ["worldscar_return--oldroad_e","./assets/veilward_crown_lower_grade_ground.webp?v=1",[.69,.89]],
  ["oldroad_tower--worldscar_foothill","./assets/veilward_crown_foothill_ground.webp?v=1",[.165,.50,.835],[1915,1080]],
@@ -66,6 +67,9 @@ const REGIONAL_TRAIL_GROUND=[
  ["oldroad_w--oldroad_tower","./assets/veilward_crown_watch_stairs_ground.webp?v=1",[.164,.491,.825],[2050,1160]],
  ["oldroad_w--oldroad_e","./assets/veilward_crown_bypass_ground.webp?v=1",[.103,.298,.49,.683,.897],[2050,1160]],
  ["oldroad_tower--oldroad_e","./assets/veilward_crown_east_switchback_ground.webp?v=1",[.156,.49,.825],[1950,1100]],
+ ["frostbridge_river","./assets/veilward_falls_current.webp?v=1",[.331,.437,.544],[1900,510],"falls-current"],
+ ["frostbridge_river","./assets/veilward_falls_west_grove_ground.webp?v=1",[.34,.548],[1860,1090,475],"falls-bank"],
+ ["frostbridge_river","./assets/veilward_falls_east_grove_ground.webp?v=1",[.34,.552],[1860,1090,-475],"falls-bank"],
  ["worldscar_return--ravine_high","./assets/veilward_ravine_upper_rim_ground.webp?v=1",[.082,.251,.418]],
  ["worldscar_return--ravine_high","./assets/veilward_ravine_lower_rim_ground.webp?v=1",[.585,.752,.919]],
  ["ravine_high--ravine_w","./assets/veilward_ravine_west_grade_ground.webp?v=1",[.12,.37,.62,.87],[1940,1090]],
@@ -136,6 +140,24 @@ function roadPainting(road,cell,at,width,height){
  const dx=b[0]-a[0],dy=b[1]-a[1];
  return {cell,x:a[0]+dx*t,y:a[1]+dy*t,width,height,angle:Math.atan2(dy,dx)}
 }
+function waterPaintingReach(waterway,line=waterway?.line){
+ if(!line?.length)return null;
+ const reach={total:0,parts:[],clip:typeof Path2D==="function"?new Path2D():null};
+ const {halfWidth}=waterway,{clip}=reach;
+ for(let i=1;i<line.length;i++){
+  const a=line[i-1],b=line[i],dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+  if(!length)continue;
+  reach.parts.push([a,b,reach.total,length]);
+  reach.total+=length;
+  if(clip){
+   const nx=-dy*halfWidth/length,ny=dx*halfWidth/length;
+   clip.moveTo(a[0]-nx,a[1]-ny);clip.lineTo(b[0]-nx,b[1]-ny);
+   clip.lineTo(b[0]+nx,b[1]+ny);clip.lineTo(a[0]+nx,a[1]+ny);clip.closePath()
+  }
+ }
+ if(clip)for(const [x,y] of line){clip.moveTo(x+halfWidth,y);clip.arc(x,y,halfWidth,0,TAU)}
+ return reach
+}
 function paintingBounds({x,y,width,height,angle=0}){
  const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
  const halfX=(width*c+height*s)*.5,halfY=(width*s+height*c)*.5;
@@ -166,6 +188,7 @@ function drawGroundPainting(ctx,panel,left,top,width,height,cache=true){
 }
 const SHORE_SCENERY="./assets/veilward_shore_setpieces.webp?v=1";
 const SHORE_WIDTH=208, SHORE_HEIGHT=85;
+const FALLS_BANKS="./assets/veilward_falls_banks.webp?v=1",FALLS_BANK_WIDTH=1024,FALLS_BANK_HEIGHT=320;
 const CLIFF_SCENERY="./assets/veilward_cliff_setpieces.webp?v=1";
 const CLIFF_TILE=192;
 const cliffTypes={northwatch_cliff_face:0,worldscar_cliff_face:1,ravine_cliff_face:2,colpine_cliff_face:3};
@@ -220,17 +243,20 @@ function loadWaterMaterials(){
  }).catch(()=>false);
  return waterLoad
 }
-let shoreAtlas=null,shoreLoad=null;
-function loadShoreScenery(){
- if(!shoreLoad)shoreLoad=new Promise(resolve=>{
+let shoreAtlas=null,fallsBankAtlas=null,shoreLoad=null;
+function loadShoreSheet(url,width,height){
+ return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
-  image.onload=()=>{
-   if(image.naturalWidth===SHORE_WIDTH*2&&image.naturalHeight===SHORE_HEIGHT*2)shoreAtlas=image;
-   resolve(!!shoreAtlas)
-  };
-  image.onerror=()=>resolve(false);
-  image.src=SHORE_SCENERY
- }).catch(()=>false);
+  image.onload=()=>resolve(image.naturalWidth===width&&image.naturalHeight===height?image:null);
+  image.onerror=()=>resolve(null);
+  image.src=url
+ }).catch(()=>null)
+}
+function loadShoreScenery(){
+ if(!shoreLoad)shoreLoad=Promise.all([
+  loadShoreSheet(SHORE_SCENERY,SHORE_WIDTH*2,SHORE_HEIGHT*2),
+  loadShoreSheet(FALLS_BANKS,FALLS_BANK_WIDTH,FALLS_BANK_HEIGHT*2)
+ ]).then(([shore,falls])=>{shoreAtlas=shore;fallsBankAtlas=falls;return !!shoreAtlas});
  return shoreLoad
 }
 const REGION_TILE=384, REGION_CELL=16, REGION_COLUMNS=4, REGION_PERIOD=REGION_TILE/REGION_CELL;
@@ -403,30 +429,10 @@ function create(model,geometry,options={}){
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
  const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
- const chasmReach=chasm&&{total:0,parts:[]};
- const chasmClip=chasm&&typeof Path2D==="function"?new Path2D():null;
- if(chasmReach){
-  const {line,halfWidth}=chasm;
-  for(let i=1;i<line.length;i++){
-   const a=line[i-1],b=line[i],dx=b[0]-a[0],dy=b[1]-a[1];
-   const length=Math.hypot(dx,dy);
-   if(!length)continue;
-   chasmReach.parts.push([a,b,chasmReach.total,length]);
-   chasmReach.total+=length;
-   if(chasmClip){
-    const nx=-dy*halfWidth/length,ny=dx*halfWidth/length;
-    chasmClip.moveTo(a[0]-nx,a[1]-ny);
-    chasmClip.lineTo(b[0]-nx,b[1]-ny);
-    chasmClip.lineTo(b[0]+nx,b[1]+ny);
-    chasmClip.lineTo(a[0]+nx,a[1]+ny);
-    chasmClip.closePath();
-   }
-  }
-  if(chasmClip)for(const [x,y] of line){
-   chasmClip.moveTo(x+halfWidth,y);
-   chasmClip.arc(x,y,halfWidth,0,TAU);
-  }
- }
+ const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
+ const fallsChannel=frostbridge?.line.slice(6)||[];
+ const chasmReach=waterPaintingReach(chasm),fallsReach=waterPaintingReach(frostbridge,fallsChannel);
+ const waterPaintingReaches=new Map([["smugglers_chasm",chasmReach],["frostbridge_river",fallsReach]]);
  const lane=roads.find(road=>road.id==="village--bridge_w");
  const ridgeDistance=(lane?.total??0)*.77;
  const ridgePart=lane?.parts.find(([, , prior,length])=>prior+length>=ridgeDistance);
@@ -467,11 +473,15 @@ function create(model,geometry,options={}){
  }
  for(const painting of detailAreas)painting.bounds=paintingBounds(painting);
  const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent,layer="trail"])=>{
-  const reach=layer==="chasm"?chasmReach:roads.find(road=>road.id===id);
-  const [width,height]=extent??[2140,1200];
+  const reach=waterPaintingReaches.get(id)??roads.find(road=>road.id===id);
+  const [width,height,shoulder=0]=extent??[2140,1200];
   const areas=stations.map((at,cell)=>roadPainting(reach,cell,at,width,height)).filter(Boolean);
   if(!areas.length)return [];
-  for(const area of areas)area.bounds=paintingBounds(area);
+  for(const area of areas){
+   area.x-=Math.sin(area.angle)*shoulder;
+   area.y+=Math.cos(area.angle)*shoulder;
+   area.bounds=paintingBounds(area)
+  }
   const bounds=[Math.min(...areas.map(area=>area.bounds[0])),Math.min(...areas.map(area=>area.bounds[1])),
    Math.max(...areas.map(area=>area.bounds[2])),Math.max(...areas.map(area=>area.bounds[3]))];
   return [{url,layer,rows:stations.length,areas,bounds,panels:null,request:null,failed:false,usedAt:0}]
@@ -665,7 +675,6 @@ function create(model,geometry,options={}){
 
  // A round stroke represents the same union of segment radii as waterAt.
  // Repeat the native terrain plate in world coordinates under the decks.
- const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
  function crossingBankMarks(crossingId,{reach,spacing,width,depth,pigment,submerged}){
   const marks=[],crossing=roads.find(road=>road.crossing===crossingId);
@@ -750,15 +759,42 @@ function create(model,geometry,options={}){
   }
  }
  const shoreArtwork=frozenBanks.concat(woodedBanks,lakeBanks);
+ const paintedFallsBanks=[];
+ if(fallsBankAtlas)for(const [at,side,cell,span] of [
+  [.344,-1,0,690],[.371,1,1,780],[.406,-1,1,750],[.431,1,0,640],
+  [.469,-1,1,650],[.495,1,1,780],[.524,-1,0,820],[.556,1,0,730],[.586,-1,1,740]
+ ]){
+  const depth=span*FALLS_BANK_HEIGHT/FALLS_BANK_WIDTH;
+  const station=roadPainting(fallsReach,cell,at,span,depth);
+  if(!station)continue;
+  const {angle}=station,dx=Math.cos(angle),dy=Math.sin(angle),nx=-dy*side,ny=dx*side;
+  const rim=frostbridge.halfWidth+10,x=station.x+nx*rim,y=station.y+ny*rim;
+  const bankClear=[-.43,0,.43].every(part=>{
+   const bx=x+dx*part*span,by=y+dy*part*span;
+   return !geometry.nearRoad(bx,by,undefined,depth*.47)&&
+    geometry.waterFootprintAt(bx-nx*depth*.40,by-ny*depth*.40)?.id===frostbridge.id&&
+    !geometry.waterAt(bx+nx*depth*.45,by+ny*depth*.45,10)&&
+    !geometry.obstacle(bx+nx*depth*.34,by+ny*depth*.34,20)
+  });
+  if(bankClear)paintedFallsBanks.push({...station,x,y,side,bounds:paintingBounds({...station,x,y})})
+ }
  function paintShoreArtwork(ctx,bounds){
-  if(!shoreAtlas||typeof ctx.rotate!=="function")return;
-  for(const o of shoreArtwork){
+  if(typeof ctx.rotate!=="function")return;
+  if(shoreAtlas)for(const o of shoreArtwork){
    if(o.x+o.width<bounds[0]||o.x-o.width>bounds[2]||
       o.y+o.width<bounds[1]||o.y-o.width>bounds[3])continue;
    ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=o.opacity;
    ctx.translate(o.x,o.y);ctx.rotate(o.angle);ctx.scale(1,-o.side);
    ctx.drawImage(shoreAtlas,(o.cell%2)*SHORE_WIDTH,Math.floor(o.cell/2)*SHORE_HEIGHT,
     SHORE_WIDTH,SHORE_HEIGHT,-o.width*.5,-o.height,o.width,o.height);
+   ctx.restore()
+  }
+  for(const o of paintedFallsBanks){
+   if(!groundIntersects(o.bounds,bounds))continue;
+   ctx.save();ctx.imageSmoothingEnabled=true;
+   ctx.translate(o.x,o.y);ctx.rotate(o.angle);ctx.scale(1,-o.side);
+   ctx.drawImage(fallsBankAtlas,0,o.cell*FALLS_BANK_HEIGHT,FALLS_BANK_WIDTH,FALLS_BANK_HEIGHT,
+    -o.width*.5,-o.height*.5,o.width,o.height);
    ctx.restore()
   }
  }
@@ -780,8 +816,8 @@ function create(model,geometry,options={}){
    ctx.strokeStyle=color;ctx.stroke()
   }
   ctx.restore()
-  if(chasmClip){
-   ctx.save();ctx.clip(chasmClip);
+  if(chasmReach?.clip){
+   ctx.save();ctx.clip(chasmReach.clip);
    drawGameplayGround(ctx,bounds,"chasm");
    ctx.restore()
   }
@@ -809,7 +845,6 @@ function create(model,geometry,options={}){
   }
   ctx.restore()
  }
- const fallsChannel=frostbridge?.line.slice(6)||[];
  const fallsChannelBounds=fallsChannel.length>1?[
   Math.min(...fallsChannel.map(p=>p[0]))-300,
   Math.min(...fallsChannel.map(p=>p[1]))-300,
@@ -878,7 +913,13 @@ function create(model,geometry,options={}){
     ctx.lineWidth=waterWidth*width;ctx.strokeStyle=falls;ctx.globalAlpha=alpha;ctx.stroke()
    }
   }
-  ctx.restore();return 1
+  ctx.restore();
+  if(fallsReach?.clip){
+   ctx.save();ctx.clip(fallsReach.clip);
+   drawGameplayGround(ctx,bounds,"falls-current");
+   ctx.restore()
+  }
+  return 1
  }
 
 
@@ -1570,6 +1611,7 @@ function create(model,geometry,options={}){
   drawSceneGround(ctx,bounds);
   hollowreach?.paintGround(ctx,bounds);
   woodland?.paintGround(ctx,bounds,drawGroundPainting);
+  drawGameplayGround(ctx,bounds,"falls-bank");
   drawGameplayGround(ctx,bounds);
   // R35d: exact-world continuous native river beneath physical paths.
   paintFallsWaterChannel(ctx,bounds);
@@ -1634,7 +1676,7 @@ function create(model,geometry,options={}){
   residentGroundSheets:resident.length,residentGroundSources:resident.map(sheet=>sheet.url),
   groundBitmapCount:groundBitmaps.size,groundBitmapLimit:MAX_GROUND_BITMAPS,
   biomeCount:Object.keys(biomeMaterial).length,
-  continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,
+  continuousFallsWaterR35d:true,fallsPhysicalShoreFeatherR40:true,sourceFallsRapids:!!fallsRapids,paintedFallsBanks:paintedFallsBanks.length,
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
   hollowreachShoreCount:hollowreach?.shoreCount||0,
   woodlandJourney:!!woodland,woodlandRouteFloor:!!woodland?.routeFloorReady,woodlandFallsDeck:!!woodland?.fallsDeckReady,

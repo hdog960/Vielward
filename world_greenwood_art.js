@@ -3031,6 +3031,22 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   count+=paintFallsR79Escarpment(ctx,bounds);
   return count
  }
+ function paintFallsRootContact(ctx,o){
+  if(typeof ctx.createRadialGradient!=="function")return;
+  const radius=o.radius||40,rx=radius*1.52,ry=radius*.68;
+  const dry=(x,y)=>footprint.onLand(x,y)&&!geometry.waterAt(x,y,12)&&!geometry.nearRoad(x,y,()=>true,12);
+  if(!dry(o.x,o.y))return;
+  for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4,x=o.x+Math.cos(angle)*rx,y=o.y+Math.sin(angle)*ry;
+   if(!dry(x,y))return
+  }
+  ctx.save();ctx.translate(o.x,o.y);ctx.scale(rx,ry);
+  const shade=ctx.createRadialGradient(-.09,-.12,0,0,0,1);
+  shade.addColorStop(0,"rgba(22,23,16,.40)");
+  shade.addColorStop(.46,"rgba(28,28,19,.24)");
+  shade.addColorStop(1,"rgba(32,30,21,0)");
+  ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ }
  function paintForestFloor(ctx,bounds){
   let count=0;
   // R17b: continuous forest-floor pools fill the entire SOURCE Greenwood
@@ -3227,6 +3243,11 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
        geometry.waterAt(o.x,o.y,2))continue;
    if(o.x<bounds[0]-310||o.x>bounds[2]+310||
      o.y<bounds[1]-310||o.y>bounds[3]+310)continue;
+   // Seat Falls roots with small, transparent-edged contact shadows. The
+   // broad square-clipped pools left sharp cutouts on the painted loam.
+   if(footprint.regionAt(o.x,o.y)?.id==="greenwood_falls"){
+    paintFallsRootContact(ctx,o);count++;continue
+   }
    const r=o.radius,reach=r*(o.kind==="oak"?3.6:3.0);
    // R26 canopy-filtered woodland floor: two intersecting light/shadow
    // volumes belong to THIS ORIGINAL physical root. Nothing is tiled,
