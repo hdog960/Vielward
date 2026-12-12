@@ -276,10 +276,12 @@ const SHORE_WIDTH=208, SHORE_HEIGHT=85;
 const FALLS_BANKS="./assets/veilward_falls_banks.webp?v=1",FALLS_BANK_WIDTH=1024,FALLS_BANK_HEIGHT=320;
 const CLIFF_SCENERY="./assets/veilward_cliff_setpieces.webp?v=1";
 const CLIFF_TILE=192;
+const COLDPINE_CLIFF="./assets/veilward_coldpine_escarpment.webp?v=1";
+const COLDPINE_CLIFF_WIDTH=2440,COLDPINE_CLIFF_HEIGHT=1956;
 const cliffTypes={northwatch_cliff_face:0,worldscar_cliff_face:1,ravine_cliff_face:2,colpine_cliff_face:3};
-let cliffAtlas=null,cliffLoad=null;
+let cliffAtlas=null,coldpineCliff=null,cliffLoad=null;
 function loadCliffScenery(){
- if(!cliffLoad)cliffLoad=new Promise(resolve=>{
+ if(!cliffLoad)cliffLoad=Promise.all([new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
    if(image.naturalWidth===CLIFF_TILE*2&&image.naturalHeight===CLIFF_TILE*2)cliffAtlas=image;
@@ -287,7 +289,8 @@ function loadCliffScenery(){
   };
   image.onerror=()=>resolve(false);
   image.src=CLIFF_SCENERY
- }).catch(()=>false);
+ }).catch(()=>false),loadShoreSheet(COLDPINE_CLIFF,COLDPINE_CLIFF_WIDTH,COLDPINE_CLIFF_HEIGHT)])
+  .then(([ready,cliff])=>{coldpineCliff=cliff;return ready});
  return cliffLoad
 }
 const WATER_MATERIAL="./assets/veilward_water_materials.webp?v=1";
@@ -541,6 +544,7 @@ function create(model,geometry,options={}){
  const woodland=options.woodland||null;
   const setpieces=options.setpieces||null;
  const surfaces=geometry.surfaces,roads=geometry.roads,solids=geometry.solids;
+ const coldpineEscarpment=solids.find(solid=>solid.id==="colpine_cliff_face");
  const chasm=geometry.waterways?.find(w=>w.id==="smugglers_chasm");
  const frostbridge=geometry.waterways?.find(w=>w.id==="frostbridge_river");
  const lake=geometry.waterways?.find(w=>w.id==="mossmere_lake");
@@ -1614,7 +1618,19 @@ function create(model,geometry,options={}){
    }
   }
  }
+ function paintColdpineEscarpment(ctx,bounds){
+  if(!coldpineCliff||!coldpineEscarpment?.polygon)return;
+  const [x,y]=coldpineEscarpment.polygon[0];
+  const left=x-32,top=y-452;
+  const width=3057,height=2568;
+  if(!groundIntersects(bounds,[left,top,left+width,top+height]))return;
+  // The weathered toe is continuous with the ground underneath real roots.
+  ctx.save();ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(coldpineCliff,left,top,width,height);
+  ctx.restore()
+ }
  function paintCliffFace(ctx,solid){
+  if(coldpineCliff&&solid===coldpineEscarpment)return true;
   const cell=cliffTypes[solid.id];
   if(!cliffAtlas||cell===undefined||solid.polygon?.length!==4||typeof ctx.transform!=="function")return false;
   const pts=solid.polygon;
@@ -1792,6 +1808,7 @@ function create(model,geometry,options={}){
    woodland?.paintGround(ctx,bounds,drawGroundPainting);
    drawGameplayGround(ctx,bounds,"falls-bank");
    drawGameplayGround(ctx,bounds);
+   paintColdpineEscarpment(ctx,bounds);
    // R35d: exact-world continuous native river beneath physical paths.
    paintFallsWaterChannel(ctx,bounds);
    paintFallsRapids(ctx,bounds);
@@ -1885,7 +1902,7 @@ function create(model,geometry,options={}){
 }
 window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGround,loadDetailGround,loadShoreScenery,loadWaterMaterials,loadCliffScenery,loadFallsRapids,
  get sceneGroundReady(){return !!sceneGround},
- get cliffSceneryReady(){return !!cliffAtlas},
+ get cliffSceneryReady(){return !!cliffAtlas},get coldpineCliffReady(){return !!coldpineCliff},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
  get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeGround.forest},
  get closeWetlandGroundReady(){return !!closeGround.wetland},get closeScreeGroundReady(){return !!closeGround.scree},

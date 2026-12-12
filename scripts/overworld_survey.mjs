@@ -987,6 +987,28 @@ try {
   await capture(name,{x:result.x,y:result.y,backingPixels,deviceScaleFactor:2});
  }
  assert.equal(preparedSources.size,100,"All one hundred regional ground sheets must decode at the gameplay camera");
+ assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.coldpineCliffReady),true,
+  "The native Coldpine wall and snow apron must decode offline");
+ const coldpineWallVisit=([x,y])=>page.evaluate(async([x,y])=>{
+  const world=window.surveyStream;
+  const point=world.footprint.safePoint(x,y);
+  if(world.blocked(point.x,point.y)||!world.blocked(9665,6050))
+   throw Error("Expected the original Coldpine wall and walkable snow apron");
+  Object.assign(world.player,point,{moving:false});
+  const {zoom,anchorY}=world.framing(innerWidth,innerHeight);
+  Object.assign(world.camera,{x:point.x-innerWidth/(2*zoom),y:point.y-innerHeight*anchorY/zoom});
+  await world.prepareGround(point.x,point.y);
+  world.warm(point.x,point.y,1900,1040);
+  return point
+ },[x,y]);
+ for(const [name,x,y] of [
+  ["coldpine-wall-west-toe",8980,7270],["coldpine-wall-wind-cut",10020,7060],
+  ["coldpine-wall-eastern-snow",10837,6820],["coldpine-wall-upper-rim",10020,4840]
+ ]) await capture(name,{...await coldpineWallVisit([x,y]),backingPixels,deviceScaleFactor:2});
+ const coldpineNight=await coldpineWallVisit([10020,7060]);
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("coldpine-wall-night",{...coldpineNight,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();
