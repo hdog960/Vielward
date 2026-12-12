@@ -504,7 +504,15 @@ try {
   ["northwatch-stair-approach","north_bridge_e--northwatch_stairs",.51],
   ["northwatch-lower-memorial-steps","northwatch_stairs--northwatch_plaza",.18],
   ["northwatch-memorial-wind-cut","northwatch_stairs--northwatch_plaza",.49],
-  ["northwatch-upper-memorial-steps","northwatch_stairs--northwatch_plaza",.80]
+  ["northwatch-upper-memorial-steps","northwatch_stairs--northwatch_plaza",.80],
+  ["northwatch-ridge-loop-exit","northwatch_plaza--northwatch_loop",.16],
+  ["northwatch-ridge-loop-shoulder","northwatch_plaza--northwatch_loop",.49],
+  ["northwatch-ridge-loop-saddle","northwatch_plaza--northwatch_loop",.83],
+  ["northwatch-loop-stair-head","northwatch_loop--northwatch_stairs",.075],
+  ["northwatch-loop-upper-flight","northwatch_loop--northwatch_stairs",.285],
+  ["northwatch-loop-drifted-landing","northwatch_loop--northwatch_stairs",.50],
+  ["northwatch-loop-lower-flight","northwatch_loop--northwatch_stairs",.71],
+  ["northwatch-loop-stair-foot","northwatch_loop--northwatch_stairs",.92]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -512,7 +520,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,23,"All twenty-three regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,26,"All twenty-six regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-northwatch-masonry",{...await routeVisit("northwatch_span",2,true),backingPixels,deviceScaleFactor:2});

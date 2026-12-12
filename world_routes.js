@@ -8,9 +8,18 @@ const VERSION="1.3.32",TAU=Math.PI*2;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ROUTE_MATERIAL="./assets/veilward_route_materials.webp?v=1";
 const ASCENT_STONES="./assets/veilward_ascent_stones.webp?v=1";
+const NORTHWATCH_LOOP_STONES="./assets/veilward_northwatch_loop_steps.webp?v=1";
 const MATERIAL_PIXELS=128;
 const STONE_WIDTH=448,STONE_HEIGHT=144;
-let materialTiles=null,ascentStones=null,materialLoad=null;
+let materialTiles=null,ascentStones=null,northwatchLoopStones=null,materialLoad=null;
+function loadAscentStones(source){
+ return new Promise(resolve=>{
+  const image=new Image();image.decoding="async";
+  image.onload=()=>resolve(image.naturalWidth===STONE_WIDTH*2&&image.naturalHeight===STONE_HEIGHT*2?image:null);
+  image.onerror=()=>resolve(null);
+  image.src=source
+ }).catch(()=>null)
+}
 function loadMaterials(){
  if(materialLoad)return materialLoad;
  const materials=new Promise(resolve=>{
@@ -32,16 +41,11 @@ function loadMaterials(){
   image.onerror=()=>resolve(false);
   image.src=ROUTE_MATERIAL
  }).catch(()=>false);
- const stones=new Promise(resolve=>{
-  const image=new Image();image.decoding="async";
-  image.onload=()=>{
-   if(image.naturalWidth===STONE_WIDTH*2&&image.naturalHeight===STONE_HEIGHT*2)ascentStones=image;
-   resolve()
-  };
-  image.onerror=()=>resolve();
-  image.src=ASCENT_STONES
- }).catch(()=>{});
- materialLoad=Promise.all([materials,stones]).then(([ready])=>ready);
+ materialLoad=Promise.all([materials,loadAscentStones(ASCENT_STONES),loadAscentStones(NORTHWATCH_LOOP_STONES)])
+  .then(([ready,stones,loopStones])=>{
+   ascentStones=stones;northwatchLoopStones=loopStones;
+   return ready
+  });
  return materialLoad
 }
 const palettes={
@@ -69,11 +73,14 @@ const scarDescent={...scarAscent,grit:"rgba(87,64,64,.33)",footings:"rgba(45,33,
 const northwatchAscent={material:"limestone",grit:"rgba(99,119,133,.24)",face:"rgba(57,67,81,.64)",rim:"rgba(201,222,235,.42)",
  slabs:["#a1acb0","#8e9da7","#b1bdc2","#9aa1a6"],footings:"rgba(54,62,73,.29)",
  embedded:true,sprite:0,pitch:71,flight:485};
+const northwatchLoopSteps={...northwatchAscent,grit:"rgba(106,104,98,.19)",
+ footings:"rgba(62,59,56,.18)",pitch:72,
+ flights:[[.029,.145],[.190,.301],[.351,.45],[.518,.629],[.678,.792],[.838,.971]]};
 const fallsAscent={material:"limestone",grit:"rgba(77,84,58,.25)",face:"rgba(57,56,42,.71)",rim:"rgba(189,188,145,.38)",
  slabs:["#969071","#887f67","#a49b7f","#817c61"],sprite:1,pitch:82,flight:495};
 const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownAscent],["oldroad_tower--oldroad_e",crownAscent],
  ["worldscar_stairs--worldscar_ring",scarAscent],["worldscar_ring--worldscar_return",scarDescent],
- ["northwatch_stairs--northwatch_plaza",northwatchAscent]]);
+ ["northwatch_stairs--northwatch_plaza",northwatchAscent],["northwatch_loop--northwatch_stairs",northwatchLoopSteps]]);
 function hash(x,y,k=0){let n=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(k|0,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
 function line(ctx,points){ctx.beginPath();for(let i=0;i<points.length;i++)i?ctx.lineTo(points[i][0],points[i][1]):ctx.moveTo(points[i][0],points[i][1])}
 function segment(ctx,a,b,color,width){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
@@ -198,6 +205,10 @@ function create(model,geometry,options={}){
    [.42,-.76,.62],[.49,-.24,.14],[.61,.79,.80],[.74,.35,.56],[.87,-.68,.59],[1,0,.84]]]],
   ["north_bridge_e--northwatch_stairs",[frozenWear,[[0,0,.65],[.19,-.72,.73],[.39,.68,.54],
    [.55,.39,.29],[.73,-.69,.84],[.90,.54,.63],[1,0,.80]]]],
+  ["northwatch_plaza--northwatch_loop",[frozenWear,[[0,0,.64],[.09,-.63,.57],[.22,.79,.73],
+   [.34,.28,.21],[.45,-.74,.67],[.59,-.15,.36],[.71,.71,.82],[.83,-.67,.34],[1,0,.64]]]],
+  ["northwatch_loop--northwatch_stairs",[frozenWear,[[0,0,.66],[.12,.70,.75],[.23,-.61,.54],
+   [.38,-.28,.36],[.51,.64,.64],[.63,-.69,.44],[.75,-.23,.78],[.85,.65,.58],[1,0,.79]]]],
   ["colp_lodge--colp_ridge",[snowWear,[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
    [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]]],
   ["colp_ridge--north_bridge_w",[snowWear,[[0,0,.72],[.10,.78,.88],[.23,-.79,.90],[.35,.72,.38],
@@ -416,11 +427,13 @@ function create(model,geometry,options={}){
  function paintErodedAscent(ctx,e,bounds,stone){
   const routeSeed=roadSeed(e.id),uphill=e.toHeight>=e.fromHeight?1:-1;
   const radius=e.halfWidth;
+  const loopStones=stone===northwatchLoopSteps&&northwatchLoopStones;
+  const stoneSheet=loopStones||ascentStones;
   const stoneTexture=materialPattern(ctx,stone.material,e.path[0],routeSeed%37,.80,.71);
   ctx.save();
   // Open joints and low landings show the painted hillside through the walk.
   const bed=ascentBeds.get(e.id);
-  if(ascentStones&&bed?.length>1){
+  if(stoneSheet&&bed?.length>1){
    for(const [width,opacity] of [[1.58,.31],[1.25,.49],[.97,.65]]){
     line(ctx,treadOutline(bed,width));ctx.closePath();
     ctx.globalAlpha=opacity;ctx.fillStyle=stone.grit;ctx.fill()
@@ -442,15 +455,20 @@ function create(model,geometry,options={}){
     const x=a[0]+riseX*position-riseY*radius*drift*.68;
     const y=a[1]+riseY*position+riseX*radius*drift*.68;
     if(!closeTo(bounds,[x,y],[x,y],radius+78))continue;
-    const flight=roadNoise(distance,stone.flight??390,routeSeed,17);
-    const landing=flight<(stone.embedded?.42:.35)||position<pitch||position>length-pitch;
+    const station=distance/e.total;
+    const flight=stone.flights?.find(([start,end])=>station>=start&&station<=end);
+    const exposed=flight?clamp(Math.min(station-flight[0],flight[1]-station)/.028,0,1):0;
+    const landing=stone.flights ? !flight :
+     roadNoise(distance,stone.flight??390,routeSeed,17)<(stone.embedded?.42:.35)||position<pitch||position>length-pitch;
     const depth=pitch*(landing?.39:.29+.11*wear),skew=(wear-.5)*depth*.7;
-    if(ascentStones){
+    if(stoneSheet){
      // Landings expose the continuous weathered ground between flights.
      if(landing)continue;
      const width=(left+right)*(1.07+wear*.22);
-     const height=pitch*(stone.embedded ? .79+wear*.19 : stone.footings ? .93+wear*.13 : .66+wear*.20);
-     const treadWidth=stone.footings ? Math.min(width*1.17,2*(radius-Math.abs(radius*drift*.68)-5)) : width;
+     const widthLimit=2*(radius-Math.abs(radius*drift*.68)-5);
+     const treadWidth=stone.footings ? Math.min(width*(loopStones?.76+exposed*.39:1.17),widthLimit) : width;
+     const height=loopStones?treadWidth*STONE_HEIGHT/STONE_WIDTH*(1.24+wear*.23):
+      pitch*(stone.embedded ? .79+wear*.19 : stone.footings ? .93+wear*.13 : .66+wear*.20);
      ctx.save();ctx.imageSmoothingEnabled=true;
      ctx.translate(x,y);
      // The painted lip faces downhill along the same physical stair.
@@ -459,9 +477,10 @@ function create(model,geometry,options={}){
       ctx.fillStyle=stone.footings;
       ctx.beginPath();ctx.ellipse(0,height*.08,treadWidth*.53,height*.61,0,0,TAU);ctx.fill()
      }
-     ctx.globalAlpha=stone.embedded ? .51+wear*.27 : .75+wear*.18;
+     ctx.globalAlpha=loopStones ? .36+exposed*.54 : stone.embedded ? .51+wear*.27 : .75+wear*.18;
      if(hash(i,routeSeed,49)>.5)ctx.scale(-1,1);
-     ctx.drawImage(ascentStones,(stone.sprite%2)*STONE_WIDTH,Math.floor(stone.sprite/2)*STONE_HEIGHT,
+     const sprite=loopStones?Math.floor(hash(Math.floor(distance/28),routeSeed,58)*4):stone.sprite;
+     ctx.drawImage(stoneSheet,(sprite%2)*STONE_WIDTH,Math.floor(sprite/2)*STONE_HEIGHT,
       STONE_WIDTH,STONE_HEIGHT,-treadWidth*.5,-height*.5,treadWidth,height);
      ctx.restore();
      continue
