@@ -45,7 +45,8 @@ const DETAIL_ATLASES=[[DETAIL_GROUND,2],[DETAIL_MIDLAND,2],[DETAIL_SETTLEMENT,2]
 const HEATHERWOOD_GROUND=[
  ["mossmere_e--commons","./assets/veilward_mossmere_meadow_ground.webp?v=1",[.16,.49,.82]],
  ["commons--heather_path","./assets/veilward_heatherwood_commons_ground.webp?v=1",[.16,.49,.82]],
- ["heather_path--ravine_w","./assets/veilward_heatherwood_ravine_ground.webp?v=1",[.16,.49,.82]]
+ ["heather_path--ravine_w","./assets/veilward_heatherwood_ravine_ground.webp?v=1",[.16,.49,.82]],
+ ["commons--market","./assets/veilward_heatherwood_market_road_ground.webp?v=1",[.13,.37,.61,.85]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -404,7 +405,7 @@ function create(model,geometry,options={}){
   for(const area of areas)area.bounds=paintingBounds(area);
   const bounds=[Math.min(...areas.map(area=>area.bounds[0])),Math.min(...areas.map(area=>area.bounds[1])),
    Math.max(...areas.map(area=>area.bounds[2])),Math.max(...areas.map(area=>area.bounds[3]))];
-  return [{url,areas,bounds,panels:null,request:null,failed:false,usedAt:0}]
+  return [{url,rows:stations.length,areas,bounds,panels:null,request:null,failed:false,usedAt:0}]
  });
  function prepareGround(bounds){
   const now=Date.now();
@@ -416,7 +417,7 @@ function create(model,geometry,options={}){
    }
    sheet.usedAt=now;
    if(sheet.panels||sheet.failed)continue;
-   if(!sheet.request)sheet.request=loadGroundSheet(sheet.url,1,3).then(panels=>{
+   if(!sheet.request)sheet.request=loadGroundSheet(sheet.url,1,sheet.rows).then(panels=>{
     sheet.request=null;sheet.panels=panels;sheet.failed=!panels;
     if(panels)options.onGroundReady?.(sheet.bounds)
    });

@@ -183,6 +183,7 @@ function create(model,geometry,options={}){
  const slateWear={shade:"91,69,86",dust:"151,128,113",contrast:.34};
  const meadowWear={material:"earth",shade:"79,68,45",dust:"161,138,91",contrast:.29};
  const ravineWear={material:"earth",shade:"83,57,46",dust:"151,112,87",contrast:.33};
+ const marketWear={material:"earth",shade:"86,72,50",dust:"171,150,114",contrast:.36};
  const weatheredTrails=new Map([
   ["colp_lodge--colp_ridge",[snowWear,[[0,0,.86],[.18,-.79,.95],[.34,-.45,.68],[.51,.77,.92],
    [.64,.52,.44],[.75,-.72,.87],[.89,-.27,.21],[1,0,.72]]]],
@@ -197,7 +198,9 @@ function create(model,geometry,options={}){
   ["commons--heather_path",[meadowWear,[[0,0,.77],[.14,.72,.83],[.29,-.79,.64],[.40,-.31,.32],
    [.53,.72,.76],[.68,-.78,.54],[.84,.71,.72],[1,0,.64]]]],
   ["heather_path--ravine_w",[ravineWear,[[0,0,.64],[.15,-.83,.77],[.35,.79,.82],[.46,.34,.38],
-   [.63,-.72,.74],[.77,.72,.90],[.91,-.47,.59],[1,0,.80]]]]
+   [.63,-.72,.74],[.77,.72,.90],[.91,-.47,.59],[1,0,.80]]]],
+  ["commons--market",[marketWear,[[0,0,.77],[.15,-.76,.76],[.29,.74,.86],[.39,.45,.66],
+   [.52,-.70,.48],[.66,.78,.77],[.79,-.69,.90],[.91,.56,.76],[1,0,.90]]]]
  ]);
  function trailWear(profile,t){
   const upper=Math.max(1,profile.findIndex(([at])=>at>=t));
@@ -205,7 +208,7 @@ function create(model,geometry,options={}){
   const linear=clamp((t-a)/(b-a),0,1),ease=linear*linear*(3-2*linear);
   return {drift:driftA+(driftB-driftA)*ease,wear:wearA+(wearB-wearA)*ease}
  }
- const heathTrails=new Set(["commons--market","heather_path--greenwood_east","market--cave_mouth"]);
+ const heathTrails=new Set(["heather_path--greenwood_east","market--cave_mouth"]);
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
   const packed=hollowreach?.treatsRoad(road);
