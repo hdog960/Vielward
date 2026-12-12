@@ -4,7 +4,7 @@ The client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, starting fr
 
 **Technical progress verified locally** · 5% of the weighted 1.0 roadmap. Phase 0 is qualified locally. Phase 1 has evidence and working art changes, with its exit still pending.
 
-**AWAITING CREATOR OVERWORLD APPROVAL.** The private play link serves R231 at `440c29d336ae41455637c856bd877d8037c90634`. The original eastern Heatherwood road now joins its dry shoulder without the reproduced step that stopped the Wanderer. The exact offline survey has 610 landscape views across 12 regions. The next phase requires explicit creator appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Eastern Heatherwood comparison](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#heatherwood-east-shoulder)
+**AWAITING CREATOR OVERWORLD APPROVAL.** The private play link serves R232 at `ab791708e99a378530c5b36f9bc7ca8efe35f96d`. The northern Heatherwood fork moves from worn turf to clay and slate across the three original approaches. The exact offline survey has 615 landscape views across 12 regions. The next phase requires explicit creator appearance approval. [Playable review build](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/Vielward/) · [Heatherwood fork walk](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#heatherwood-north-fork)
 
 | Road to 1.0 phase | Weight | Evidence status |
 |---|---:|---|
