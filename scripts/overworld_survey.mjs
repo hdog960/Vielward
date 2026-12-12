@@ -1059,6 +1059,18 @@ try {
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
  await capture("old-crown-native-night",{...oldCrownNight,backingPixels,deviceScaleFactor:2});
  await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ const stoneCameraSteps=await page.evaluate(()=>{
+  const world=window.surveyStream;
+  const {x,y}=world.player;
+  const zooms=[];
+  for(let sideY=15325;sideY<15795;sideY+=18){
+   Object.assign(world.player,{x:63072,y:sideY});
+   zooms.push(world.framing(innerWidth,innerHeight).zoom);
+  }
+  Object.assign(world.player,{x,y});
+  return zooms.slice(1).map((zoom,i)=>Math.abs(zoom-zooms[i]));
+ });
+ assert.ok(Math.max(...stoneCameraSteps)<.055,"Walking beside the west stone should ease the camera into its front framing");
  const visitWorldscarStone=([x,y,direction,behind])=>page.evaluate(async ([x,y,direction,behind])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);

@@ -138,9 +138,12 @@ function create(model,options={}){
    }
   }
   for(const [landmark,frame,radius,range] of landmarkFrames){
-   if(player.y<frame.footY-70)continue;
+   const frontage=player.y-frame.footY;
+   if(!frame.fitFromPlayer&&frontage<-70)continue;
    const distance=Math.hypot(player.x-frame.x,player.y-(frame.footY+92));
-   const t=clamp((radius-distance)/range,0,1),focus=t*t*(3-2*t);
+   const t=clamp((radius-distance)/range,0,1);
+   const front=frame.fitFromPlayer?clamp((frontage+215)/315,0,1):1;
+   const focus=t*t*(3-2*t)*front*front*(3-2*front);
    if(focus>0){
     const clearance=frame.fitFromPlayer?Math.max(112,player.y-frame.footY):112;
     const safeZoom=Math.min(baseZoom,Math.max(frame.fitFromPlayer?.34:.39,screenH*.84/(frame.foot+clearance)));
