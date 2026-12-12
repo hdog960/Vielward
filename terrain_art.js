@@ -59,6 +59,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["ford_w--falls_w","./assets/veilward_falls_north_bank_ground.webp?v=1",[.89]],
  ["falls_w--mossmere_w","./assets/veilward_falls_south_bank_ground.webp?v=1",[.125]],
  ["falls_w--mossmere_w","./assets/veilward_falls_south_loam.webp?v=1",[.255],[1820,1030]],
+ ["mossmere_w--island","./assets/veilward_mossmere_west_bridge_ground.webp?v=1",[.077,.828,.955],[1840,1040]],
+ ["mossmere_w--island","./assets/veilward_mossmere_west_bridge_water.webp?v=1",[.30,.63],[1980,1180],"mossmere-water"],
  ["worldscar_return--oldroad_e","./assets/veilward_crown_upper_grade_ground.webp?v=1",[.095,.29,.49]],
  ["worldscar_return--oldroad_e","./assets/veilward_crown_lower_grade_ground.webp?v=1",[.69,.89]],
  ["oldroad_tower--worldscar_foothill","./assets/veilward_crown_foothill_ground.webp?v=1",[.165,.50,.835],[1915,1080]],
@@ -834,6 +836,9 @@ function create(model,geometry,options={}){
   }
   ctx.fillStyle=pattern||"#2b586f";ctx.fill("evenodd");
   ctx.clip("evenodd");
+  ctx.save();ctx.scale(1/scale,1/scale);
+  drawGameplayGround(ctx,bounds,"mossmere-water");
+  ctx.restore();
   if(woodland?.mossmere){
    ctx.scale(1/scale,1/scale);
    woodland.mossmere.paintShallows(ctx,bounds);
@@ -1680,6 +1685,8 @@ function create(model,geometry,options={}){
   hollowreachLandscape:!!hollowreach,hollowreachVergeCount:hollowreach?.vergeCount||0,
   hollowreachShoreCount:hollowreach?.shoreCount||0,
   woodlandJourney:!!woodland,woodlandRouteFloor:!!woodland?.routeFloorReady,woodlandFallsDeck:!!woodland?.fallsDeckReady,
+  mossmereWestDeck:!!woodland?.mossmereWestDeckReady,mossmereWestRail:!!woodland?.mossmereRailReady,
+  mossmereWestShore:woodland?.mossmere?.westShorePieces||0,
   woodlandRouteGround:woodland?.routeFloorPlacements??[],
   woodlandVerges:woodland?.vergeCount||0,woodlandShelves:woodland?.shelfCount||0,
   mossmereReeds:woodland?.mossmere?.reedCount||0,mossmerePads:woodland?.mossmere?.padCount||0,

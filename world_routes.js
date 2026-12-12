@@ -781,6 +781,8 @@ function create(model,geometry,options={}){
   const winterApproach=snowyApproach||northernApproach;
   const woodedApproach=span&&woodland?.treatsBridge(e);
   const lakeApproach=span&&woodland?.treatsMossmere(e);
+  const westMossmere=lakeApproach&&e.crossing==="mossmere_west_footbridge";
+  const paintedLakeRail=westMossmere&&woodland.mossmereRailReady;
   const ravineApproach=span&&woodland&&e.crossing==="ravine_ropebridge";
   const paintedRavine=ravineApproach&&ravineDeck&&deckPath.length===2;
   if(span){
@@ -810,6 +812,7 @@ function create(model,geometry,options={}){
   const cap=span?"butt":"round";
   let paintedDeck=false;
   if(woodedApproach)woodland.bridgeDeck(ctx,e,span,bounds);
+  else if(westMossmere&&woodland.mossmereWestDeck?.(ctx,e,span,bounds))paintedDeck=true;
   else if(paintedRavine){
    const [a,b]=deckPath,run=Math.hypot(b[0]-a[0],b[1]-a[1]),width=e.halfWidth*2.16;
    ctx.save();ctx.imageSmoothingEnabled=true;
@@ -874,7 +877,7 @@ function create(model,geometry,options={}){
      const left=[x-nx*width*.50,y-ny*width*.50],right=[x+nx*width*.56,y+ny*width*.56];
      segment(ctx,left,right,"rgba(169,183,161,.38)",5)
     }
-    if(!woodedApproach&&!northernApproach&&!paintedRavine&&style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
+    if(!woodedApproach&&!northernApproach&&!paintedRavine&&!paintedLakeRail&&style.rail&&t>.07&&t<.93&&(!span||prior+k>=span.start&&prior+k<=span.end)&&
        Math.floor((prior+k)/style.spacing)%3===0){
      for(const side of [-1,1]){
       const px=x+nx*side*e.halfWidth*.87,py=y+ny*side*e.halfWidth*.87;
@@ -902,6 +905,10 @@ function create(model,geometry,options={}){
       strokePath(ctx,coping,"#7b817f",8);
       strokePath(ctx,coping,"rgba(188,197,185,.57)",2.5)
      }
+    }
+    if(paintedLakeRail){
+     woodland.paintMossmereRail(ctx,e,Math.max(start,span.start),Math.min(end,span.end),offset,bounds);
+     continue
     }
     if(northernApproach||paintedRavine||woodedApproach&&woodland.fallsDeckReady)continue;
     const rail=routeSection(e,span?Math.max(start,span.start):start,span?Math.min(end,span.end):end,offset);
