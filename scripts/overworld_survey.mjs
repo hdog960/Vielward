@@ -533,9 +533,9 @@ try {
  const preparedSources=new Set();
  for (const [name, id, position, ground] of [
   ["coldpine-native-lodge-court", "colp_lodge--colp_ridge", .014, "coldpine_lodge_court"],
-  ["coldpine-lodge-rise", "colp_lodge--colp_ridge", .26, "coldpine_pass_climb"],
-  ["coldpine-middle-pass", "colp_lodge--colp_ridge", .48, "coldpine_pass_climb"],
-  ["coldpine-upper-pass", "colp_lodge--colp_ridge", .73, "coldpine_pass_climb"],
+  ["coldpine-lodge-rise", "colp_lodge--colp_ridge", .26, "coldpine_ridge_wind_shelves"],
+  ["coldpine-middle-pass", "colp_lodge--colp_ridge", .48, "coldpine_ridge_wind_shelves"],
+  ["coldpine-upper-pass", "colp_lodge--colp_ridge", .73, "coldpine_ridge_wind_shelves"],
   ["coldpine-native-saddle-crest", "colp_lodge--colp_ridge", .987, "coldpine_saddle_crest"],
   ["coldpine-east-saddle", "colp_ridge--north_bridge_w", .14, "coldpine_pass_saddle"],
   ["coldpine-wind-gap", "colp_ridge--north_bridge_w", .38, "coldpine_pass_saddle"],
@@ -558,6 +558,28 @@ try {
    preparedSources.add(source);
   }
   await capture(name,{...visit,backingPixels,deviceScaleFactor:2});
+ }
+ for(const [name,x,y] of [
+  ["coldpine-wind-shelf-softer-snow",15250,8630],
+  ["coldpine-wind-shelf-granite-bench",15463,8183],
+  ["coldpine-wind-shelf-ridge-turn",15891,7287],
+  ["coldpine-wind-shelf-western-return",15517,7855]
+ ]){
+  const point=await page.evaluate(async ([x,y])=>{
+   const world=window.surveyStream;
+   const point=world.footprint.safePoint(x,y);
+   if(world.blocked(point.x,point.y))throw Error("The existing Coldpine rise must stay passable");
+   Object.assign(world.player,point,{moving:false});
+   const {zoom,anchorY,centerX=point.x}=world.framing(innerWidth,innerHeight);
+   Object.assign(world.camera,{x:centerX-innerWidth/(zoom*2),y:point.y-innerHeight*anchorY/zoom});
+   await world.prepareGround(point.x,point.y,innerWidth/zoom+700,innerHeight/zoom+800);
+   world.warm(point.x,point.y,1900,1050);
+   return {...point,zoom,sources:world.art.diagnostics().residentGroundSources};
+  },[x,y]);
+  assert.ok(point.sources.includes("./assets/veilward_coldpine_ridge_wind_shelves.webp?v=1"),
+   `The native Coldpine shelf must be ready at ${name}`);
+  assert.equal(point.zoom,.78,"The exposed ridge retains the standard walking camera");
+  await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
  for(const [name,id,position] of [
   ["heatherwood-mossmere-exit","mossmere_e--commons",.16],

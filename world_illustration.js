@@ -346,8 +346,9 @@ function create(model,geometry,options={}){
   ctx.restore();return true
  }
  const coldpineLodge=model.nodes.find(node=>node.id==="colp_lodge")?.point.map(coordinate=>coordinate*model.worldDesign.worldUnitScale);
- function nearColdpineLodge(o){
-  return !!coldpineLodge&&Math.hypot(o.x-coldpineLodge[0],o.y-coldpineLodge[1])<1420
+ function nearColdpineSpruceStand(o){
+  const inLodgeStand=!!coldpineLodge&&Math.hypot(o.x-coldpineLodge[0],o.y-coldpineLodge[1])<1420;
+  return inLodgeStand||geometry.nearRoad(o.x,o.y,edge=>edge.id==="colp_lodge--colp_ridge",510)
  }
  function liveNativeTree(o){
   if(o.kind!=="oak"&&o.kind!=="pine")return false;
@@ -356,7 +357,7 @@ function create(model,geometry,options={}){
   if(!o.solid||raster?.covers(o.x,o.y))return false;
   if(region==="mossmere")return !!mossAlders&&o.kind==="oak"&&nearSouthernMossmere(o);
   if(region==="thawline")return !!thawSaplings&&nearThawTrail(o);
-  if(region==="coldpine")return !!coldpineLodgeSpruces&&o.kind==="pine"&&nearColdpineLodge(o);
+  if(region==="coldpine")return !!coldpineLodgeSpruces&&o.kind==="pine"&&nearColdpineSpruceStand(o);
   if(region==="worldscar"&&westWorldscarTrees&&worldscarGrove(o))return true;
   return !!worldscarTrees&&(region==="worldscar"||region==="old_crown")&&nearWorldscarApproach(o)
  }
@@ -392,7 +393,7 @@ function create(model,geometry,options={}){
   if(["greenwood","greenwood_falls","hollowreach"].includes(region))return false;
   const radius=o.radius||40,flip=(o.variant??0)>.5;
   if(o.kind==="oak"||o.kind==="pine"){
-   if(coldpineLodgeSpruces&&region==="coldpine"&&o.kind==="pine"&&nearColdpineLodge(o)){
+   if(coldpineLodgeSpruces&&region==="coldpine"&&o.kind==="pine"&&nearColdpineSpruceStand(o)){
     const variant=hash(Math.round(o.x),Math.round(o.y),1987),cell=Math.floor(variant*3);
     return paintRootedTree(ctx,o,coldpineLodgeSpruces,COLDPINE_LODGE_TREE_EXTENTS[cell],cell,variant,true)
    }
