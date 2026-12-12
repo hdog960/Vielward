@@ -237,10 +237,11 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 273, "Native ground connects Greenwood Gate with the south trail and Hearth");
+ assert.equal(winter.regionalGround.length, 286, "Native winter ground connects Hollowreach north to Coldpine and Northwatch");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
-  "./assets/veilward_hollowreach_south_snow.webp?v=1"
+  "./assets/veilward_hollowreach_south_snow.webp?v=1",
+  "./assets/veilward_hollowreach_northern_road.webp?v=1"
  ];
  assert.deepEqual(winter.residentGroundSources,hollowreachEntrySources,
   "Hollowreach must open with the painted east lane and nearby southern snow prepared");
@@ -738,6 +739,19 @@ try {
   ["upper-thaw-wet-shale","village_south--thaw_camp",.630],
   ["upper-thaw-camp-clay","village_south--thaw_camp",.772],
   ["upper-thaw-camp-outskirts","village_south--thaw_camp",.911],
+  ["hollowreach-north-stone-outlet","village--village_north",.115],
+  ["hollowreach-north-fir-litter","village--village_north",.355],
+  ["hollowreach-north-blue-drift","village--village_north",.595],
+  ["hollowreach-north-fork","village--village_north",.835],
+  ["northwatch-approach-shale-bench","village_north--north_bridge_w",.10],
+  ["northwatch-approach-frost","village_north--north_bridge_w",.335],
+  ["northwatch-approach-wind-drift","village_north--north_bridge_w",.575],
+  ["northwatch-approach-bridge-grit","village_north--north_bridge_w",.815],
+  ["coldpine-lodge-trail-white-frost","village_north--colp_lodge",.09],
+  ["coldpine-lodge-trail-needle-bed","village_north--colp_lodge",.28],
+  ["coldpine-lodge-trail-schist","village_north--colp_lodge",.47],
+  ["coldpine-lodge-trail-apron","village_north--colp_lodge",.66],
+  ["coldpine-lodge-trail-landing","village_north--colp_lodge",.85],
   ["greenwood-south-gate-fordwood","greenwood_south--greenwood_gate",.063],
   ["greenwood-south-gate-root-loam","greenwood_south--greenwood_gate",.205],
   ["greenwood-south-gate-fern-margin","greenwood_south--greenwood_gate",.348],
@@ -839,6 +853,8 @@ try {
   "The rooted alders and native south shore profiles must decode offline");
  assert.ok(await page.evaluate(()=>window.surveyStream.illustration.stats().mossmereEastVergeCount>=18),
   "The eastern wetland verges must fit on clear dry ground away from the foot trail");
+ assert.ok(await page.evaluate(()=>window.surveyStream.illustration.stats().northernWinterVergeCount>=16),
+  "Northern snow verge paintings must fit away from the walkable road and original obstacles");
  assert.ok(await page.evaluate(()=>window.VeilwardIllustration.worldscarTreesReady),
   "The original wooded foothill contacts must load their native replacement trees offline");
  for(const [name,x,y,wetX,wetY] of [
@@ -861,7 +877,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,85,"All eighty-five regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,89,"All eighty-nine regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

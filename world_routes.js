@@ -224,6 +224,9 @@ function create(model,geometry,options={}){
  const worldscarApproachWear={material:"slate",shade:"52,48,46",dust:"157,139,114",contrast:.29};
  const southHollowreachWear={material:"slate",shade:"83,100,116",dust:"176,179,176",contrast:.22};
  const upperThawWear={material:"earth",shade:"69,72,73",dust:"152,146,127",contrast:.25};
+ const northVillageWear={material:"slate",shade:"81,96,110",dust:"175,173,165",contrast:.22};
+ const northwatchTrailWear={material:"slate",shade:"75,86,101",dust:"155,164,173",contrast:.26};
+ const coldLodgeWear={material:"earth",shade:"73,78,81",dust:"166,151,134",contrast:.25};
  const greenwoodGateWear={material:"earth",shade:"58,53,40",dust:"150,128,94",contrast:.30};
  const hearthWoodWear={material:"earth",shade:"62,55,40",dust:"156,131,91",contrast:.31};
  const lowerThawWear={material:"earth",shade:"71,60,53",dust:"168,147,123",contrast:.28};
@@ -232,6 +235,17 @@ function create(model,geometry,options={}){
  const southGreenwoodWear={material:"earth",shade:"57,52,43",dust:"153,129,91",contrast:.29};
  const hearthWoodlandWear={material:"earth",shade:"54,56,43",dust:"169,137,99",contrast:.30};
  const weatheredTrails=new Map([
+  ["village--village_north",[northVillageWear,[[0,0,.61],[.071,.66,.63],[.146,-.71,.59],
+   [.225,-.25,.20],[.303,.73,.69],[.379,-.64,.57],[.454,.22,.22],[.533,.72,.64],
+   [.608,-.73,.66],[.690,-.29,.23],[.774,.70,.63],[.852,-.65,.60],[.928,.20,.34],[1,0,.67]]]],
+  ["village_north--north_bridge_w",[northwatchTrailWear,[[0,0,.64],[.066,-.69,.66],[.131,.69,.71],
+   [.196,.25,.24],[.263,-.71,.62],[.330,.73,.68],[.395,-.22,.25],[.460,-.74,.64],
+   [.526,.68,.65],[.592,.20,.21],[.658,-.71,.69],[.724,.73,.72],[.790,-.27,.25],
+   [.854,-.70,.66],[.917,.71,.73],[.965,.28,.50],[1,0,.69]]]],
+  ["village_north--colp_lodge",[coldLodgeWear,[[0,0,.67],[.066,.72,.72],[.129,-.73,.61],
+   [.192,.23,.24],[.260,.75,.69],[.327,-.67,.62],[.386,-.22,.23],[.451,.70,.67],
+   [.518,-.76,.64],[.583,.28,.25],[.645,.71,.73],[.707,-.67,.67],[.770,-.21,.22],
+   [.837,.72,.69],[.898,-.71,.65],[.956,.24,.43],[1,0,.67]]]],
   ["village--village_south",[southHollowreachWear,[[0,0,.62],[.050,.61,.66],[.109,-.68,.62],
    [.166,-.28,.22],[.229,.76,.65],[.290,-.69,.61],[.349,-.18,.17],[.410,.74,.62],
    [.465,-.71,.61],[.525,.27,.25],[.585,.72,.67],[.643,-.68,.56],[.699,-.20,.16],
