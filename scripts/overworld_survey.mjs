@@ -233,7 +233,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 61, "The regional paintings include four Northwatch landings and approach surfaces");
+ assert.equal(winter.regionalGround.length, 64, "The regional paintings include three close Northwatch memorial stair surfaces");
  assert.deepEqual(winter.residentGroundSources,["./assets/veilward_hollowreach_east_lane_ground.webp?v=1"],
   "The first Hollowreach overworld scene must open with its local ground prepared");
  const cameraScale = await page.evaluate(() => {
@@ -501,7 +501,10 @@ try {
   ["northwatch-west-approach","north_bridge_w--north_bridge_e",.17],
   ["northwatch-channel-banks","north_bridge_w--north_bridge_e",.49],
   ["northwatch-east-approach","north_bridge_w--north_bridge_e",.81],
-  ["northwatch-stair-approach","north_bridge_e--northwatch_stairs",.51]
+  ["northwatch-stair-approach","north_bridge_e--northwatch_stairs",.51],
+  ["northwatch-lower-memorial-steps","northwatch_stairs--northwatch_plaza",.18],
+  ["northwatch-memorial-wind-cut","northwatch_stairs--northwatch_plaza",.49],
+  ["northwatch-upper-memorial-steps","northwatch_stairs--northwatch_plaza",.80]
  ]){
   const point=await routeVisit(id,2,false,position);
   const sources=await page.evaluate(()=>window.surveyStream.art.diagnostics().residentGroundSources);
@@ -509,7 +512,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,residentSheets:sources.length,backingPixels,deviceScaleFactor:2})
  }
- assert.equal(preparedSources.size,22,"All twenty-two regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,23,"All twenty-three regional ground sheets must decode at the gameplay camera");
  await capture("phone-frostbridge-timber",{...await routeVisit("frostbridge_main",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-falls-masonry",{...await routeVisit("falls_bridge",2,true),backingPixels,deviceScaleFactor:2});
  await capture("phone-northwatch-masonry",{...await routeVisit("northwatch_span",2,true),backingPixels,deviceScaleFactor:2});

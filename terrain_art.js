@@ -64,7 +64,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_return--ravine_high","./assets/veilward_ravine_lower_rim_ground.webp?v=1",[.585,.752,.919]],
  ["village--bridge_w","./assets/veilward_hollowreach_east_lane_ground.webp?v=1",[.16,.36,.545]],
  ["north_bridge_w--north_bridge_e","./assets/veilward_northwatch_landings_ground.webp?v=1",[.17,.49,.81]],
- ["north_bridge_e--northwatch_stairs","./assets/veilward_northwatch_stair_approach_ground.webp?v=1",[.51]]
+ ["north_bridge_e--northwatch_stairs","./assets/veilward_northwatch_stair_approach_ground.webp?v=1",[.51]],
+ ["northwatch_stairs--northwatch_plaza","./assets/veilward_northwatch_ascent_ground.webp?v=1",[.18,.49,.80],[1820,1030]]
 ];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
@@ -416,9 +417,10 @@ function create(model,geometry,options={}){
   }
  }
  for(const painting of detailAreas)painting.bounds=paintingBounds(painting);
- const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations])=>{
+ const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent])=>{
   const reach=roads.find(road=>road.id===id);
-  const areas=stations.map((at,cell)=>roadPainting(reach,cell,at,2140,1200)).filter(Boolean);
+  const [width,height]=extent??[2140,1200];
+  const areas=stations.map((at,cell)=>roadPainting(reach,cell,at,width,height)).filter(Boolean);
   if(!areas.length)return [];
   for(const area of areas)area.bounds=paintingBounds(area);
   const bounds=[Math.min(...areas.map(area=>area.bounds[0])),Math.min(...areas.map(area=>area.bounds[1])),

@@ -67,7 +67,8 @@ const scarAscent={material:"slate",grit:"rgba(100,90,117,.29)",face:"rgba(57,48,
 const scarDescent={...scarAscent,grit:"rgba(87,64,64,.33)",footings:"rgba(45,33,41,.24)",
  embedded:true,pitch:72,flight:510};
 const northwatchAscent={material:"limestone",grit:"rgba(99,119,133,.24)",face:"rgba(57,67,81,.64)",rim:"rgba(201,222,235,.42)",
- slabs:["#a1acb0","#8e9da7","#b1bdc2","#9aa1a6"],sprite:0,pitch:78,flight:420};
+ slabs:["#a1acb0","#8e9da7","#b1bdc2","#9aa1a6"],footings:"rgba(54,62,73,.29)",
+ embedded:true,sprite:0,pitch:71,flight:485};
 const fallsAscent={material:"limestone",grit:"rgba(77,84,58,.25)",face:"rgba(57,56,42,.71)",rim:"rgba(189,188,145,.38)",
  slabs:["#969071","#887f67","#a49b7f","#817c61"],sprite:1,pitch:82,flight:495};
 const erodedAscents=new Map([["oldroad_w--oldroad_tower",crownAscent],["oldroad_tower--oldroad_e",crownAscent],
