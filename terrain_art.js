@@ -397,7 +397,8 @@ const NATIVE_FLOORS={
  coldpine:{url:"./assets/veilward_coldpine_open_ground.webp?v=1",image:null,loading:null},
  mossmere:{url:"./assets/veilward_mossmere_outer_bank.webp?v=1",width:NATIVE_FLOOR_SIZE*3,image:null,loading:null},
  hollowreach:{url:"./assets/veilward_hollowreach_open_snow.webp?v=1",image:null,loading:null},
- thawline:{url:"./assets/veilward_thawline_open_ground.webp?v=1",image:null,loading:null}
+ thawline:{url:"./assets/veilward_thawline_open_ground.webp?v=1",image:null,loading:null},
+ northwatch:{url:"./assets/veilward_northwatch_open_bench.webp?v=1",image:null,loading:null}
 };
 const CLOSE_WETLAND_GROUND="./assets/veilward_close_wetland_floor.webp?v=1";
 const CLOSE_SCREE_GROUND="./assets/veilward_close_scree_floor.webp?v=1";
@@ -650,12 +651,13 @@ function create(model,geometry,options={}){
  const hollowreachFloor=createNativeFloor("hollowreach",villageY+780);
  const thawCampY=(model.nodes.find(node=>node.id==="thaw_camp")?.point[1]??Infinity)*unit;
  const thawlineFloor=createNativeFloor("thawline",thawCampY-1800,true);
- const nativeFloors=[heatherwoodFloor,coldpineFloor,hollowreachFloor,thawlineFloor];
+ const northwatchFloor=createNativeFloor("northwatch",-Infinity,true);
+ const nativeFloors=[heatherwoodFloor,coldpineFloor,hollowreachFloor,thawlineFloor,northwatchFloor];
  let winterComposer=null;
  function* paintWinterFloor(ctx,bounds,resolution,floor){
   const image=floor.source.image;
   if(!image||!groundIntersects(bounds,floor.bounds))return;
-  const villageSnow=floor===hollowreachFloor,thawMeadow=floor===thawlineFloor;
+  const villageSnow=floor===hollowreachFloor,thawMeadow=floor===thawlineFloor,highBench=floor===northwatchFloor;
   const samples=18,side=bounds[2]-bounds[0],step=side/(samples-2);
   if(!winterComposer){
    const surface=factory(),mask=factory();
@@ -681,7 +683,8 @@ function create(model,geometry,options={}){
    if(thawMeadow){
     const melt=weather?1-smoothstep(.39,.62,weather.snow):0;
     gravel=amount*(.13+.68*melt+.17*wind);
-   }else gravel=villageSnow?amount*.73*smoothstep(.255,.555,wind):amount*.65*smoothstep(.39,.72,wind);
+   }else if(highBench)gravel=amount*.69*smoothstep(.25,.66,wind);
+   else gravel=villageSnow?amount*.73*smoothstep(.255,.555,wind):amount*.65*smoothstep(.39,.72,wind);
    fields[0].data[pixel]=Math.round((amount-gravel)/(1-gravel)*255);
    fields[1].data[pixel]=Math.round(gravel*255);
    snowHere||=fields[0].data[pixel]>0;
@@ -1988,7 +1991,7 @@ function create(model,geometry,options={}){
    const pts=s.polygon||(s.shape==="segment"?[s.a,s.b]:[[s.cx,s.cy]]);
    if(!inBounds(pts,bounds,600))continue;
    const x=s.cx,y=s.cy,r=s.radius;
-   if(raster?.drawStatic(ctx,s)||raster?.paintLandmarkSolid?.(ctx,s))continue;
+   if(raster?.drawStatic(ctx,s)||raster?.paintLandmarkSolid?.(ctx,s,bounds))continue;
    if(s.material==="cliff-face"&&paintCliffFace(ctx,s))continue;
    if(s.material==="cliff-face"&&raster?.drawCliff(ctx,s))continue;
    if(s.material==="cliff-face"&&setpieces?.drawCliff(ctx,s))continue;
@@ -2106,6 +2109,7 @@ function create(model,geometry,options={}){
    yield* paintWinterFloor(ctx,bounds,resolution,hollowreachFloor);
    yield* paintWinterFloor(ctx,bounds,resolution,coldpineFloor);
    yield* paintWinterFloor(ctx,bounds,resolution,thawlineFloor);
+   yield* paintWinterFloor(ctx,bounds,resolution,northwatchFloor);
    if(footprint)footprint.draws(ctx,bounds);
    drawSurfaces(ctx,bounds);
    yield;
@@ -2171,6 +2175,7 @@ function create(model,geometry,options={}){
   if(raster?.drawRetainingWallForeground)
    raster.drawRetainingWallForeground(ctx,player);
   routeArt?.drawFrostbridgeForeground?.(ctx,player);
+  raster?.drawLandmarkRailForeground?.(ctx,player);
   // Painter's order: only trees physically *in front* of the player's boots
   // gain a translucent crown overlap. Roots and shadows remain on terrain.
   for(const s of solids){
@@ -2221,7 +2226,7 @@ window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGr
  get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
  get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeGround.forest},get heatherwoodMeadowFloorReady(){return !!NATIVE_FLOORS.heatherwood.image},get coldpineOpenGroundReady(){return !!NATIVE_FLOORS.coldpine.image},
- get closeWetlandGroundReady(){return !!closeGround.wetland},get mossmereOuterBankReady(){return !!NATIVE_FLOORS.mossmere.image},get hollowreachOpenSnowReady(){return !!NATIVE_FLOORS.hollowreach.image},get thawlineOpenGroundReady(){return !!NATIVE_FLOORS.thawline.image},get closeScreeGroundReady(){return !!closeGround.scree},
+ get closeWetlandGroundReady(){return !!closeGround.wetland},get mossmereOuterBankReady(){return !!NATIVE_FLOORS.mossmere.image},get hollowreachOpenSnowReady(){return !!NATIVE_FLOORS.hollowreach.image},get thawlineOpenGroundReady(){return !!NATIVE_FLOORS.thawline.image},get northwatchOpenGroundReady(){return !!NATIVE_FLOORS.northwatch.image},get closeScreeGroundReady(){return !!closeGround.scree},
  get closeWinterGroundReady(){return !!closeGround.snow},get closeHighlandGroundReady(){return !!closeGround.highland},
  makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};

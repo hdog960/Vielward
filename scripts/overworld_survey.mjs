@@ -1030,6 +1030,8 @@ try {
   ["hollowreach-field-stony-shoulder",18600,22200],["hollowreach-field-lower-drift",14520,23010],
   ["hollowreach-field-crossing-tread",17270,22004],["hollowreach-field-northern-tread",17172,21050],
   ["hollowreach-field-upper-snowline",17040,19835],["phone-off-trail-northwatch-frost",32521,11031],
+  ["northwatch-open-west-rime",31030,9580],["northwatch-open-north-cairn",32485,8220],
+  ["northwatch-open-inner-ledge",34300,11650],["northwatch-open-lower-scree",36470,12720],
   ["phone-off-trail-thaw-soil",23700,28040],
   ["thawline-open-west-edge",23180,27900],["thawline-open-field-saplings",24540,28500],
   ["thawline-open-grit-bench",26340,29360],["thawline-open-clay-swale",27850,30480],
@@ -1053,6 +1055,38 @@ try {
   "The native Hollowreach snow, spruces and rock groups must load offline at the original field");
  assert.ok(await page.evaluate(()=>window.VeilwardTerrainArt.thawlineOpenGroundReady&&window.VeilwardIllustration.thawlineFieldTreesReady),
   "The Thawline frost, clay and native field trees must load offline at their source placements");
+ assert.ok(await page.evaluate(()=>window.VeilwardTerrainArt.northwatchOpenGroundReady&&
+  window.VeilwardIllustration.northwatchBenchStonesReady&&window.VeilwardRasterPilot.landmarkRailsReady),
+  "The native Northwatch rime, stones and timber railings must load offline");
+ for(const [name,id,x,y] of [
+  ["northwatch-native-lookout-railing","northwatch_rail_n",32130,9240],
+  ["northwatch-native-eastern-railing","northwatch_rail_e",36488.8885953,11316.6293922],
+  ["ravine-native-upper-railing","ravine_rail_n",62220,33486],
+  ["ravine-native-lower-railing","ravine_rail_s",62400,35610]
+ ]){
+  const point=await page.evaluate(async([id,x,y])=>{
+   const world=window.surveyStream,rail=world.geometry.solids.find(solid=>solid.id===id);
+   const midpoint=rail.a.map((value,index)=>(value+rail.b[index])/2);
+   const bounds=[x-800,y-450,x+800,y+450];
+   if(!world.geometry.blocked(...midpoint)||world.blocked(x,y)||world.geometry.waterFootprintAt(x,y))
+    throw Error("The original railing must remain solid with a walkable dry approach: "+id);
+   const canvas=document.createElement("canvas");
+   canvas.width=320;canvas.height=320;
+   const ctx=canvas.getContext("2d");
+   ctx.translate(160-midpoint[0],160-midpoint[1]);
+   if(!world.raster.paintLandmarkSolid(ctx,rail,bounds)||!ctx.getImageData(0,0,320,320).data.some((value,index)=>index%4===3&&value>200))
+    throw Error("A native timber span must be visible at the original railing: "+id);
+   Object.assign(world.player,{x,y,moving:false});
+   const {zoom,anchorY,centerX=x}=world.framing(innerWidth,innerHeight);
+   const width=innerWidth/zoom,height=innerHeight/zoom;
+   const centerY=y+height*(.5-anchorY);
+   await world.prepareGround(centerX,centerY,width+460,height+460);
+   Object.assign(world.camera,{x:centerX-width*.5,y:centerY-height*.5});
+   world.warm(centerX,centerY,width+240,height+240);
+   return {x,y,rail:id,zoom}
+  },[id,x,y]);
+  await capture(name,{...point,backingPixels,deviceScaleFactor:2});
+ }
  assert.ok(await page.evaluate(()=>window.VeilwardIllustration.mossmereAlderReady&&
   window.surveyStream.art.diagnostics().mossmereSouthShore>=12),
   "The rooted alders and native south shore profiles must decode offline");
