@@ -430,16 +430,17 @@ function create(model,geometry,options={}){
   const loopStones=stone===northwatchLoopSteps&&northwatchLoopStones;
   const stoneSheet=loopStones||ascentStones;
   const stoneTexture=materialPattern(ctx,stone.material,e.path[0],routeSeed%37,.80,.71);
+  const bedOpacity=loopStones?.40:1;
   ctx.save();
   // Open joints and low landings show the painted hillside through the walk.
   const bed=ascentBeds.get(e.id);
   if(stoneSheet&&bed?.length>1){
    for(const [width,opacity] of [[1.58,.31],[1.25,.49],[.97,.65]]){
     line(ctx,treadOutline(bed,width));ctx.closePath();
-    ctx.globalAlpha=opacity;ctx.fillStyle=stone.grit;ctx.fill()
+    ctx.globalAlpha=opacity*bedOpacity;ctx.fillStyle=stone.grit;ctx.fill()
    }
    if(stoneTexture){
-    ctx.globalAlpha=.10;ctx.fillStyle=stoneTexture;ctx.fill()
+    ctx.globalAlpha=.10*bedOpacity;ctx.fillStyle=stoneTexture;ctx.fill()
    }
    ctx.globalAlpha=1
   }else strokePath(ctx,e.path,stone.grit,radius*.77);
@@ -473,7 +474,7 @@ function create(model,geometry,options={}){
      ctx.translate(x,y);
      // The painted lip faces downhill along the same physical stair.
      ctx.rotate(Math.atan2(riseX*uphill,-riseY*uphill)+(wear-.5)*.24);
-     if(stone.footings){
+     if(stone.footings&&!loopStones){
       ctx.fillStyle=stone.footings;
       ctx.beginPath();ctx.ellipse(0,height*.08,treadWidth*.53,height*.61,0,0,TAU);ctx.fill()
      }
