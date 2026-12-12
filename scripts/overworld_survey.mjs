@@ -224,6 +224,7 @@ try {
  await page.locator("#pause").waitFor({state: "hidden"});
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.winterSceneryReady), true);
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.landmarkSceneryReady), true);
+ assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.watchtowerNativeReady), true, "Both native Old Crown masonry paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.marketStallsReady), true, "Both market tent paintings must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRasterPilot.workshopSceneryReady), true, "Workshop artwork must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
@@ -239,7 +240,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 314, "Native paintings cover the Heatherwood market approach and the Northwatch memorial arrival");
+ assert.equal(winter.regionalGround.length, 315, "Native paintings cover the Northwatch memorial arrival and the Old Crown apron");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -986,7 +987,43 @@ try {
   for(const source of result.resident)preparedSources.add(source);
   await capture(name,{x:result.x,y:result.y,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,100,"All one hundred regional ground sheets must decode at the gameplay camera");
+ const visitOldCrown=([x,y],front=false)=>page.evaluate(async ([x,y,front])=>{
+  const world=window.surveyStream;
+  const point=world.footprint.safePoint(x,y);
+  if(world.blocked(point.x,point.y)||!world.blocked(58080,22730))
+   throw Error("Expected the unchanged Old Crown foundation and dry approaches");
+  Object.assign(world.player,point,{moving:false});
+  const {zoom,anchorY,centerX=point.x,landmark}=world.framing(innerWidth,innerHeight);
+  const cameraX=centerX-innerWidth/(2*zoom),cameraY=point.y-innerHeight*anchorY/zoom;
+  Object.assign(world.camera,{x:cameraX,y:cameraY});
+  await world.prepareGround(point.x,point.y,innerWidth/zoom+400,innerHeight/zoom+400);
+  world.warm(point.x,point.y,innerWidth/zoom+200,innerHeight/zoom+200);
+  const tower=world.raster.watchtowerFrame;
+  const top=(tower.footY-tower.foot-cameraY)*zoom;
+  const bottom=(tower.footY-tower.foot+tower.height-cameraY)*zoom;
+  const left=(tower.x-tower.width*.5-cameraX)*zoom,right=(tower.x+tower.width*.5-cameraX)*zoom;
+  if(front&&(landmark!=="oldroad_tower"||top<26||bottom>innerHeight||left<0||right>innerWidth))
+   throw Error("The ordinary landscape camera should frame the ruin and its original footing");
+  const sources=world.art.diagnostics().residentGroundSources;
+  if(front&&!sources.includes("./assets/veilward_old_crown_tower_apron.webp?v=1"))
+   throw Error("The native Old Crown apron must decode at the original approach");
+  return {...point,zoom,anchorY,landmark,art:{top,bottom,left,right},sources};
+ },[x,y,front]);
+ for(const [name,x,y,front] of [
+  ["old-crown-native-frontage",58050,23372,true],
+  ["old-crown-native-west-apron",57680,23640,false],
+  ["old-crown-native-east-apron",58500,23490,false],
+  ["old-crown-native-rear-wall",57800,21920,false]
+ ]){
+  const view=await visitOldCrown([x,y],front);
+  for(const url of view.sources)preparedSources.add(url);
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
+ const oldCrownNight=await visitOldCrown([58050,23372],true);
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ await capture("old-crown-native-night",{...oldCrownNight,backingPixels,deviceScaleFactor:2});
+ await tap("#pauseBtn");await tap("#lightPreviewBtn");
+ assert.equal(preparedSources.size,101,"All one hundred and one regional ground sheets must decode at the gameplay camera");
  const nativeCliffVisit=(id,x,y)=>page.evaluate(async([id,x,y])=>{
   const world=window.surveyStream;
   const point=world.footprint.safePoint(x,y);

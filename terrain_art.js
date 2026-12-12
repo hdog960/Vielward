@@ -96,6 +96,7 @@ const REGIONAL_TRAIL_GROUND=[
  ["worldscar_return--oldroad_e","./assets/veilward_crown_upper_grade_ground.webp?v=1",[.095,.29,.49]],
  ["worldscar_return--oldroad_e","./assets/veilward_crown_lower_grade_ground.webp?v=1",[.69,.89]],
  ["oldroad_tower--worldscar_foothill","./assets/veilward_crown_foothill_ground.webp?v=1",[.165,.50,.835],[1915,1080]],
+ ["oldroad_tower--worldscar_foothill","./assets/veilward_old_crown_tower_apron.webp?v=1",[.015],[1920,1160,1060,0]],
  ["oldroad_e--ravine_w","./assets/veilward_crown_ravine_crossroad_ground.webp?v=1",[.125,.374,.623,.872],[1915,1080]],
  ["greenwood_east--oldroad_w","./assets/veilward_crown_woodland_exit_ground.webp?v=1",[.157,.49,.825],[1840,1040]],
  ["oldroad_w--oldroad_tower","./assets/veilward_crown_watch_stairs_ground.webp?v=1",[.164,.491,.825],[2050,1160]],

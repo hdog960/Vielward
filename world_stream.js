@@ -83,6 +83,7 @@ function create(model,options={}){
    window.VeilwardTerrainArt.create(model,geometry,{canvasFactory:factory,footprint,climate,routeArt,illustration,setpieces,raster,hollowreach,woodland,
     onGroundReady:markGroundChanged}):null);
  const points=Object.fromEntries(model.nodes.map(n=>[n.id,n]));
+ const watchtower=raster?.watchtowerFrame;
  const edges=model.edges.map(e=>({
   ...e,polyline:[points[e.from].point,...(e.via||[]),points[e.to].point]
    .map(([x,y])=>[x*unit,y*unit])
@@ -130,6 +131,16 @@ function create(model,options={}){
     return {zoom:Math.max(.68,baseZoom-.08*focus),
      anchorY:.52-.10*focus,focus,forestFraming:true,
      landmark:"greenwood_forest_edge"}
+   }
+  }
+  if(watchtower&&player.y>=watchtower.footY-70){
+   const distance=Math.hypot(player.x-watchtower.x,player.y-(watchtower.footY+92));
+   const t=clamp((820-distance)/550,0,1),focus=t*t*(3-2*t);
+   if(focus>0){
+    const safeZoom=Math.min(baseZoom,Math.max(.39,screenH*.84/(watchtower.foot+112)));
+    const centerX=player.x+(watchtower.x-player.x)*focus*.65;
+    return {zoom:baseZoom+(safeZoom-baseZoom)*focus,anchorY:.52+.39*focus,
+     focus,centerX,landmark:"oldroad_tower"}
    }
   }
   const hx=hub.point[0]*unit,hy=hub.point[1]*unit;
@@ -328,8 +339,9 @@ function create(model,options={}){
  function render(ctx,screenW,screenH,zoom=.78,dt=.016){
   const viewW=screenW/zoom,viewH=screenH/zoom;
   lastViewW=viewW;lastViewH=viewH;
-  const targetX=clamp(player.x-viewW*.5,0,Math.max(0,width-viewW));
-  const targetY=clamp(player.y-viewH*framing(screenW,screenH).anchorY,
+  const scene=framing(screenW,screenH);
+  const targetX=clamp((scene.centerX??player.x)-viewW*.5,0,Math.max(0,width-viewW));
+  const targetY=clamp(player.y-viewH*scene.anchorY,
    0,Math.max(0,height-viewH));
   if(!cameraReady){camera.x=targetX;camera.y=targetY;cameraReady=true}
   const smooth=1-Math.exp(-Math.max(0,dt)*9);
