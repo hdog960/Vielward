@@ -613,10 +613,9 @@ function create(model,geometry,options={}){
   const m=Math.max(0,MATERIALS.indexOf(name)),i=m*VARIANTS+((variant%VARIANTS+VARIANTS)%VARIANTS);
   return [(i%COLUMNS)*TILE,Math.floor(i/COLUMNS)*TILE,TILE,TILE]
  }
- function paintClimateGround(ctx,c,material){
-  if(!regionAtlas||!climate||!surfaceMaterials[material])return false;
+ function paintClimateGround(ctx,c,material,weather){
+  if(!regionAtlas||!weather||!surfaceMaterials[material])return false;
   const cx=c.x+WORLD_CELL*.5,cy=c.y+WORLD_CELL*.5;
-  const weather=climate.sample(cx,cy);
   // A logical tile's snow/rock label is hashed for gameplay descriptions.
   // Use a continuous exposure field for paint so that label never leaves
   // a square swatch of frost across a continuous physical hillside.
@@ -1338,13 +1337,13 @@ function create(model,geometry,options={}){
  function drawBase(ctx,bounds){
   const cells=boundsCells(bounds);
   for(const c of cells){
-   const cx=c.x+WORLD_CELL*.5,cy=c.y+WORLD_CELL*.5,
-    material=materialAt(cx,cy);
-   // Replace square-sampled blue pixels with native river geometry. On
-   // the dry fringe of the channel the source woodland material remains.
-   const redrawShore=material==="river"&&frostbridge||material==="lake"&&lake;
-   const renderMaterial=redrawShore?(climate?.groundMaterial(cx,cy)||mixMaterial(cx,cy)):material;
-   if(!paintClimateGround(ctx,c,renderMaterial)){
+   const cx=c.x+WORLD_CELL*.5,cy=c.y+WORLD_CELL*.5,water=waterAt(cx,cy);
+   // The dry base passes under the authored river and lake silhouettes.
+   const redrawShore=water==="river"&&frostbridge||water==="lake"&&lake;
+   const fixedWater=redrawShore?null:water;
+   const weather=fixedWater?null:climate?.sample(cx,cy);
+   const renderMaterial=fixedWater||(climate?.groundMaterial(cx,cy,weather)??mixMaterial(cx,cy));
+   if(!paintClimateGround(ctx,c,renderMaterial,weather)){
     stamp(ctx,renderMaterial,c.gx,c.gy,c.x,c.y);
     climateDetails(ctx,c,renderMaterial)
    }

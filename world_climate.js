@@ -33,6 +33,7 @@ function segDistance(x,y,a,b){
  const t=len?clamp(((x-a[0])*dx+(y-a[1])*dy)/len):0;
  return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)
 }
+const BANK_INFLUENCE=1250;
 function create(model){
  if(!model||model.regions?.length!==12||!model.worldDesign?.worldUnitScale)throw Error("Climate requires the approved twelve-region blueprint");
  const unit=model.worldDesign.worldUnitScale;
@@ -43,7 +44,11 @@ function create(model){
  const banks=model.waterways.filter(w=>w.id!=="smugglers_chasm").flatMap(w=>{
   const lines=[...(w.centerline||[]),...(w.closedPolygon||[])];
   if(w.closedPolygon?.length)lines.push(w.closedPolygon[0]);
-  return lines.slice(1).map((pt,i)=>[lines[i].map(v=>v*unit),pt.map(v=>v*unit)])
+  return lines.slice(1).map((pt,i)=>{
+   const a=lines[i].map(v=>v*unit),b=pt.map(v=>v*unit);
+   return {a,b,minX:Math.min(a[0],b[0])-BANK_INFLUENCE,maxX:Math.max(a[0],b[0])+BANK_INFLUENCE,
+    minY:Math.min(a[1],b[1])-BANK_INFLUENCE,maxY:Math.max(a[1],b[1])+BANK_INFLUENCE}
+  })
  });
  function sample(x,y){
   const px=x/unit,py=y/unit;
@@ -62,9 +67,10 @@ function create(model){
   let nearWater=0;
   // Alpine river-to-lake shore influence fades over a physical 1,250-unit belt,
   // with no artificial river/forest scene boundary.
-  for(const [a,b] of banks){
+  for(const {a,b,minX,maxX,minY,maxY} of banks){
+   if(x<=minX||x>=maxX||y<=minY||y>=maxY)continue;
    const d=segDistance(x,y,a,b);
-   if(d<1250)nearWater=Math.max(nearWater,(1-d/1250)**2)
+   if(d<BANK_INFLUENCE)nearWater=Math.max(nearWater,(1-d/BANK_INFLUENCE)**2)
   }
   const snow=clamp(blend.snow+(elevation-3)*.022+(exposure-.5)*.085+(slope-.5)*.035-nearWater*.035);
   const wet=clamp(blend.wet+nearWater*.31+(noise(x/4300,y/4700,91)-.5)*.075);
@@ -73,8 +79,7 @@ function create(model){
    meadow:blend.meadow,wetland:blend.wetland,rock:blend.rock,
    arcane:blend.arcane,canyon:blend.canyon,road:blend.road}
  }
- function groundMaterial(x,y){
-  const c=sample(x,y);
+ function groundMaterial(x,y,c=sample(x,y)){
   const gx=Math.floor(x/CELL),gy=Math.floor(y/CELL);
   // VISUAL RECOVERY: sample broad, low-frequency frost/vegetation fields rather
   // than independent random material for every 96-unit ground tile.
