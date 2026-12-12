@@ -34,7 +34,12 @@ const DETAIL_GROUND="./assets/veilward_gameplay_ground.webp?v=1";
 const DETAIL_MIDLAND="./assets/veilward_mossmere_heatherwood_ground.webp?v=1";
 const DETAIL_SETTLEMENT="./assets/veilward_hollowreach_greenwood_ground.webp?v=1";
 const DETAIL_LANDMARK="./assets/veilward_ravine_worldscar_ground.webp?v=1";
+const DETAIL_ALPINE="./assets/veilward_northwatch_coldpine_ground.webp?v=1";
+const DETAIL_SNOWLINE="./assets/veilward_frostbridge_thawline_ground.webp?v=1";
+const DETAIL_CROWN="./assets/veilward_old_crown_ground.webp?v=1";
 const DETAIL_WIDTH=1672,DETAIL_HEIGHT=941;
+const DETAIL_ATLASES=[[DETAIL_GROUND,2],[DETAIL_MIDLAND,2],[DETAIL_SETTLEMENT,2],[DETAIL_LANDMARK,2],
+ [DETAIL_ALPINE,2],[DETAIL_SNOWLINE,2],[DETAIL_CROWN,1]];
 const PAINTED_TERRACES=new Set(["northwatch_terrace","worldscar_ring_floor","old_crown_watch"]);
 let sceneGround=null,sceneGroundLoad=null;
 function loadSceneGround(){
@@ -51,9 +56,9 @@ function loadSceneGround(){
 }
 let detailGround=[],detailGroundLoad=null;
 function loadDetailGround(){
- if(!detailGroundLoad)detailGroundLoad=Promise.all([DETAIL_GROUND,DETAIL_MIDLAND,DETAIL_SETTLEMENT,DETAIL_LANDMARK].map(url=>new Promise(resolve=>{
+ if(!detailGroundLoad)detailGroundLoad=Promise.all(DETAIL_ATLASES.map(([url,columns])=>new Promise(resolve=>{
   const image=new Image();image.decoding="async";
-  image.onload=()=>resolve(image.naturalWidth===2*DETAIL_WIDTH&&image.naturalHeight===DETAIL_HEIGHT?image:null);
+  image.onload=()=>resolve(image.naturalWidth===columns*DETAIL_WIDTH&&image.naturalHeight===DETAIL_HEIGHT?image:null);
   image.onerror=()=>resolve(null);
   image.src=url
  }).catch(()=>null))).then(atlases=>{
@@ -315,7 +320,10 @@ function create(model,geometry,options={}){
  }
  for(const [id,cell,dx,dy,width,height,opacity] of [["island",2,311,230,1680,1040,1],["market",3,16,60,1720,1070,1],
   ["village",4,0,62,1720,1070,.73],["greenwood_hearth",5,56,-11,1730,1070,.90],
-  ["cave_mouth",6,100,77,1700,1070,.89],["worldscar_ring",7,68,90,1710,1050,.85]]){
+  ["cave_mouth",6,100,77,1700,1070,.89],["worldscar_ring",7,68,90,1710,1050,.85],
+  ["northwatch_plaza",8,-145,-105,1740,1100,.73],["colp_ridge",9,-66,17,1740,1090,.70],
+  ["bridge_w",10,48,31,1740,1090,.61],["thaw_upper",11,20,46,1730,1055,.85],
+  ["oldroad_tower",12,135,-78,1720,1080,.72]]){
   const point=model.nodes.find(node=>node.id===id)?.point;
   if(point)detailAreas.push({cell,x:point[0]*unit+dx,y:point[1]*unit+dy,width,height,opacity})
  }
