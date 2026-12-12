@@ -17,9 +17,18 @@ const MOSS_ALDERS="./assets/veilward_mossmere_south_alder.webp?v=1";
 const WORLDSCAR_TREES="./assets/veilward_worldscar_approach_trees.webp?v=1";
 const MOSS_VERGES="./assets/veilward_mossmere_east_verges.webp?v=1";
 const NORTHERN_VERGES="./assets/veilward_northern_winter_verges.webp?v=1";
+const EAST_HEARTH_VERGES="./assets/veilward_greenwood_east_hearth_verges.webp?v=1";
 const VERGE_WIDTH=416,VERGE_HEIGHT=356,VERGE_FOOT=306;
 const mossmereVergeExtents=[263,291,252,228];
 const winterVergeExtents=[361,388,392,377];
+const eastHearthVergeExtents=[362, 347, 359, 357];
+const eastHearthVergeSites=[
+ [.066,-218,75,0],[.096,249,90,2],[.142,202,69,1],[.198,-252,91,3],
+ [.249,231,78,0],[.297,-216,101,1],[.341,246,91,2],[.385,-251,65,0],
+ [.442,-198,72,3],[.484,260,86,1],[.538,207,93,3],[.575,-251,100,2],
+ [.634,250,87,0],[.680,-232,81,1],[.715,-271,66,3],[.759,209,85,0],
+ [.813,-250,73,2],[.866,232,94,1],[.914,-222,82,3],[.943,259,75,2]
+];
 const northernVergeSites=[
  ["village--village_north",[[.271,-241,89,2],[.347,212,91,1],[.583,-194,80,0],[.745,232,82,3]]],
  ["village_north--north_bridge_w",[[.120,218,86,1],[.239,-219,94,0],[.318,-249,70,2],[.427,208,74,3],
@@ -54,7 +63,7 @@ const habitatCells={
 // Contacts in the original atlas cells, measured at the visible base of each trunk.
 const treeContacts={alder:[.49,.94],birch:[.50,.94],spruce:[.40,.96],juniper:[.40,.88],
  windpine:[.46,.94],thawBirch:[.45,.94],meadowOak:[.51,.94],uplandLarch:[.46,.94]};
-let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,thawSaplings=null,mossHeath=null,mossAlders=null,mossVerges=null,worldscarTrees=null,northernVerges=null,habitatLoad=null;
+let habitatAtlas=null,waystoneAtlas=null,ravineAtlas=null,ravineScrub=null,ravineJunipers=null,thawSaplings=null,mossHeath=null,mossAlders=null,mossVerges=null,worldscarTrees=null,northernVerges=null,eastHearthVerges=null,habitatLoad=null;
 function loadHabitat(){
  function loadSheet(url,width,height){return new Promise(resolve=>{
   const image=new Image();image.decoding="async";
@@ -70,9 +79,9 @@ function loadHabitat(){
   loadSheet(MOSS_HEATH,GROUNDED_PLANT_WIDTH*3,GROUNDED_PLANT_HEIGHT),
   loadSheet(MOSS_ALDERS,ROOTED_TREE_WIDTH*3,ROOTED_TREE_HEIGHT),loadSheet(MOSS_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT),
   loadSheet(WORLDSCAR_TREES,ROOTED_TREE_WIDTH*3,ROOTED_TREE_HEIGHT),
-  loadSheet(NORTHERN_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT)
- ]).then(([habitat,waystones,ravine,scrub,junipers,saplings,heath,alders,verges,foothillTrees,iceVerges])=>{
-  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;thawSaplings=saplings;mossHeath=heath;mossAlders=alders;mossVerges=verges;worldscarTrees=foothillTrees;northernVerges=iceVerges;
+  loadSheet(NORTHERN_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT),loadSheet(EAST_HEARTH_VERGES,VERGE_WIDTH*4,VERGE_HEIGHT)
+ ]).then(([habitat,waystones,ravine,scrub,junipers,saplings,heath,alders,verges,foothillTrees,iceVerges,hearthVerges])=>{
+  habitatAtlas=habitat;waystoneAtlas=waystones;ravineAtlas=ravine;ravineScrub=scrub;ravineJunipers=junipers;thawSaplings=saplings;mossHeath=heath;mossAlders=alders;mossVerges=verges;worldscarTrees=foothillTrees;northernVerges=iceVerges;eastHearthVerges=hearthVerges;
   return !!habitatAtlas
  });
  return habitatLoad
@@ -142,6 +151,7 @@ function create(model,geometry,options={}){
   return routeVerges.length-initialCount
  }
  const mossmereEastVergeCount=placeRouteVerges("mossmere_s--mossmere_e",mossmereVergeSites,mossVerges,mossmereVergeExtents);
+ const eastHearthVergeCount=placeRouteVerges("greenwood_hearth--greenwood_east",eastHearthVergeSites,eastHearthVerges,eastHearthVergeExtents);
  const northernWinterVergeCount=northernVergeSites.reduce((count,[road,sites])=>
   count+placeRouteVerges(road,sites,northernVerges,winterVergeExtents),0);
  const fires=new Map();
@@ -681,8 +691,8 @@ function create(model,geometry,options={}){
      h=tree.radius*(tree.kind==="oak"?7.0:7.6)*elder;
    if(tree.x+w*.5<bounds[0]-35||tree.x-w*.5>bounds[2]+35||
       tree.y<bounds[1]-35||tree.y-h>bounds[3]+35)continue;
-   const hermitTree=greenwood.usesHermitTree(tree);
-   const inLeaves=front&&(hermitTree?
+   const closeNativeTree=greenwood.usesCloseNativeTree(tree);
+   const inLeaves=front&&(closeNativeTree?
     Math.abs(tree.x-player.x)<w*.50+44&&player.y-100<tree.y-32&&player.y>tree.y-h-15:
     Math.abs(tree.x-player.x)<w*.48+23&&player.y-95<tree.y-h*.30&&player.y>tree.y-h-5);
    ctx.save();
@@ -691,7 +701,7 @@ function create(model,geometry,options={}){
    // walkable ground now genuinely remains visible under the sprite.
    if(inLeaves){
     const region=footprint.regionAt(tree.x,tree.y)?.id;
-    const opacity=hermitTree ? .44 : ((region==="greenwood"||region==="greenwood_falls") ? .24 : .56);
+    const opacity=closeNativeTree ? .44 : ((region==="greenwood"||region==="greenwood_falls") ? .24 : .56);
     ctx.globalAlpha=(typeof ctx.globalAlpha==="number"?ctx.globalAlpha:1)*opacity
    }
    drawFeature(ctx,tree);
@@ -721,7 +731,7 @@ function create(model,geometry,options={}){
   }
  }
  function stats(){return{version:V,sourceAnchors:hubs.length,collisionSource:"existing footprint & geometry",visualTrees:"tiered pixel boughs",reference:"approved in-repository snowy-village/woodland artwork",changesPhysics:false,worldCompositions:!!setpieces,authoredRasterPilot:!!raster,greenwoodAtlasSprites:greenwood?.stats().totalSprites||0,greenwoodOriginalAnchors:!!greenwood,greenwoodSanctuaryIllustration:!!window.VeilwardGreenwoodSanctuary?.ready,greenwoodActorCanopyDepthR33:true,greenwoodLiveSortedDepthR33b:true,fallsNativeForestR34b:true,fallsOriginalLookoutR36:true,
-  composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount}}
+  composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount,eastHearthVergeCount}}
  return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,stats}
 }
 window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,get mossmereAlderReady(){return !!mossAlders},get worldscarTreesReady(){return !!worldscarTrees},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get habitatReady(){return !!habitatAtlas},

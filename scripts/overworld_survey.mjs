@@ -237,7 +237,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 27, "All twenty-seven full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length, 300, "Native ground follows the Hermit paths and the western Falls river road");
+ assert.equal(winter.regionalGround.length, 305, "Native ground continues east of Greenwood Hearth");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_east_lane_ground.webp?v=1",
   "./assets/veilward_hollowreach_south_snow.webp?v=1",
@@ -766,6 +766,11 @@ try {
   ["hermit-north-woods-fine-scree","north_woods--hermit",.356],
   ["hermit-north-woods-moss-glade","north_woods--hermit",.607],
   ["hermit-north-woods-landing","north_woods--hermit",.858],
+  ["greenwood-hearth-east-leaf-mould","greenwood_hearth--greenwood_east",.087],
+  ["greenwood-hearth-east-wood-grit","greenwood_hearth--greenwood_east",.255],
+  ["greenwood-hearth-east-fir-needles","greenwood_hearth--greenwood_east",.424],
+  ["greenwood-hearth-east-woodland-clay","greenwood_hearth--greenwood_east",.602],
+  ["greenwood-hearth-east-old-crown-silt","greenwood_hearth--greenwood_east",.804],
   ["greenwood-south-gate-fordwood","greenwood_south--greenwood_gate",.063],
   ["greenwood-south-gate-root-loam","greenwood_south--greenwood_gate",.205],
   ["greenwood-south-gate-fern-margin","greenwood_south--greenwood_gate",.348],
@@ -843,6 +848,14 @@ try {
  assert.equal(await page.evaluate(()=>window.VeilwardIllustration.thawSaplingsReady),true,"The local four rooted saplings must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardGreenwoodArt.southernTreesReady),true,"The four rooted southern Greenwood trees must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardGreenwoodArt.hermitTreesReady),true,"The four rooted Hermit approach trees must decode offline");
+ assert.ok(await page.evaluate(()=>{
+  const world=window.surveyStream;
+  const nearHearth=world.footprint.groves([43500,25600,44800,26800],0);
+  const oak=nearHearth.find(root=>root.id==="hearth_root_20");
+  return window.VeilwardGreenwoodArt.eastHearthTreesReady&&oak&&oak.solid&&
+   world.footprint.blocked(oak.x,oak.y,4)&&world.illustration.stats().eastHearthVergeCount>=13&&
+   window.VeilwardGreenwoodHearth.woodpileReady;
+ }),"Eastern Greenwood trees must decode at the original solid roots and keep native verges off the trail");
  for(const [name,id,offset] of [
   ["falls-original-west-lantern","falls_lantern_w",-200],
   ["falls-original-east-lantern","falls_lantern_e",200]
@@ -918,7 +931,7 @@ try {
   for(const url of sources)preparedSources.add(url);
   await capture(name,{...point,backingPixels,deviceScaleFactor:2});
  }
- assert.equal(preparedSources.size,93,"All ninety-three regional ground sheets must decode at the gameplay camera");
+ assert.equal(preparedSources.size,95,"All ninety-five regional ground sheets must decode at the gameplay camera");
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

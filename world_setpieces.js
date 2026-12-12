@@ -239,6 +239,7 @@ function create(model,geometry,options={}){
  }
  function woodpile(c,o){
   const {x,y,r}=o;groundShadow(c,o,1.2);
+  if(window.VeilwardGreenwoodHearth?.stampFirewood?.(c,o))return;
   rect(c,x-r,y-30,r*2,29,"#433c3f");
   for(let j=0;j<3;j++)for(let i=0;i<4;i++){
    const px=x-r+15+i*(r*.45)+(j%2)*10,py=y-20-j*22;

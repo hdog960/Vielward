@@ -218,6 +218,7 @@ function create(model,geometry,options={}){
  const woodlandLoam={material:"earth",shade:"55,56,39",dust:"135,113,76",contrast:.24};
  const hermitHearthWear={material:"earth",shade:"59,52,43",dust:"171,151,116",contrast:.36};
  const hermitWoodsWear={material:"earth",shade:"47,52,37",dust:"173,151,113",contrast:.33};
+ const eastHearthWear={material:"earth",shade:"63,55,40",dust:"185,164,127",contrast:.42};
  const fallsBankWear={material:"earth",shade:"70,57,42",dust:"170,144,105",contrast:.34};
  const fallsSouthWear={material:"earth",shade:"62,53,43",dust:"151,128,91",contrast:.31};
  const eastLakeWear={material:"earth",shade:"64,54,44",dust:"121,103,76",contrast:.24};
@@ -237,6 +238,11 @@ function create(model,geometry,options={}){
  const southGreenwoodWear={material:"earth",shade:"57,52,43",dust:"153,129,91",contrast:.29};
  const hearthWoodlandWear={material:"earth",shade:"54,56,43",dust:"169,137,99",contrast:.30};
  const weatheredTrails=new Map([
+  ["greenwood_hearth--greenwood_east",[eastHearthWear,[[0,0,.56],[.045,.75,.63],[.096,.66,.68],
+   [.156,-.73,.70],[.207,-.46,.52],[.257,.71,.67],[.309,.32,.22],[.362,-.74,.62],
+   [.413,-.69,.71],[.461,.23,.28],[.514,.77,.69],[.567,-.43,.55],[.62,-.74,.67],
+   [.668,-.22,.20],[.721,.76,.65],[.777,.68,.70],[.835,-.74,.64],[.89,-.22,.25],
+   [.942,.76,.67],[1,0,.73]]]],
   ["village--village_north",[northVillageWear,[[0,0,.61],[.071,.66,.63],[.146,-.71,.59],
    [.225,-.25,.20],[.303,.73,.69],[.379,-.64,.57],[.454,.22,.22],[.533,.72,.64],
    [.608,-.73,.66],[.690,-.29,.23],[.774,.70,.63],[.852,-.65,.60],[.928,.20,.34],[1,0,.67]]]],
