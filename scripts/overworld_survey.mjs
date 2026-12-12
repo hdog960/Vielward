@@ -228,6 +228,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.materialsReady), true, "Authored route materials must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardRoutes.ascentStonesReady), true, "The original painted ascent stones must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.regionalGroundReady), true, "Authored terrain must decode offline");
+ assert.equal(await page.evaluate(()=>window.VeilwardTerrainArt.closeBaseGroundReady),true,"Native woodland and meadow base terrain must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardTerrainArt.sceneGroundReady), true, "Scene ground must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.bridgeDeckReady),true,"Frostbridge timber must decode offline");
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
@@ -721,6 +722,22 @@ try {
  assert.equal(await page.evaluate(()=>window.VeilwardGreenwoodArt.southernTreesReady),true,"The four rooted southern Greenwood trees must decode offline");
  assert.equal(await page.evaluate(()=>window.VeilwardIllustration.mossmereHeathReady),true,"Native Mossmere heath must decode offline");
  assert.equal(preparedSources.size,66,"All sixty-six regional ground sheets must decode at the gameplay camera");
+ for(const [name,x,y] of [
+  ["phone-off-trail-greenwood",42180,31120],["phone-off-trail-falls",43100,36260],
+  ["phone-off-trail-mossmere",50500,38600],["phone-off-trail-heatherwood",57420,45950]
+ ]){
+  const point=await page.evaluate(async ([x,y])=>{
+   const world=window.surveyStream,point=world.footprint.safePoint(x,y);
+   if(world.blocked(point.x,point.y)||world.geometry.waterFootprintAt(point.x,point.y))throw Error("Expected a dry off-trail footpoint");
+   Object.assign(world.player,point,{moving:false});
+   const {zoom,anchorY}=world.framing(innerWidth,innerHeight);
+   Object.assign(world.camera,{x:point.x-innerWidth/(2*zoom),y:point.y-innerHeight*anchorY/zoom});
+   await world.prepareGround(point.x,point.y);
+   world.warm(point.x,point.y,1900,1040);
+   return point
+  },[x,y]);
+  await capture(name,{...point,backingPixels,deviceScaleFactor:2});
+ }
  const westFootbridge=await routeVisit("mossmere_west_footbridge",2,true);
  assert.equal(await page.evaluate(()=>{
   const {mossmereWestDeck,mossmereWestRail,mossmereWestShore}=window.surveyStream.art.diagnostics();

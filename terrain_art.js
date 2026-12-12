@@ -308,12 +308,15 @@ function loadShoreScenery(){
  return shoreLoad
 }
 const REGION_TILE=384, REGION_CELL=16, REGION_COLUMNS=4, REGION_PERIOD=REGION_TILE/REGION_CELL;
+const CLOSE_BASE_GROUND="./assets/veilward_close_base_floor.webp?v=1";
+const CLOSE_BASE_TILE=768,CLOSE_BASE_CELL=32;
 const regionMaterials=["forest","meadow","wetland","scree","highland","thaw","snow","frost"];
 const surfaceMaterials={forest:"forest",moss:"forest",grass:"meadow",wetland:"wetland",cliff:"scree",
  arcane:"highland",ruin:"highland",frost:"frost",thaw:"thaw",snow:"snow",stone:"highland",road:"scree",dirt:"scree"};
-let regionAtlas=null,regionAtlasLoad=null,ravinePlate=null;
+let regionAtlas=null,regionAtlasLoad=null,ravinePlate=null,closeBaseGround=null;
 function loadRegionalGround(){
- if(!regionAtlasLoad)regionAtlasLoad=new Promise(resolve=>{
+ if(regionAtlasLoad)return regionAtlasLoad;
+ const regional=new Promise(resolve=>{
   const image=new Image();image.decoding="async";
   image.onload=()=>{
    if(image.naturalWidth===REGION_TILE*REGION_COLUMNS&&image.naturalHeight===REGION_TILE*2){
@@ -331,13 +334,22 @@ function loadRegionalGround(){
   image.onerror=()=>resolve(false);
   image.src=REGION_MATERIAL
  }).catch(()=>false);
+ const close=loadShoreSheet(CLOSE_BASE_GROUND,CLOSE_BASE_TILE*2,CLOSE_BASE_TILE);
+ regionAtlasLoad=Promise.all([regional,close]).then(([ready,ground])=>{closeBaseGround=ground;return ready});
  return regionAtlasLoad
 }
 function drawRegionalCell(ctx,kind,gx,gy,x,y,size){
+ const column=(gx%REGION_PERIOD+REGION_PERIOD)%REGION_PERIOD;
+ const row=(gy%REGION_PERIOD+REGION_PERIOD)%REGION_PERIOD;
+ if(closeBaseGround&&(kind==="forest"||kind==="meadow")){
+  const tile=kind==="forest"?0:1;
+  ctx.drawImage(closeBaseGround,tile*CLOSE_BASE_TILE+column*CLOSE_BASE_CELL,row*CLOSE_BASE_CELL,
+   CLOSE_BASE_CELL,CLOSE_BASE_CELL,x,y,size,size);
+  return
+ }
  const source=regionMaterials.indexOf(kind);
- const wrap=cell=>((cell%REGION_PERIOD)+REGION_PERIOD)%REGION_PERIOD*REGION_CELL;
- ctx.drawImage(regionAtlas,(source%REGION_COLUMNS)*REGION_TILE+wrap(gx),Math.floor(source/REGION_COLUMNS)*REGION_TILE+wrap(gy),
-  REGION_CELL,REGION_CELL,x,y,size,size)
+ ctx.drawImage(regionAtlas,(source%REGION_COLUMNS)*REGION_TILE+column*REGION_CELL,
+  Math.floor(source/REGION_COLUMNS)*REGION_TILE+row*REGION_CELL,REGION_CELL,REGION_CELL,x,y,size,size)
 }
 function smoothstep(a,b,value){
  const t=Math.max(0,Math.min(1,(value-a)/(b-a)));
@@ -1782,6 +1794,6 @@ window.VeilwardTerrainArt={version:VERSION,create,loadRegionalGround,loadSceneGr
  get sceneGroundReady(){return !!sceneGround},
  get cliffSceneryReady(){return !!cliffAtlas},
  get waterMaterialsReady(){return !!waterPlates},get shoreSceneryReady(){return !!shoreAtlas},
- get regionalGroundReady(){return !!regionAtlas},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
+ get regionalGroundReady(){return !!regionAtlas},get closeBaseGroundReady(){return !!closeBaseGround},makeGreenwoodFloorPlates,palettes:PALETTES,materials:MATERIALS,
  sourceTileSize:TILE,variants:VARIANTS,worldTileSpan:WORLD_CELL};
 })();
