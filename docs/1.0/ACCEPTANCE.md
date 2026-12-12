@@ -13,7 +13,7 @@
 | Region | Runtime views | What remains |
 |---|---|---|
 | Hollowreach | Village, Joren’s approach, workshop frontage, east lane, night and phone-sized views | Two independent cottages, Joren’s annex, original retaining walls and four shelterbelt roots share a wrought stone winter court. The first overworld view opens with the yard and exit paintings prepared. Roof depth and window light are visible in matched gameplay views. |
-| Northwatch | Monument plaza, memorial frontage, bridge landings, two stair approaches and the ridge loop | Four close paintings cover the bridge’s dry approaches and grade to the stairs. Three bed the memorial flights into exposed limestone and snow. The native carved tree, candle and snowy plinth are visible together from the original landing. Eight more follow the loop from its upper trail to the return flights and landings. Seven paintings lead down East Ridge into Greenwood. Three local cairns use distinct grounded sprites on their original field contacts. Twenty further paintings follow the western high pass and the upper shelf all the way to Worldscar Outlook. |
+| Northwatch | Monument plaza, memorial frontage, bridge landings, two stair approaches and the ridge loop | Four close paintings cover the bridge’s dry approaches and grade to the stairs. Three bed the memorial flights into exposed limestone and snow. The native carved tree, candle and snowy plinth are visible together from the original landing. Eight more follow the loop from its upper trail to the return flights and landings. Seven paintings lead down East Ridge into Greenwood. Three local cairns use distinct grounded sprites on their original field contacts. Twenty further paintings follow the western high pass and the upper shelf all the way to Worldscar Outlook. R211 gives the actual grade-six memorial terrace its own snowy stone and winter gravel, with six distinct flights climbing the source approach. |
 | Coldpine | Trail lodge, upper shelf, east saddle, wind gap, gorge descent and Northwatch span approach | Nine new close paintings distinguish the court, climb, saddle, shingle descent and approach to the span. Windblown snow interrupts the tread through the high pass. Two native limestone faces and a snowy apron anchor the exposed Coldpine escarpment. Four original dry viewpoints were visited from the lodge using the normal mover. |
 | Frostbridge | West drift and landing, over-water deck, east landing and thaw | Worn timber spans the actual river with ice pigment along the shore and stone at both ends. Four close snow and grit paintings carry the approaches through to dry ground. |
 | Thawline | East-bank drifts, lower slate, camp road and woodland approach | Seven paintings carry compact snow through damp grit and thawed loam to the existing woodland approach. Tread wear recedes in the drift and returns on exposed earth. The original camp shelter and clearing anchor the route. |
@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R210 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R211 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -72,6 +72,8 @@ The woodland clip cache keeps up to 24 small, world-aligned masks. It shares the
 The [issue register](../overworld/ISSUE_REGISTER.md) retains the original IDs and counts. These observations track the current review revision. Creator art acceptance remains pending.
 
 ## Asset provenance
+
+The Northwatch memorial court and fork use original output `6ee7d529-f991-41c7-a3a1-c2502cbb06f9` and `3ad36a86-5ee1-4768-b13e-4440e264bda5`, each 1,254 × 1,254. The lower, middle and upper approach paintings use `cf16465d-7250-4881-928c-8733cb7d8ed7`, `6f4b9eea-c0ea-4b42-93e7-7ab33a70a1b1` and `17505a0b-bc34-4acf-8aca-637395de945b`, in a 1,672 × 2,823 sheet. The six stair flights use cropped original outputs `28b2abb6-5952-4447-916d-4a70c1cb1b76` and `465d969c-5efd-4f8d-8ee2-8a7bb2d8cccf`, in a 720 × 1,416 sheet.
 
 The east descent uses independent native paintings `e3cee8d5-e9a6-4632-b997-87af7551a85c`, `1b2a3b61-f718-4d8a-9528-84dcfecaa4dc` and `2240a95a-0b44-49b8-86d0-486f562c7636` in a 1,672 × 2,823 WebP with SHA-256 `b1ae8218437f180045206f11590759f789c017d853dbcbbfdc2d799a85eda2ee`. The five limestone flights use original output `7b25e127-f75a-45db-b204-ed90c6faf613` in a 720 × 1,180 WebP with SHA-256 `c04990562ccc071dc6b229f36ff512b783eb5ab4f6b057a17922588371e98fa3`.
 
