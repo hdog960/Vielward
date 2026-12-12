@@ -27,7 +27,7 @@
 
 ## Original issue crosswalk
 
-The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R196 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
+The original register retains the creator’s report and closure criteria for each item. The current evidence comes from the R197 browser build and the source-controlled regression suites. [Original issue register](../overworld/ISSUE_REGISTER.md)
 
 R176 matches all six paired terrain crops in each of three desktop browser configurations, and the isolated normal-speed Falls walk loaded every visible chunk. That recorded walk still had one interval over 100 ms. The overall creator appearance checkpoint remains open. [Exact comparison and clip](https://711ca28e89408191a3d182d4a8d74d6f--3000--preview.chatgpt.site/review/#nearby-terrain-panels)
 
@@ -255,6 +255,12 @@ The new sprites were generated specifically for Veilward in this session with Op
 | `assets/veilward_thawline_camp_court.webp` | 1672 × 941. Fine clay and compacted silt through the original wayside center. | `fcb2757cc9a6653dc3551de8ee6acb60778990b50be70ce0c7209bfbcfea3661` |
 | `assets/veilward_thawline_camp_snowmelt.webp` | 1672 × 941. Thawing soil and fine gravel on the first original lower track. | `cc72d8218e6d37aeb66b54c4d8d3eb68ac5358ee31ba1899e9e44110bbd90826` |
 | `assets/veilward_thawline_shelter_apron.webp` | 1672 × 941. Worn dry walking ground around the existing canvas shelter. | `0ecec8815ccd1da36ab05123f3244ee1407b551a4744737f3971be91cd16480a` |
+| `assets/veilward_smugglers_native_threshold.webp` | 1500 × 911. Original copper slate arch at the existing Smuggler’s Hollow exterior. | `022074f5ca4abf14f06b2ada1ad3d8a70d3b700739aca75280cc7820bf039751` |
+| `assets/veilward_smugglers_cave_scenery.webp` | 1499 × 668. Native brazier and rope-bound fuel at the original exterior contacts. | `6201847ad088f75d28a2c9c434ea900c3adc0f91d40451a95e4e99c30abf7ecf` |
+| `assets/veilward_smugglers_approach_ground.webp` | 1672 × 941. Dry approach slate and grit on the original path toward the cave. | `d4f354dd0b22497774195198ef02faff57a3cf3fb3b474fb3e2f577301228019` |
+| `assets/veilward_smugglers_threshold_ground.webp` | 1672 × 941. Worn dry clay and stone at the original cave mouth and south brazier. | `9fa0aaa60db351fede21f2cf638af72bf4bd1ba79465b68957a9e7a99ebd1cb4` |
+| `assets/veilward_smugglers_dry_shelves.webp` | 1672 × 1882. Two original walkable shale shelves from the rope-span landing to the threshold grade. | `5a3fa94af764938a8c280bbbcae2b3208583e2988e68702d99f4c90bec2b99dd` |
+| `assets/veilward_smugglers_south_footing.webp` | 1672 × 941. Compacted dry footing on the original lower approach by the threshold. | `19d4185c1f6b6801b2dc8a686eb38be9cc8069a79d927fdaee93d8768314031e` |
 | `assets/veilward_worldscar_stair_treads.webp` | 2592 × 704. Four original low carved schist treads on the original western and southern flights. | `a200578dd3fb050445c4022f7f0722db246de94d5827889ccf55cc00f60f973b` |
 | `assets/veilward_worldscar_stair_landings.webp` | 1672 × 2823. Three unique ash, grit and schist surfaces from the western stair foot to the ring. | `5b5f60b7b5565af84a5ab18b58c1e275918cde942af7c033b156045384729560` |
 | `assets/veilward_worldscar_descent_landings.webp` | 1672 × 1882. Two near-camera worn slate landings on the original southern switchback. | `28eea4b55c41586eedc02a1a85364c88ba1e4c5c334362fb5684367e60605354` |
