@@ -283,7 +283,7 @@ try {
  assert.equal(await page.evaluate(() => window.VeilwardHollowreachArt.northwatchDeckReady),true,"Northwatch timber and masonry must decode offline");
  const winter = await page.evaluate(() => window.surveyStream.art.diagnostics());
  assert.equal(winter.gameplayGround.length, 15, "The retained full-density ground paintings must decode offline");
- assert.equal(winter.regionalGround.length,364,"Native ground covers the original Mossmere shores, Worldscar’s cliff apron and the regional routes");
+ assert.equal(winter.regionalGround.length,370,"Native ground covers the original Mossmere shores, Worldscar’s apron and east shelf, and the regional routes");
  const hollowreachEntrySources=[
   "./assets/veilward_hollowreach_square_yard.webp?v=1",
   "./assets/veilward_hollowreach_square_flagstones.webp?v=1",
@@ -1713,6 +1713,52 @@ try {
   ["ravine-escarpment-foot","ravine_cliff_face",59700,39400],
   ["ravine-escarpment-west","ravine_cliff_face",58920,39715]
  ]) await capture(name,{...await nativeCliffVisit(id,x,y),backingPixels,deviceScaleFactor:2});
+ for(const [name,x,y] of [
+  ["worldscar-east-shelf-ring-fade",64330,14363],
+  ["worldscar-east-shelf-cairn-saddle",65081,13722],
+  ["worldscar-east-shelf-mica",65423,13691],
+  ["worldscar-east-shelf-ruins",66350,13474],
+  ["worldscar-east-shelf-cliff-approach",67284,13182]
+ ]){
+  const view=await nativeCliffVisit(null,x,y);
+  assert.equal(view.zoom,.78,"The original east shelf must keep the normal walking camera");
+  if(name==="worldscar-east-shelf-mica"){
+   const {panelCount,paintedFrames,originalContact,frontContact,backContact}=await page.evaluate(()=>{
+    const world=window.surveyStream;
+    const bounds=[64890,12980,67350,14280];
+    const panelCount=world.art.diagnostics().residentGroundSources.filter(url=>url.includes("worldscar_east_shelf_")).length;
+    const features=world.footprint.cells(bounds);
+    const cairn=features.find(feature=>feature.id==="field_171_36");
+    const ruin=features.find(feature=>feature.id==="field_174_35");
+    if(!ruin)throw Error("The original east shelf ruin is required for the depth check");
+    const ctx=document.createElement("canvas").getContext("2d");
+    const draw=ctx.drawImage,frames=new Set();
+    let atRuin=false;
+    ctx.drawImage=function(image,x,y,...argumentsForDraw){
+     if(image.src?.includes("veilward_worldscar_east_cairns.webp")){
+      frames.add(`${x},${y}`);
+      const transform=ctx.getTransform();
+      if(Math.abs(transform.e-ruin.x)<.03&&Math.abs(transform.f-ruin.y)<.03)atRuin=true;
+     }
+     return draw.call(this,image,x,y,...argumentsForDraw);
+    };
+    world.illustration.drawFeatures(ctx,bounds);
+    const paintedFrames=frames.size;
+    atRuin=false;
+    world.illustration.drawDynamicForest(ctx,bounds,{x:ruin.x-60,y:ruin.y-90},"front");
+    const frontContact=atRuin;
+    atRuin=false;
+    world.illustration.drawDynamicForest(ctx,bounds,{x:ruin.x-60,y:ruin.y+90},"back");
+    return {panelCount,paintedFrames,originalContact:cairn?.solid&&world.blocked(cairn.x,cairn.y),
+     frontContact,backContact:atRuin};
+   });
+   assert.equal(panelCount,6,"All east shelf paintings must decode offline");
+   assert.equal(paintedFrames,4,"The source cairn and ruins must use distinct native silhouettes");
+   assert.equal(originalContact,true,"The original cairn footprint must remain solid");
+   assert.ok(frontContact&&backContact,"The ruin must sort around the Wanderer's feet in both directions");
+  }
+  await capture(name,{...view,backingPixels,deviceScaleFactor:2});
+ }
  for(const [name,x,y] of [
   ["coldpine-open-western-snowfield",8980,7270],
   ["coldpine-open-upper-rim",10001,4886],
