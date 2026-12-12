@@ -14,6 +14,14 @@ const NEIGHBORHOOD="./assets/hollowreach_neighborhood_r6.png?v=1";
 const ENVIRONMENT="./assets/hollowreach_environment_r15.webp?v=1";
 const WINTER_SCENERY="./assets/veilward_winter_setpieces.webp?v=1";
 const LANDMARK_SCENERY="./assets/veilward_landmark_setpieces.webp?v=5";
+const SMUGGLERS_THRESHOLD="./assets/veilward_smugglers_native_threshold.webp?v=1";
+const THRESHOLD_WIDTH=1500,THRESHOLD_HEIGHT=911;
+const SMUGGLERS_SCENERY="./assets/veilward_smugglers_cave_scenery.webp?v=1";
+const SMUGGLERS_SCENERY_WIDTH=1499,SMUGGLERS_SCENERY_HEIGHT=668;
+const SMUGGLERS_SCENERY_CELLS=new Map([
+ ["brazier",[12,12,663,644]],
+ ["woodpile",[687,12,800,349]]
+]);
 const WORLDSCAR_STONES="./assets/veilward_worldscar_standing_stones.webp?v=1";
 const WORLDSCAR_STONE_WIDTH=1748,WORLDSCAR_STONE_HEIGHT=1971;
 const THAW_CAMP_SCENERY="./assets/veilward_thawline_camp_shelter.webp?v=1";
@@ -74,7 +82,7 @@ const LANDMARK_CELLS={cave:[0,0,184,144],watchtower:[184,0,183,144],rune:[367,0,
  worldscar_pillar_w:[272,212,108,194],worldscar_pillar_s:[400,212,146,158],
  mossmere_shrine:[610,212,230,200],
  heatherwood_dyer:[0,412,218,172],heatherwood_herbalist:[230,412,230,172]};
-let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,worldscarStones=null,thawCampScenery=null,landmarkSceneryLoad=null;
+let landmarkScenery=null,marketStalls=null,watchtowerNative=null,watchtowerRear=null,northwatchMemorial=null,worldscarStones=null,thawCampScenery=null,smugglersThreshold=null,smugglersScenery=null,landmarkSceneryLoad=null;
 function loadLandmarkScenery(){
  if(!landmarkSceneryLoad)landmarkSceneryLoad=Promise.all([
   decode(LANDMARK_SCENERY,950,584,"landmark scenery")
@@ -84,10 +92,12 @@ function loadLandmarkScenery(){
   decode(WATCHTOWER_REAR,WATCHTOWER_REAR_WIDTH,WATCHTOWER_REAR_HEIGHT,"Old Crown rear wall").catch(()=>null),
   decode(NORTHWATCH_MEMORIAL,MEMORIAL_WIDTH,MEMORIAL_HEIGHT,"Northwatch memorial").catch(()=>null),
   decode(WORLDSCAR_STONES,WORLDSCAR_STONE_WIDTH,WORLDSCAR_STONE_HEIGHT,"Worldscar standing stones").catch(()=>null),
-  decode(THAW_CAMP_SCENERY,THAW_CAMP_WIDTH,THAW_CAMP_HEIGHT,"Thawline wayside shelter").catch(()=>null)
- ]).then(([scenery,stalls,tower,rear,memorial,stones,camp])=>{
+  decode(THAW_CAMP_SCENERY,THAW_CAMP_WIDTH,THAW_CAMP_HEIGHT,"Thawline wayside shelter").catch(()=>null),
+  decode(SMUGGLERS_THRESHOLD,THRESHOLD_WIDTH,THRESHOLD_HEIGHT,"Smuggler’s Hollow cave entrance").catch(()=>null),
+  decode(SMUGGLERS_SCENERY,SMUGGLERS_SCENERY_WIDTH,SMUGGLERS_SCENERY_HEIGHT,"Smuggler’s Hollow brazier and fuel").catch(()=>null)
+ ]).then(([scenery,stalls,tower,rear,memorial,stones,camp,threshold,caveProps])=>{
   landmarkScenery=scenery;marketStalls=stalls;watchtowerNative=tower;watchtowerRear=rear;
-  northwatchMemorial=memorial;worldscarStones=stones;thawCampScenery=camp;return scenery
+  northwatchMemorial=memorial;worldscarStones=stones;thawCampScenery=camp;smugglersThreshold=threshold;smugglersScenery=caveProps;return scenery
  });
  return landmarkSceneryLoad
 }
@@ -261,6 +271,15 @@ function create(model,geometry,options={}){
  }
  const memorialPolygon=geometry.solids.find(solid=>solid.id==="northwatch_plinth")?.polygon;
  const memorialFrame=landmarkFrame(memorialPolygon,MEMORIAL_WIDTH,MEMORIAL_HEIGHT,MEMORIAL_FOOT);
+ const caveHub=footprint.source?.hubs?.find(hub=>hub.id==="smuggler_cave");
+ const cavePoint=nodes.get(caveHub?.anchor)?.point;
+ let caveFrame=null;
+ if(caveHub&&cavePoint){
+  const unit=model.worldDesign.worldUnitScale,radius=caveHub.radius*unit,width=radius*.65;
+  const height=width*THRESHOLD_HEIGHT/THRESHOLD_WIDTH;
+  caveFrame={x:cavePoint[0]*unit+radius*.34,footY:cavePoint[1]*unit-24,width,height,
+   foot:height*.965,anchorMax:.81,fitFromPlayer:true}
+ }
  const worldscarStoneFrames=new Map(geometry.solids.flatMap(({id,cx,cy,radius})=>{
   const source=WORLDSCAR_STONE_CELLS.get(id);
   if(!source)return [];
@@ -600,6 +619,20 @@ function create(model,geometry,options={}){
   return stampLandmark(ctx,kind,(left+right)*.5,Math.max(...ys),(right-left)*.92)
  }
  function paintLandmarkHub(ctx,hub){
+  if(smugglersThreshold&&caveFrame&&hub.id==="smuggler_cave"){
+   const {x,footY,width,height,foot}=caveFrame;
+   ctx.save();
+   if(typeof ctx.createRadialGradient==="function"){
+    ctx.translate(x+20,footY-7);ctx.scale(width*.61,height*.15);
+    const shade=ctx.createRadialGradient(0,0,.19,0,0,1);
+    shade.addColorStop(0,"rgba(42,31,24,.57)");shade.addColorStop(.61,"rgba(42,31,24,.23)");
+    shade.addColorStop(1,"rgba(42,31,24,0)");ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);
+    ctx.restore();ctx.save()
+   }
+   ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(smugglersThreshold,x-width*.5,footY-foot,width,height);
+   ctx.restore();return true
+  }
   if(!landmarkScenery)return false;
   if(hub.id==="mossmere_island"&&hasMossmereShrine)return true;
   if(["monument","watchtower","arcane"].includes(hub.kind))return true;
@@ -909,6 +942,22 @@ function create(model,geometry,options={}){
     Math.min(385,Math.max(160,o.radius*3.85)),(o.variant??0)>.5,.19)
   }
   return true
+ }
+ function paintSmugglersScenery(ctx,o){
+  const source=smugglersScenery&&o.anchor==="cave_mouth"&&SMUGGLERS_SCENERY_CELLS.get(o.kind);
+  if(!source)return false;
+  const isBrazier=o.kind==="brazier";
+  const width=o.r*(isBrazier?2.62:3.04),height=width*source[3]/source[2];
+  const footY=o.y+o.r*.37,left=o.x-width*.5,top=footY-height*.972;
+  ctx.save();
+  if(typeof ctx.createRadialGradient==="function"){
+   ctx.translate(o.x+o.r*.10,footY-2);ctx.scale(width*.53,Math.max(12,height*.13));
+   const shade=ctx.createRadialGradient(0,0,.15,0,0,1);
+   shade.addColorStop(0,"rgba(39,29,22,.49)");shade.addColorStop(1,"rgba(39,29,22,0)");
+   ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();ctx.save()
+  }
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(smugglersScenery,...source,left,top,width,height);
+  ctx.restore();return true
  }
  function thawCampFrame(o){
   const source=THAW_CAMP_CELLS.get(o.kind);
@@ -1674,11 +1723,11 @@ function create(model,geometry,options={}){
   fullBackgroundPasted:false,creatorApproved:false}}
  return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
-  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintThawCampScenery,thawCampFrame,paintLandmarkSolid,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},get worldscarStoneFrames(){return worldscarStones?[...worldscarStoneFrames]:[]},paintWetlandReeds,paintPassFeature,stats}
+  handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintThawCampScenery,paintSmugglersScenery,thawCampFrame,paintLandmarkSolid,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},get caveFrame(){return smugglersThreshold?caveFrame:null},get worldscarStoneFrames(){return worldscarStones?[...worldscarStoneFrames]:[]},paintWetlandReeds,paintPassFeature,stats}
 }
 window.VeilwardRasterPilot={version:VERSION,load,loadWinterScenery,loadLandmarkScenery,loadWorkshopScenery,create,
  get workshopSceneryReady(){return !!workshopScenery},
- get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},get worldscarStonesReady(){return !!worldscarStones},get thawCampSceneryReady(){return !!thawCampScenery},
+ get landmarkSceneryReady(){return !!landmarkScenery},get marketStallsReady(){return !!marketStalls},get watchtowerNativeReady(){return !!watchtowerNative&&!!watchtowerRear},get northwatchMemorialReady(){return !!northwatchMemorial},get worldscarStonesReady(){return !!worldscarStones},get thawCampSceneryReady(){return !!thawCampScenery},get smugglersThresholdReady(){return !!smugglersThreshold},get smugglersSceneryReady(){return !!smugglersScenery},
  get winterSceneryReady(){return !!winterScenery},
  get ready(){return !!picture&&!!detail&&!!ground&&!!neighborhood},
  get materialPlateMode(){return groundPlates?"seam-composed":"single-cell fallback"},

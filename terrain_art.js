@@ -117,6 +117,8 @@ const REGIONAL_TRAIL_GROUND=[
  ["ravine_w--ravine_bridge_w","./assets/veilward_ravine_west_approach_ground.webp?v=1",[.24,.74],[1940,1090]],
  ["ravine_bridge_w--ravine_bridge_e","./assets/veilward_ravine_crossing_landings.webp?v=1",[.11,.32,.68,.89],[1840,1040]],
  ["ravine_bridge_e--cave_mouth","./assets/veilward_ravine_east_cave_ground.webp?v=1",[.22,.71],[1840,1040]],
+ ["ravine_bridge_e--cave_mouth","./assets/veilward_smugglers_approach_ground.webp?v=1",[.78],[2080,1180,0,.12]],
+ ["cave_mouth","./assets/veilward_smugglers_threshold_ground.webp?v=1",[0],[2110,1200,-75,-.11]],
  ["ravine_bridge_e--ravine_high","./assets/veilward_ravine_east_grade_ground.webp?v=1",[.15,.49,.83],[1840,1040]],
  ["smugglers_chasm","./assets/veilward_ravine_chasm_floor.webp?v=1",[.36,.54],[1820,425],"chasm"],
  ["village--bridge_w","./assets/veilward_hollowreach_east_lane_ground.webp?v=1",[.16,.36,.545]],
@@ -601,7 +603,6 @@ function create(model,geometry,options={}){
  }
  for(const [id,cell,dx,dy,width,height,opacity] of [["island",2,311,230,1680,1040,1],["market",3,16,60,1720,1070,1],
   ["village",4,0,62,1720,1070,.73],["greenwood_hearth",5,56,-11,1730,1070,.90],
-  ["cave_mouth",6,100,77,1700,1070,.89],
   ["northwatch_plaza",8,-145,-105,1740,1100,.73],
   ["bridge_w",10,48,31,1740,1090,.61],["thaw_upper",11,20,46,1730,1055,.85],
   ["oldroad_tower",12,135,-78,1720,1080,.72]]){
@@ -717,7 +718,7 @@ function create(model,geometry,options={}){
   null, // The Coldpine court now uses a native painting. Keep the atlas cell indices.
   ["bridge_w",-105,25,2190,1660],
   ["island",85,55,2190,1920],
-  ["cave_mouth",155,140,2350,1830],
+  null, // The real cave threshold has its own native apron.
   ["heather_path",84,65,3360,2370],
   ["market",98,80,3020,2040],
   null, // The Coldpine crest now uses a native painting.
