@@ -1,0 +1,5 @@
+# The protected asset audit checks the exact bytes of both atlas manifests.
+assets/hero_approved_8way_v12.json text eol=lf
+assets/warden_hal_v13.json text eol=lf
+# Keep the generated map byte-identical to the output of the map renderer.
+docs/overworld/MASTER_MAP.svg text eol=lf

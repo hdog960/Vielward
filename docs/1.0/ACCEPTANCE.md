@@ -1,5 +1,11 @@
 # Recovery acceptance
 
+## R235 review candidate
+
+Hunter has not approved the overworld. Review the southern fork, the oak litter, the Hearth tree bases and roof, and the Hermit verge using the five `woodland-walk-*` survey frames and the playable approach described in the [handoff](HANDOFF.md#r235-woodland-traversal). Check that ground scale holds during movement, that the route remains legible where leaf cover interrupts the tread and that the tree bases stay fixed while the Wanderer passes in front and behind. Compare the west trail to Mossmere at fractions .36, .50 and .64. The earlier 615-view R232 gallery is historical evidence.
+
+The local regression checks 3,024 textured impressions against the existing route widths. Coverage of the twelve revised routes does not establish art acceptance elsewhere. Occasional long frame intervals, repeated plant silhouettes, faint tread on similar-colored soil and on-device Safari performance remain open. The world, adventure and progression counts in the ledger have not changed.
+
 ## Baseline evidence
 
 - Legacy CI run 43488641507 failed in `hollowreach_contours_r14.test.js:81`. The expected cache prefix predated R82. The upstream job also recorded the R4 and R8 image stubs rejecting the valid optional R15 atlas. [Failed job](https://github.com/hdog960/Vielward/actions/runs/43488641507/job/132103643096)

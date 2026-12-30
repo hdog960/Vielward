@@ -386,7 +386,9 @@ try {
  assert.equal(winter.woodlandJourney, true, "The woodland journey must decode offline and resolve the source Falls bridge");
  assert.equal(winter.woodlandFallsDeck, true, "The new Falls masonry must decode offline");
  assert.equal(winter.woodlandRouteFloor, true, "The woodland approach paintings must decode offline");
- assert.equal(winter.woodlandRouteGround.length, 6, "All six closer woodland and Falls paintings must load");
+ assert.equal(winter.woodlandRouteGround.length, 7, "Six native paintings cover seven placements including the southern fork");
+ assert.ok(await page.evaluate(()=>window.surveyStream.illustration.stats().woodlandBankCount>=30),
+  "The four woodland approaches must retain dry, unobstructed planting sites");
  for(const {width,height,sourceWidth,sourceHeight} of winter.woodlandRouteGround)
   assert.ok(Math.max(width/sourceWidth,height/sourceHeight)*cameraScale.zoom<=1.08,
    "The woodland and Falls ground must stay near its native pixel density at game zoom");
@@ -1649,6 +1651,13 @@ try {
   preparedSources.add(url);
   await capture(`falls-south-trail-${name}`,{...view,...scene,backingPixels,deviceScaleFactor:2});
  }
+ for(const [name,road,at] of [
+  ["southern-fork","falls_overlook--greenwood_south",.954],
+  ["oak-litter","greenwood_south--greenwood_hearth",.43],
+  ["root-contact","greenwood_south--greenwood_hearth",.72],
+  ["cottage-eaves","greenwood_south--greenwood_hearth",.96],
+  ["hermit-bracken","greenwood_hearth--hermit",.62]
+ ])await capture("woodland-walk-"+name,{...await routeVisit(road,2,false,at),backingPixels,deviceScaleFactor:2});
  const causewayEdge="island--mossmere_e";
  const causewayBankSource="./assets/veilward_mossmere_causeway_native_banks.webp?v=1";
  for(const [name,at,bank] of [

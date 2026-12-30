@@ -676,6 +676,9 @@ function loadPainted(){
    if(!ctx)throw Error("No 2D context for Greenwood art");
    ctx.imageSmoothingEnabled=false;
    images.forEach((im,i)=>ctx.drawImage(im,i*PAINTED_SIZE,0));
+   // The fern and rock sources contain a detached sliver of the preceding
+   // painting above the actual sprite. Keep the originals intact on disk.
+   ctx.clearRect?.(2*PAINTED_SIZE,0,2*PAINTED_SIZE,28);
    // A valid decoded file can still be empty! Enforce nontransparent
    // source paintings before replacing the previous working forest.
    if(ctx.getImageData){
@@ -769,7 +772,7 @@ function loadFallsCrowns(){
  }
  fallsCrownAtlas=canvas;return canvas
 }
-function create({footprint,geometry,model,composedLookout=false}={}){
+function create({footprint,geometry,model,composedLookout=false,paintRootBed}={}){
  if(!footprint||!geometry)throw Error("Greenwood art requires physical source geometry");
  loadPainted();
  const forest=(x,y)=>["greenwood","greenwood_falls"].includes(
@@ -824,7 +827,77 @@ function create({footprint,geometry,model,composedLookout=false}={}){
   if(!eastHearthTreeRoots.has(o.id))eastHearthTreeRoots.set(o.id,onEastHearthRoad(o.x,o.y,595));
   return eastHearthTreeRoots.get(o.id)
  }
- function usesCloseNativeTree(o){return nearHermitTrail(o)||nearEastHearthTrail(o)}
+ // The same full tree supplies both the live silhouette and the shade baked
+ // under it. Use stable grove coordinates, never camera or chunk indices.
+ const profiles=[
+  [HERMIT_TREE_EXTENTS,HERMIT_TREE_WIDTH,HERMIT_TREE_HEIGHT,HERMIT_TREE_FOOT],
+  [EAST_HEARTH_TREE_EXTENTS,EAST_HEARTH_TREE_WIDTH,EAST_HEARTH_TREE_HEIGHT,EAST_HEARTH_TREE_FOOT],
+  [SOUTH_TREE_EXTENTS,SOUTH_TREE_WIDTH,SOUTH_TREE_HEIGHT,SOUTH_TREE_FOOT]
+ ];
+ const treeProfiles=new WeakMap();
+ function woodlandProfile(o){
+  if(treeProfiles.has(o))return treeProfiles.get(o);
+  if(!composedLookout||!hermitTrees||!eastHearthTrees||!southernTrees||!o.solid||
+     (o.kind!=="oak"&&o.kind!=="pine")||!forest(o.x,o.y))return null;
+  const gx=Math.floor(o.x/220),gy=Math.floor(o.y/220);
+  const sample=hash(o.x,o.y,944);
+  const southern=nearSouthernTrail(o);
+  const palette=southern?[2,2,1,2,0]:nearHermitTrail(o)?[0,1,0,0,1]:
+   nearEastHearthTrail(o)?[1,1,0,1,0]:[0,1,0,1,2];
+  const family=palette[(gx+2*gy+Math.floor(sample*2))%palette.length];
+  const [extents,sw,sh,foot]=profiles[family];
+  const row=o.kind==="pine"?1:0,column=(gx+gy+Math.floor(hash(o.x,o.y,449)*2))%2;
+  const cell=row*2+column,[width,height]=extents[cell];
+  const elder=o.authoredGrove?(row?1.08:1.20):1;
+  const scale=o.radius*elder*Math.min((row?4.6:5.4)/width,(row?7.6:7)/height)*(.83+sample*.17);
+  const profile={image:family===0?hermitTrees:family===1?eastHearthTrees:southernTrees,
+   sx:column*sw,sy:row*sh,sw,sh,foot,scale,flip:hash(o.x,o.y,436)<.5,
+   pivot:family===2&&cell===0?405:sw*.5,key:family*4+cell};
+  treeProfiles.set(o,profile);
+  return profile
+ }
+ function usesCloseNativeTree(o){return !!woodlandProfile(o)||nearHermitTrail(o)||nearEastHearthTrail(o)}
+ const silhouettes=new Map();
+ function crownShade(tree){
+  if(silhouettes.has(tree.key))return silhouettes.get(tree.key);
+  const canvas=document.createElement("canvas");
+  canvas.width=112;canvas.height=120;
+  const c=canvas.getContext("2d");
+  c.drawImage(tree.image,tree.sx,tree.sy,tree.sw,tree.sh,0,0,112,120);
+  c.globalCompositeOperation="source-in";c.fillStyle="#151b20";c.fillRect(0,0,112,120);
+  silhouettes.set(tree.key,canvas);
+  return canvas
+ }
+ function paintGroveFloor(ctx,root,tree){
+  const {x,y,radius:r}=root;
+  // Keep the entire low ground wash on dry soil. Reduce it at path margins
+  // instead of cutting squares out of the shadow at the solid trunk.
+  const max=r*3.3,road=geometry.nearRoad(x,y,undefined,max,max+110);
+  let reach=road?Math.min(max,road.distance-road.edge.halfWidth-3):max;
+  while(reach>10&&(!footprint.onLand(x,y)||geometry.waterFootprintAt(x,y,reach)))reach*=.55;
+  if(reach<=10)return;
+  const seed=hash(x,y,627);
+  const moss=window.VeilwardWoodlandArt?.floorBrush(seed>.52?2:4,tree.key%4);
+  ctx.save();ctx.translate(x,y);ctx.imageSmoothingEnabled=true;
+  if(moss){
+   ctx.save();ctx.rotate((seed-.5)*1.3);ctx.globalAlpha=.86;
+   ctx.drawImage(moss,-reach,-reach*.61,reach*2,reach*1.22);ctx.restore()
+  }
+  // Cast the painted crown away from the upper-left light. The projection
+  // pivots at the same trunk foot as the live actor-depth pass.
+  const size=Math.min(tree.scale,reach/(tree.sw*.43+tree.sh*.57));
+  ctx.save();ctx.globalAlpha=.32;
+  ctx.transform(tree.flip?-.72:.72,0,-.44,-.26,0,0);
+  ctx.drawImage(crownShade(tree),-tree.pivot*size,-tree.foot*size,tree.sw*size,tree.sh*size);
+  ctx.restore();
+  if(reach>r*1.8)paintRootBed?.(ctx,root,reach,seed);
+  const contact=Math.min(reach,r*1.7);
+  ctx.scale(contact,contact*.51);
+  const shade=ctx.createRadialGradient(0,0,.05,0,0,1);
+  shade.addColorStop(0,"rgba(16,13,10,.69)");shade.addColorStop(.48,"rgba(23,23,16,.32)");
+  shade.addColorStop(1,"rgba(26,28,19,0)");
+  ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ }
  function paintNativeTree(ctx,o,maxWidth,maxHeight,atlas,extents,sourceWidth,sourceHeight,foot){
   const variation=hash(Math.round(o.x),Math.round(o.y),761);
   const column=Math.floor(variation*4)%2,row=o.kind==="pine"?1:0;
@@ -857,6 +930,14 @@ function create({footprint,geometry,model,composedLookout=false}={}){
    const elder=o.authoredGrove?(o.kind==="oak"?1.20:1.08):1;
    const w=r*(o.kind==="oak"?5.4:4.6)*elder,
     h=r*(o.kind==="oak"?7.0:7.6)*elder;
+   const profile=woodlandProfile(o);
+   if(profile){
+    const {image,sx,sy,sw,sh,pivot,foot,scale,flip}=profile;
+    ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(o.x,o.y);
+    ctx.scale(flip?-1:1,1);
+    ctx.drawImage(image,sx,sy,sw,sh,-pivot*scale,-foot*scale,sw*scale,sh*scale);
+    ctx.restore();return true
+   }
    if(nearHermitTrail(o))return paintNativeTree(ctx,o,w,h,hermitTrees,HERMIT_TREE_EXTENTS,
     HERMIT_TREE_WIDTH,HERMIT_TREE_HEIGHT,HERMIT_TREE_FOOT);
    if(nearEastHearthTrail(o))return paintNativeTree(ctx,o,w,h,eastHearthTrees,EAST_HEARTH_TREE_EXTENTS,
@@ -913,11 +994,15 @@ function create({footprint,geometry,model,composedLookout=false}={}){
  // geometry. This is passable painted ground BELOW the original path, not
  // a freestanding obstacle, invented route, or decorative false clearing.
  function paintRoadVerges(ctx,bounds){
+  // Native ground already has banks, herb colonies and fallen twigs.
+  // Keep the fallback ferns out of the four routes with authored banks.
   if(!Array.isArray(geometry.roads))return 0;
   let segments=0;
   const margin=220;
   for(const edge of geometry.roads){
    if(edge.crossing||!edge.path||edge.path.length<2)continue;
+   if(composedLookout&&["greenwood_south--greenwood_hearth","greenwood_hearth--hermit",
+    "falls_overlook--greenwood_south","falls_w--mossmere_w"].includes(edge.id))continue;
    const line=edge.path,hw=edge.halfWidth||65;
    for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i];
@@ -3186,7 +3271,7 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   // on random new solid objects or painted pathways. Roads render afterward.
   const anchored=[...footprint.cells(bounds,420),...footprint.groves(bounds,420)];
   paintRootedUnderstory(ctx,bounds,anchored);
-  if(southernTrees&&typeof ctx.createRadialGradient==="function")for(const root of anchored){
+  if(!composedLookout&&southernTrees&&typeof ctx.createRadialGradient==="function")for(const root of anchored){
    if(!["oak","pine"].includes(root.kind)||!nearSouthernTrail(root)||geometry.waterFootprintAt(root.x,root.y,42))continue;
    const reach=root.radius*1.5;
    ctx.save();ctx.translate(root.x,root.y);ctx.scale(reach,reach*.55);
@@ -3312,6 +3397,8 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
        geometry.waterAt(o.x,o.y,2))continue;
    if(o.x<bounds[0]-310||o.x>bounds[2]+310||
      o.y<bounds[1]-310||o.y>bounds[3]+310)continue;
+   const tree=woodlandProfile(o);
+   if(tree){paintGroveFloor(ctx,o,tree);count++;continue}
    // Seat Falls roots with small, transparent-edged contact shadows. The
    // broad square-clipped pools left sharp cutouts on the painted loam.
    if(footprint.regionAt(o.x,o.y)?.id==="greenwood_falls"){

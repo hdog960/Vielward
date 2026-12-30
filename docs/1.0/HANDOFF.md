@@ -1,5 +1,17 @@
 # Development handoff
 
+## R235 woodland traversal
+
+Development started from `b56a76b4362323365becc8af8c53911e2c23a2d2` (R233). The private R232 gallery below predates that commit. The original public shortcut stays on R230. Hunter's overworld decision is pending.
+
+The [public failure](https://github.com/hdog960/Vielward/actions/runs/49025860447/job/150798060876) was a navigation during the first script-cache check. The R230 worker announced a release even on a first install. R233 already checked for an older cache, but the game still reloaded on first control of the plain manifest URL. The [R233 run](https://github.com/hdog960/Vielward/actions/runs/49030451605/job/150812934055) was cancelled after 561 files. R234 lets the worker announce upgrades and removes the duplicate client trigger. The survey now opens the plain Pages path, requires one document through activation and retains the offline campaign checks.
+
+R235 reuses the six close woodland paintings for worn earth, slate and litter on twelve existing paths. Full trees and their projected shadows share one root. The native tree pass omits detached crown fragments and preserves actor depth. Thirty-two new bracken and fallen wood placements cleared the existing physical checks. A seventh placement of the woodland floor covers the southern fork. The Windows checkout keeps the original atlas manifests and master SVG byte-identical to Git.
+
+To inspect the route, enter Hollowreach, choose **Explore the Overworld Preview**, open the Atlas and visit **Greenwood Falls**. Walk north-northwest from the overlook to the southern junction, then northeast to the cottage at Greenwood Hearth. Follow the branch toward the Hermit for root contacts. The survey also checks the routes to Mossmere. For a repeatable mover run use `node scripts/overworld_journey.mjs --atlas "Greenwood Falls" --edge falls_overlook--greenwood_south --edge greenwood_south--greenwood_hearth`. This CLI drives the mover. The measured local run used the displayed touch stick.
+
+Desktop Chrome 159, 844 × 390, software rendering, offline after installation. The matched unrecorded two-leg walk covered 12,008 source units. R233 recorded 4,343 frames, 18.1 ms p95 and 13 intervals over 100 ms (306.9 ms maximum). R235 recorded 4,391 frames, 18.0 ms p95 and three intervals over 100 ms (332.8 ms maximum). Both had zero missing frames and preserved the campaign save bytes. An R233 session updated once to R235 and restored Joren's quest and position offline. These samples do not establish iPhone performance. Inspect the Falls ramp near (40479, 35150) and the Hearth approach near (42268, 27655) for remaining stalls.
+
 | Item | Reference |
 |---|---|
 | Repository | [hdog960/Vielward](https://github.com/hdog960/Vielward) |

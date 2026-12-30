@@ -186,7 +186,7 @@ function create(model,geometry,options={}){
  const footprint=options.footprint,climate=options.climate,setpieces=options.setpieces||null,raster=options.raster||null,unit=model.worldDesign.worldUnitScale;
  if(!footprint||!climate||!geometry?.roads)throw Error("Illustrated environment requires the actual land, climate and solid sources");
  const greenwood=window.VeilwardGreenwoodArt?.create({
-  footprint,geometry,climate,model,composedLookout:options.composedLookout
+  footprint,geometry,climate,model,composedLookout:options.composedLookout,paintRootBed
  })||null;
  const anchors=Object.fromEntries(model.nodes.map(n=>[n.id,n.point.map(q=>q*unit)]));
  const hubs=footprint.source.hubs.map(h=>({...h,x:anchors[h.anchor][0],y:anchors[h.anchor][1],r:h.radius*unit}));
@@ -194,6 +194,24 @@ function create(model,geometry,options={}){
  const wetlandY=(anchors.mossmere_s?.[1]??Infinity)-1450;
  const exteriorLakeBank=geometry.waterways.find(water=>water.id==="mossmere_lake")?.polygon??[];
  const routeVerges=[];
+ function paintWoodlandPlant(ctx,x,y,cell,width,flip,wet=false){
+  const sheet=wet?mossVerges:eastHearthVerges;
+  if(!sheet)return false;
+  const scale=width/(wet?mossmereVergeExtents:eastHearthVergeExtents)[cell];
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(x,y);ctx.scale(flip?-1:1,1);
+  ctx.drawImage(sheet,cell*VERGE_WIDTH,0,VERGE_WIDTH,VERGE_HEIGHT,
+   -VERGE_WIDTH*.5*scale,-VERGE_FOOT*scale,VERGE_WIDTH*scale,VERGE_HEIGHT*scale);
+  ctx.restore();return true
+ }
+ function paintRootBed(ctx,root,reach,seed){
+  // Small asymmetrical colonies gather against the actual trunk. Both
+  // clusters fit inside the ground clearance checked by the tree painter.
+  const side=seed<.5?-1:1,scale=Math.min(reach,root.radius*2.85);
+  const v=hash(root.x,root.y,776);
+  const wet=root.biome==="greenwood_falls"&&v>.59;
+  paintWoodlandPlant(ctx,side*scale*.41,scale*.13,wet?3:v<.24?2:v<.53?0:3,scale*.65,side<0,wet);
+  if(v>.38)paintWoodlandPlant(ctx,-side*scale*.34,scale*.08,v>.72?0:3,scale*.46,side>0)
+ }
  function placeRouteVerges(roadId,sites,atlas,extents){
   const road=geometry.roads.find(edge=>edge.id===roadId);
   if(!atlas||!road)return 0;
@@ -213,6 +231,22 @@ function create(model,geometry,options={}){
  }
  const mossmereEastVergeCount=placeRouteVerges("mossmere_s--mossmere_e",mossmereVergeSites,mossVerges,mossmereVergeExtents);
  const eastHearthVergeCount=placeRouteVerges("greenwood_hearth--greenwood_east",eastHearthVergeSites,eastHearthVerges,eastHearthVergeExtents);
+ // Low bracken, fallen twigs and ground ivy on the wide dry turns. Pairs
+ // share a bank, leaving the opposite side open to frame the next bend.
+ const woodlandBanks=[
+  ["falls_overlook--greenwood_south",[[.211,201,86,0],[.253,264,108,2],[.336,-202,78,3],
+   [.405,242,137,0],[.429,212,85,3],[.478,-227,125,2],[.503,-195,74,0],
+   [.565,181,66,0],[.624,-207,92,3],[.695,225,126,2],[.732,169,63,0],[.838,-195,97,3]]],
+  ["greenwood_south--greenwood_hearth",[[.075,-227,122,0],[.12,203,102,2],[.18,-182,73,3],
+   [.245,-250,111,2],[.312,183,72,0],[.388,260,109,3],[.463,204,86,0],[.526,-190,85,2],
+   [.622,-222,106,0],[.706,230,96,2],[.819,-249,104,3],[.872,177,65,0]]],
+  ["greenwood_hearth--hermit",[[.092,206,88,0],[.18,-241,119,3],[.31,186,81,0],[.345,232,108,2],
+   [.406,-224,92,3],[.482,192,93,2],[.57,-220,110,0],[.65,203,93,3],[.74,-243,122,2],[.81,-192,80,0]]],
+  ["falls_w--mossmere_w",[[.155,216,97,2],[.288,-217,123,0],[.344,201,91,3],[.386,252,108,2],
+   [.457,-183,79,0],[.53,-211,114,2],[.589,232,99,0],[.641,190,86,3],[.712,-243,114,0],[.766,192,81,2]]]
+ ];
+ const woodlandBankCount=woodlandBanks.reduce((total,[road,sites])=>
+  total+placeRouteVerges(road,sites,eastHearthVerges,eastHearthVergeExtents),0);
  const northernWinterVergeCount=northernVergeSites.reduce((count,[road,sites])=>
   count+placeRouteVerges(road,sites,northernVerges,winterVergeExtents),0);
  const fires=new Map();
@@ -474,7 +508,17 @@ function create(model,geometry,options={}){
  function drawHabitatFeature(ctx,o){
   if(!habitatAtlas)return false;
   const region=footprint.regionAt(o.x,o.y)?.id;
-  if(["greenwood","greenwood_falls","hollowreach"].includes(region))return false;
+  if(region==="greenwood"||region==="greenwood_falls"){
+   if(!options.composedLookout)return false;
+   const stone=o.kind==="boulder"||o.kind==="snowstone";
+   if(!stone&&o.kind!=="scrub"&&o.kind!=="flowerbed")return false;
+   const wet=region==="greenwood_falls"&&o.variant>.43;
+   const cell=stone?1:o.kind==="scrub"?0:3;
+   const width=o.radius*(stone?2.35:1.69);
+   paintPlantContact(ctx,o.x,o.y,width*1.52);
+   return paintWoodlandPlant(ctx,o.x,o.y,cell,width,o.variant<.5,wet)
+  }
+  if(region==="hollowreach")return false;
   const radius=o.radius||40,flip=(o.variant??0)>.5;
   if(o.kind==="oak"||o.kind==="pine"){
    if(coldpineLodgeSpruces&&region==="coldpine"&&o.kind==="pine"&&nearColdpineSpruceStand(o)){
@@ -864,15 +908,17 @@ function create(model,geometry,options={}){
    if(!o?.solid||!o.id||seen.has(o.id)||!(liveNativeTree(o)||eastShelfMarker(o)))return false;
    seen.add(o.id);return true
   }).sort((a,b)=>a.y-b.y);
-  liveForestCache={x,y,w,h,trees};return trees
+  // Separate boughs belong only to the fallback art. Reuse this selection
+  // until the visible root list changes instead of sorting it every frame.
+  const woodland=trees.filter(tree=>["greenwood","greenwood_falls"].includes(
+   footprint.regionAt(tree.x,tree.y)?.id)&&!greenwood.usesCloseNativeTree(tree));
+  liveForestCache={x,y,w,h,trees,woodland};return trees
  }
  function drawDynamicForest(ctx,bounds,player,pass="back"){
   if(!greenwood||!ctx?.drawImage||!player)return 0;
   const roots=livingForest(bounds);
-  if(pass==="back"){
-   // The broad Greenwood canopy paintings use their original root set.
-   const woodland=roots.filter(tree=>["greenwood","greenwood_falls"].includes(
-    footprint.regionAt(tree.x,tree.y)?.id));
+  if(pass==="back"&&liveForestCache.woodland.length){
+   const woodland=liveForestCache.woodland;
    greenwood.paintCanopyLinks(ctx,bounds,woodland);
    greenwood.paintHearthEdgeBoughs(ctx,bounds,woodland);
    greenwood.paintHearthUpperForest(ctx,bounds,woodland);
@@ -931,7 +977,7 @@ function create(model,geometry,options={}){
   }
  }
  function stats(){return{version:V,sourceAnchors:hubs.length,collisionSource:"existing footprint & geometry",visualTrees:"tiered pixel boughs",reference:"approved in-repository snowy-village/woodland artwork",changesPhysics:false,worldCompositions:!!setpieces,authoredRasterPilot:!!raster,greenwoodAtlasSprites:greenwood?.stats().totalSprites||0,greenwoodOriginalAnchors:!!greenwood,greenwoodSanctuaryIllustration:!!window.VeilwardGreenwoodSanctuary?.ready,greenwoodActorCanopyDepthR33:true,greenwoodLiveSortedDepthR33b:true,fallsNativeForestR34b:true,fallsOriginalLookoutR36:true,
-  composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount,eastHearthVergeCount}}
+  composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount,eastHearthVergeCount,woodlandBankCount}}
  return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,
   marketFire:fires.get("heatherwood_market"),stats}
 }

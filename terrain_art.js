@@ -900,6 +900,14 @@ function create(model,geometry,options={}){
   }
  }
  for(const painting of detailAreas)painting.bounds=paintingBounds(painting);
+ // At walking scale a single leaf in these close-ups spanned the hero's
+ // torso. Bed the smaller studies in full-size moss, shale and loam. Keep
+ // all detail inside the original streaming bounds of its source painting.
+ const forestStudies=new Map([
+  ["./assets/veilward_greenwood_south_hearth_ground.webp?v=1",[[5,-110,110,.54],[2,180,80,.44],[4,-120,-65,.37]]],
+  ["./assets/veilward_falls_mossmere_west_ground.webp?v=1",[[2,50,140,.49],[0,-160,-65,.60],[4,90,-80,.51]]],
+  ["./assets/veilward_falls_mossmere_e_woods.webp?v=1",[[4,-75,80,.55],[5,110,-120,.54],[0,-90,50,.5]]]
+ ]);
  const regionalGround=REGIONAL_TRAIL_GROUND.flatMap(([id,url,stations,extent,layer="trail",sourceSize])=>{
   const reach=waterPaintingReaches.get(id)??roads.find(road=>road.id===id);
   const [width,height,shoulder=0,orientation,offsetX=0]=extent??[2140,1200];
@@ -915,6 +923,7 @@ function create(model,geometry,options={}){
   }
   if(!areas.length)return [];
   for(const area of areas){
+   area.study=forestStudies.get(url)?.[area.cell];
    area.x+=offsetX-Math.sin(area.angle)*shoulder;
    area.y+=Math.cos(area.angle)*shoulder;
    area.angle=orientation??area.angle;
@@ -1843,9 +1852,17 @@ function create(model,geometry,options={}){
    if(!panel||!groundIntersects(area.bounds,bounds))return;
    const {x,y,width,height,opacity=1,angle=0}=area;
    ctx.globalAlpha=opacity;
-   if(angle){
-    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-    drawGroundPainting(ctx,panel,-width*.5,-height*.5,width,height,cache);
+   const bed=area.study&&woodland?.floorPainting?.(area.study[0]);
+   if(angle||bed){
+    ctx.save();ctx.translate(x,y);if(angle)ctx.rotate(angle);
+    if(bed){
+     const [,dx,dy,scale]=area.study;
+     drawGroundPainting(ctx,bed,-width*.5,-height*.5,width,height);
+     ctx.globalAlpha=.19;
+     drawGroundPainting(ctx,panel,-width*.5,-height*.5,width,height,cache);
+     ctx.globalAlpha=.90;
+     drawGroundPainting(ctx,panel,dx-width*scale*.5,dy-height*scale*.5,width*scale,height*scale,cache)
+    }else drawGroundPainting(ctx,panel,-width*.5,-height*.5,width,height,cache);
     ctx.restore()
    }else drawGroundPainting(ctx,panel,x-width*.5,y-height*.5,width,height,cache)
   }

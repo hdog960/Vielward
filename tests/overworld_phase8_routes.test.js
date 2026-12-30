@@ -139,3 +139,42 @@ yes(/const CACHE="veilward-r\d+-[^"]*hollowreach-v1336-greenwood-escarpment-r35/
 yes(source["visual.js"].includes('load("hero","hero_approved_8way_v12.webp"'),"approved eight-direction Wanderer kept");
 yes(source["visual.js"].includes('load("warden","warden_hal_v13.png"'),"independent Warden art kept");
 console.log("Veilward Phase 8 PASS:",checks,"full connected roads, seven different decks, island roundtrip, grounded rails, rich render, PWA; route steps:",steps);
+
+// Inspect the actual native tread draw calls. A visually curved trail still
+// has to fit the original traversable capsule, including the end of a bend.
+async function verifyWoodlandWear(){
+ host.Image=class {
+  set src(url){this.naturalWidth=this.naturalHeight=256;this.onload()}
+ };
+ host.document={createElement:factory};
+ host.DOMMatrix=class { translate(){return this} rotate(){return this} scale(){return this} };
+ host.VeilwardWoodlandArt={floorBrush:(cell,variant)=>({cell,variant})};
+ assert.equal(await R.loadMaterials(),true);
+ const no=()=>false;
+ const woodland={routeFloorReady:true,treatsTrail:no,treatsStair:no,treatsBridge:no,treatsMossmere:no,bridgeCoping:no};
+ const renderer=R.create(model,geo,{climate,woodland});
+ const coverage=new Map();
+ let x,y,angle,count=0;
+ const ctx=Object.assign(context(),{
+  ellipse(){},rect(){},createLinearGradient:()=>({addColorStop(){}}),
+  createPattern:()=>({setTransform(){}}),
+  translate(a,b){x=a;y=b},rotate(a){angle=a},
+  drawImage(brush,left,top,width,height){
+   if(brush?.variant===undefined)return;
+   assert.ok(width>0&&height>0&&brush.cell>=0&&brush.cell<6&&brush.variant<4);
+   const c=Math.cos(angle),s=Math.sin(angle);
+   const corners=[left,left+width].flatMap(u=>[top,top+height].map(v=>[x+c*u-s*v,y+s*u+c*v]));
+   const road=geo.roads.find(r=>!r.crossing&&r.parts.some(([a,b])=>
+    Math.abs(Math.atan2(b[1]-a[1],b[0]-a[0])-angle)<1e-8&&
+    corners.every(([px,py])=>G.closest(px,py,a,b).d<=r.halfWidth-3.99)));
+   assert.ok(road,"A forest brush left the physical road at "+[x,y]);
+   if(!coverage.has(road.id))coverage.set(road.id,new Set());
+   coverage.get(road.id).add(brush.cell);count++;
+  }
+ });
+ renderer.draw(ctx,[0,0,100000,100000]);
+ assert.equal(coverage.size,12);
+ for(const [id,cells] of coverage)assert.ok(cells.size>=3,"Expected varied footing on "+id);
+ console.log("Woodland wear PASS:",count,"painted contacts inside 12 unmodified routes");
+}
+verifyWoodlandWear().catch(error=>{console.error(error);process.exitCode=1});

@@ -1,5 +1,7 @@
 # Veilward road to 1.0
 
+**Development candidate R235 · December 30, 2026.** Starting commit `b56a76b` already contained R233. R234 fixes first-install navigation. R235 revises the playable Greenwood, Falls and Mossmere approaches. The [walk and verification notes](HANDOFF.md#r235-woodland-traversal) cover a local development build. R232 remains the last recorded private gallery and public Pages stays on R230. The visual checkpoint is open. Qualification stays at 5%.
+
 The client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, starting from [main e9fb2f0](https://github.com/hdog960/Vielward/commit/e9fb2f03c6f34c4202e555e7ed0346f84113dd20). The original Home Screen shortcut uses GitHub Pages, which serves R230 from the root of `main`. [Public game](https://hdog960.github.io/Vielward/) · [Pages deployment](https://github.com/hdog960/Vielward/actions/runs/49025859642)
 
 **Technical progress verified locally** · 5% of the weighted 1.0 roadmap. Phase 0 is qualified locally. Phase 1 has evidence and working art changes, with its exit still pending.

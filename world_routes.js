@@ -422,11 +422,28 @@ function create(model,geometry,options={}){
   return {drift:driftA+(driftB-driftA)*ease,wear:wearA+(wearB-wearA)*ease}
  }
  const usesWinterWear=road=>hollowreach&&(hollowreach.treatsRoad(road)||weatheredTrails.get(road.id)?.[0].wearStampsOnly);
+ // Each dry approach has its own sequence of exposed soils, in route order.
+ // The palette travels from the same junction dirt to slate, loam or duff.
+ const forestSoils=new Map([
+  ["greenwood_gate--greenwood_hearth",[1,5,1,3,5,1]],
+  ["greenwood_hearth--hermit",[1,5,1,0,5]],
+  ["north_woods--hermit",[0,3,0,1,5]],
+  ["north_woods--greenwood_gate",[0,5,3,5,1]],
+  ["greenwood_hearth--greenwood_east",[1,5,3,0,5]],
+  ["greenwood_south--greenwood_gate",[5,1,0,3,5,1]],
+  ["ford_e--greenwood_south",[0,3,1,0,5]],
+  ["greenwood_south--greenwood_hearth",[5,1,5,0,3,1,5,1]],
+  ["falls_overlook--greenwood_south",[3,5,1,0,3,1,5]],
+  ["ford_w--falls_w",[0,1,5,3,0]],
+  ["falls_w--mossmere_w",[0,5,1,0,3,5,1,5]],
+  ["falls_e--mossmere_e",[0,1,5,0,3,1,5,3,5,1,0,1,5]]
+ ]);
  function makeTread(road){
   const seed=roadSeed(road.id),samples=[];
   const packed=usesWinterWear(road);
   const forest=woodland?.treatsTrail(road);
   const weathered=weatheredTrails.get(road.id);
+  const soils=woodland?.routeFloorReady&&weathered&&forestSoils.get(road.id);
   const snowCover=weathered?.[0].snowCover;
   const courtEntry=options.composedCourt&&paintedCourts.get(road.from);
   const courtExit=options.composedCourt&&paintedCourts.get(road.to);
@@ -441,7 +458,7 @@ function create(model,geometry,options={}){
     const lane=weathered ? trailWear(weathered[1],clamp(distance/road.total,0,1)) : hollowreach?.laneProfile(road,distance);
     const drift=(lane?.drift??((roadNoise(distance,packed||forest?570:330,seed,47)*2-1)*.88))+
      (roadNoise(distance,packed?185:113,seed,71)*2-1)*.21;
-    const limit=lane ? .88 : forest ? .82 : packed ? .74 : .66;
+    const limit=soils ? .57 : lane ? .88 : forest ? .82 : packed ? .74 : .66;
     const offset=radius*limit*Math.max(-1,Math.min(1,drift))*atJoin;
     const x=a[0]+dx*along-dy*offset,y=a[1]+dy*along+dx*offset;
     // The narrow streets run into one walkable plaza surface. Let their
@@ -455,7 +472,20 @@ function create(model,geometry,options={}){
     const left=Math.min(free,shoulder*(.8+.37*roadNoise(distance,108,seed,89)));
     const right=Math.min(free,shoulder*(.79+.48*roadNoise(distance,172,seed,97)));
     const wearWidth=2*free*approach;
-    samples.push({x,y,nx:-dy,ny:dx,left,right,wearWidth,wearStrength:lane?.wear})
+    const sample={x,y,nx:-dy,ny:dx,left,right,wearWidth,wearStrength:lane?.wear};
+    if(soils){
+     // Keep both ends and the sides of every impression inside this
+     // source segment's capsule. Nothing crosses a bend or clips a deck.
+     const index=samples.length;
+     const soil=clamp(Math.round(distance/road.total*(soils.length-1)+hash(index,seed,301)*.6-.3),0,soils.length-1);
+     const reach=Math.min(along,len-along),width=Math.min(free,26+lane.wear*29+hash(index,seed,303)*13);
+     const length=Math.min(62+hash(index,seed,302)*28,reach+width);
+     const half=Math.min(width,Math.sqrt(Math.max(0,(radius-4)**2-Math.max(0,length-reach)**2))-Math.abs(offset));
+     const fade=clamp(Math.min(distance,road.total-distance)/270,.22,1);
+     sample.imprint={cell:soils[soil],variant:Math.floor(hash(index,seed,304)*4),
+      angle:Math.atan2(dy,dx),length,half,opacity:(.13+.59*lane.wear)*(.58+.42*hash(index,seed,305))*fade};
+    }
+    samples.push(sample)
    }
   }
   return samples
@@ -514,6 +544,19 @@ function create(model,geometry,options={}){
   const full=treads.get(e.id),packed=usesWinterWear(e),forest=woodland?.treatsTrail(e);
   const wearProfile=weatheredTrails.get(e.id);
   if(!full?.length||!materialTiles||typeof DOMMatrix==="undefined")return false;
+  if(full[0].imprint&&window.VeilwardWoodlandArt?.floorBrush?.(1,0)){
+   ctx.save();ctx.imageSmoothingEnabled=true;
+   for(const {x,y,imprint} of full){
+    if(x<bounds[0]-110||x>bounds[2]+110||y<bounds[1]-110||y>bounds[3]+110)continue;
+    const {cell,variant,angle,length,half,opacity}=imprint;
+    const brush=window.VeilwardWoodlandArt.floorBrush(cell,variant);
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    ctx.globalAlpha=opacity;
+    ctx.drawImage(brush,-length,-half,length*2,half*2);
+    ctx.restore()
+   }
+   ctx.restore();return true
+  }
   if(packed&&wearProfile?.[0].wearStampsOnly){
    hollowreach.paintWear(ctx,winterWear.get(e.id),bounds,Math.abs(roadSeed(e.id))%17);
    return true

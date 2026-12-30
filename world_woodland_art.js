@@ -65,6 +65,41 @@ function visible(x,y,pad,b){
  return x+pad>=b[0]&&x-pad<=b[2]&&y+pad>=b[1]&&y-pad<=b[3]
 }
 
+// Sample the six original full-resolution floor paintings once. Keeping the
+// soft edge in the brush avoids hard strips and per-frame compositing work.
+const loamBrushes=new Map();
+function floorBrush(cell,variant){
+ if(!routeFloor||typeof document==="undefined")return null;
+ const key=cell*4+variant;
+ if(loamBrushes.has(key))return loamBrushes.get(key);
+ const brush=document.createElement("canvas");
+ brush.width=192;brush.height=112;
+ const c=brush.getContext("2d",{willReadFrequently:true});
+ if(!c?.createRadialGradient||!c.getImageData||!c.putImageData)return null;
+ const {image,source:[left,top]}=routeFloor[cell];
+ const sx=left+250+variant%2*575,sy=top+158+(variant>>1)*306;
+ c.drawImage(image,sx,sy,236,138,0,0,192,112);
+ // Break up the edge with grit from the painting, keeping patches of
+ // underlying stone and leaves visible even in the middle of the tread.
+ const grain=c.getImageData(0,0,192,112),pixels=grain.data;
+ for(let y=0;y<112;y++)for(let x=0;x<192;x++){
+  const i=(y*192+x)*4;
+  const near=pixels[(y*192+Math.max(0,x-4))*4+1];
+  const grit=pixels[i+1]-near;
+  const furrow=Math.abs(y-52-8*Math.sin(.04*x+variant));
+  pixels[i+3]=Math.max(35,Math.min(255,187+grit*3-(furrow<11?35:0)));
+ }
+ c.putImageData(grain,0,0);
+ c.globalCompositeOperation="destination-in";
+ c.translate(96,56);c.scale(96,56);
+ const edge=c.createRadialGradient(variant%2?.13:-.14,.06,0,0,0,1);
+ edge.addColorStop(0,"#fff");edge.addColorStop(.40,"rgba(255,255,255,.89)");
+ edge.addColorStop(.75,"rgba(255,255,255,.35)");edge.addColorStop(1,"rgba(255,255,255,0)");
+ c.fillStyle=edge;c.fillRect(-1,-1,2,2);
+ loamBrushes.set(key,brush);
+ return brush
+}
+
 function station(route,position){
  const distance=Math.max(0,Math.min(route.total,position));
  const [a,b,prior,length]=route.parts.find(([, , prior,length])=>prior+length>=distance);
@@ -297,10 +332,12 @@ function create(geometry,footprint){
  }));
  const hillside=station(steps,steps.total*.62),lookout=place("falls_overlook");
  const gateGrove=station(hearth,hearth.total*.18),hearthWood=station(hearth,hearth.total*.51);
+ const fork=place("greenwood_south");
  floorPlans.push({cell:2,x:hillside.x-32,y:hillside.y+48,width:2170,height:1290},
   {cell:3,x:lookout.x+38,y:lookout.y+122,width:2050,height:1260},
   {cell:4,x:gateGrove.x,y:gateGrove.y+24,width:2230,height:1290},
-  {cell:5,x:hearthWood.x-21,y:hearthWood.y+14,width:2210,height:1290});
+  {cell:5,x:hearthWood.x-21,y:hearthWood.y+14,width:2210,height:1290},
+  {cell:5,x:fork.x+105,y:fork.y+146,width:1830,height:1210});
  function paintGround(ctx,bounds,drawGroundPainting){
   for(const {cell,x,y,width,height} of plans){
    if(!visible(x,y,Math.max(width,height)*.5,bounds))continue;
@@ -329,8 +366,11 @@ function create(geometry,footprint){
  function paintVerges(ctx,bounds,nativeOuterBank=false){
   for(const {x,y,width,cell,angle,flip} of shelfArt){
    if(!visible(x,y,width*.75,bounds))continue;
-   stamp(ctx,[cell*SHELF_WIDTH,1088,SHELF_WIDTH,SHELF_HEIGHT],x,y,width,
-    width*SHELF_HEIGHT/SHELF_WIDTH,angle,flip)
+   const size=cell===2?width*.57:width*.78;
+   const bed=floorBrush(4,cell);
+   if(bed)ctx.drawImage(bed,x-size*.69,y-size*.32,size*1.38,size*.77);
+   stamp(ctx,[cell*SHELF_WIDTH,1088,SHELF_WIDTH,SHELF_HEIGHT],x,y,size,
+    size*SHELF_HEIGHT/SHELF_WIDTH,angle,flip)
   }
   mossmere?.paintReeds(ctx,bounds,nativeOuterBank)
  }
@@ -449,6 +489,7 @@ function create(geometry,footprint){
  }
  const trails=new Set([gate,hearth,south,overlook,paths.get("greenwood_south--greenwood_gate")]);
  return {paintGround,paintOverlook,paintVerges,paintAscentFlights,bridgeDeck,bridgeApron,bridgeCoping,mossmereDeck,paintMossmereRail,mossmere,routeFloorReady:!!routeFloor,
+  floorPainting:cell=>routeFloor?.[cell],
   mossmereWestDeckReady:!!mossmereWestTimber,mossmereRailReady:!!mossmereWestRail,mossmereEastDeckReady:!!mossmereEastStone,
   fallsDeckReady:!!fallsMasonry,
   routeFloorPlacements:routeFloor?floorPlans.map(({width,height})=>({
@@ -460,5 +501,5 @@ function create(geometry,footprint){
   vergeCount:verges.length,shelfCount:shelves.length}
 }
 
-window.VeilwardWoodlandArt={load,create,get ready(){return !!atlas},get fallsFlightsReady(){return !!fallsFlights}};
+window.VeilwardWoodlandArt={load,create,floorBrush,get ready(){return !!atlas},get fallsFlightsReady(){return !!fallsFlights}};
 })();
