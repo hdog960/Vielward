@@ -13,11 +13,18 @@ function installWorker(add) {
  let activated = false;
  let install;
  let installedName;
+ const deleted = [];
+ let claimed = false;
+ let cacheNames, windows;
  vm.runInNewContext(read("sw.js"), {
   self: {
    addEventListener: (event, handler) => listeners.set(event, handler),
    skipWaiting() { activated = true; },
-   registration: {scope: scope.href}
+   registration: {scope: scope.href},
+   clients: {
+    async claim() { claimed = true; },
+    async matchAll() { return windows; }
+   }
   },
   URL,
   location: {origin: scope.origin},
@@ -25,6 +32,8 @@ function installWorker(add) {
   Response,
   fetch: async () => { throw Error("Offline"); },
   caches: {
+   async keys() { return cacheNames; },
+   async delete(name) { deleted.push(name); },
    async open(name) {
     assert.match(name, /^veilward-r\d+-[a-z0-9-]+$/);
     installedName = name;
@@ -54,7 +63,17 @@ function installWorker(add) {
   });
   return response;
  }
- return {install, cached, offline, get activated() { return activated; }};
+ async function activate(previous, clients) {
+  cacheNames = [installedName, "another-app", ...previous];
+  windows = clients;
+  let activation;
+  listeners.get("activate")({waitUntil: promise => { activation = promise; }});
+  await activation;
+  assert.ok(claimed);
+  assert.deepEqual(deleted, previous);
+  return installedName;
+ }
+ return {install, cached, offline, activate, get activated() { return activated; }};
 }
 
 async function verifyPrecache() {
@@ -68,6 +87,45 @@ async function verifyPrecache() {
  assert.ok(retry.activated, "a completed retry must let the new worker activate");
  assert.equal(await retry.offline("./?vwbuild=1.3.36", "navigate"), new URL("./index.html", scope).href);
  assert.equal(await retry.offline(fallback), new URL(fallback, scope).href);
+
+ // A first claim must not replace the document under the player's fingers.
+ const events = [];
+ const client = {
+  url: scope.href,
+  postMessage: ({type, build}) => events.push([type, build]),
+  navigate: url => events.push(url)
+ };
+ const cache = await retry.activate([], [client]);
+ assert.deepEqual(events, []);
+ const release = JSON.parse(read("package.json")).version + "-" + cache.split("-")[1];
+ const upgrade = installWorker(() => {});
+ await upgrade.install;
+ await upgrade.activate(["veilward-previous"], [
+  {...client, url: scope.href + "?vwbuild=1.3.36"},
+  {...client, url: scope.href + "?vwbuild=" + release},
+  {...client, url: scope.origin + "/another-app/"}
+ ]);
+ assert.deepEqual(events, [["VEILWARD_BUILD_UPDATED", release]],
+  "notify only the older in-scope campaign, even on a same-version upgrade");
+
+ const game = read("game.js");
+ const listeners = new Map(), replacements = [];
+ const document = {addEventListener() {}};
+ const serviceWorker = {addEventListener: (name, callback) => listeners.set(name, callback)};
+ const saved = [];
+ const start = game.indexOf('if("serviceWorker" in navigator)');
+ assert.ok(start >= 0);
+ vm.runInNewContext(game.slice(start, game.lastIndexOf("})();")), {
+  APP_VERSION: JSON.parse(read("package.json")).version, navigator: {serviceWorker},
+  window: document, document, URL, clearJoystick() {}, save: silent => saved.push(silent),
+  location: {href: scope.href, replace: url => replacements.push(url)}
+ });
+ listeners.get("controllerchange")?.();
+ assert.deepEqual(replacements, [], "first control of the plain Home Screen URL must not reload");
+ for (let i = 0; i < 2; ++i)
+  listeners.get("message")({data: {type: events[0][0], build: events[0][1]}});
+ assert.deepEqual(saved, [true]);
+ assert.deepEqual(replacements, [scope.href + "?vwbuild=" + release]);
 
  const incomplete = installWorker(path => {
   if (path === fallback) throw Error("Asset unavailable");

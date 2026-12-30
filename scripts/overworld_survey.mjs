@@ -28,7 +28,24 @@ const anchors = {
  smugglers: ["ravine_bridge_w", "cave_mouth"],
  worldscar: ["worldscar_ring", "worldscar_stairs"]
 };
-let server, browser, page, candidate;
+let server, browser, page;
+const candidate = base;
+
+async function firstInstall(tab) {
+ // Open the manifest start_url. A preselected build can mask an extra
+ // navigation between clients.claim() and our first offline cache read.
+ let navigations = 0;
+ const count = frame => { if (frame === tab.mainFrame()) navigations++; };
+ tab.on("framenavigated", count);
+ try {
+  await tab.goto(candidate, {waitUntil: "load"});
+  await tab.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+  assert.equal(navigations, 1, "First installation must keep the launch document");
+  assert.equal(tab.url(), candidate);
+ } finally {
+  tab.off("framenavigated", count);
+ }
+}
 
 async function capture(id, point) {
  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -205,9 +222,7 @@ try {
  const launch = await fetch(base).then(response => response.text());
  const build = launch.match(/<title>[^<]*\bv(\d+\.\d+\.\d+)/)?.[1];
  assert.ok(build, "Launch page must identify its build");
- candidate = `${base}?vwbuild=${build}`;
- await page.goto(candidate, {waitUntil: "load"});
- await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+ await firstInstall(page);
  const requiredNotCached = await page.evaluate(async () => {
   const urls = [...document.scripts].map(script => script.src).filter(Boolean);
   const assets = await Promise.all(urls.map(async url => (await caches.match(url)) ? null : url));
@@ -530,8 +545,7 @@ try {
  page = await highDensity.newPage();
  page.setDefaultTimeout(60000);
  page.on("pageerror", error => pageErrors.push(error.message));
- await page.goto(candidate,{waitUntil:"load"});
- await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+ await firstInstall(page);
  await highDensity.setOffline(true);
  await page.reload({waitUntil:"load"});
  await begin();

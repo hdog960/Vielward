@@ -1099,9 +1099,9 @@ if("serviceWorker" in navigator){
   }catch(error){console.warn("Veilward update check failed",error)}
   finally{updating=false}
  }
- navigator.serviceWorker.addEventListener("controllerchange",()=>{
-  reloadUpdatedClient(BUILD);
- });
+ // A fresh Home Screen install claims this very document too. Only the
+ // activating worker knows if it replaced an older cache and which release
+ // to load. An unversioned controllerchange would race that notification.
  navigator.serviceWorker.addEventListener("message",event=>{
   if(event.data?.type==="VEILWARD_BUILD_UPDATED"&&event.data.build!==BUILD)
    reloadUpdatedClient(event.data.build);

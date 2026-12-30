@@ -43,8 +43,9 @@ try {
  page.setDefaultTimeout(60000);
  const errors=[];
  page.on("pageerror",error=>errors.push(error.message));
- await page.goto(`${origin}?vwbuild=${version}`);
- await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+ await page.goto(origin);
+ await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated");
+ assert.equal(page.url(),origin);
  await context.setOffline(true);
  await page.reload();
  await page.getByRole("button",{name:"ENTER HOLLOWREACH"}).tap();
