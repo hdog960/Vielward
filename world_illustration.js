@@ -187,7 +187,9 @@ function create(model,geometry,options={}){
  if(!footprint||!climate||!geometry?.roads)throw Error("Illustrated environment requires the actual land, climate and solid sources");
  const {forestLight}=options;
  const greenwood=window.VeilwardGreenwoodArt?.create({
-  footprint,geometry,climate,model,composedLookout:options.composedLookout,paintRootBed,forestLight
+  footprint,geometry,climate,model,composedLookout:options.composedLookout,paintRootBed,forestLight,
+  sheets:{alder:mossAlders,heath:heatherwoodTrackHabitat,juniper:ravineJunipers,
+   highland:worldscarTrees,meadow:thawFieldTrees,young:thawSaplings}
  })||null;
  const anchors=Object.fromEntries(model.nodes.map(n=>[n.id,n.point.map(q=>q*unit)]));
  const hubs=footprint.source.hubs.map(h=>({...h,x:anchors[h.anchor][0],y:anchors[h.anchor][1],r:h.radius*unit}));
@@ -1012,7 +1014,8 @@ function create(model,geometry,options={}){
  }
  function stats(){return{version:V,sourceAnchors:hubs.length,collisionSource:"existing footprint & geometry",visualTrees:"tiered pixel boughs",reference:"approved in-repository snowy-village/woodland artwork",changesPhysics:false,worldCompositions:!!setpieces,authoredRasterPilot:!!raster,greenwoodAtlasSprites:greenwood?.stats().totalSprites||0,greenwoodOriginalAnchors:!!greenwood,greenwoodSanctuaryIllustration:!!window.VeilwardGreenwoodSanctuary?.ready,greenwoodActorCanopyDepthR33:true,greenwoodLiveSortedDepthR33b:true,fallsNativeForestR34b:true,fallsOriginalLookoutR36:true,
   composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount,eastHearthVergeCount,woodlandBankCount}}
- return{version:V,forestLight,drawGround,drawForestLight,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,
+ return{version:V,forestLight,treeProfile:greenwood?.woodlandProfile,
+  drawGround,drawForestLight,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,
   marketFire:fires.get("heatherwood_market"),stats}
 }
 window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,frostbridgeFirFrame,paintFrostbridgeFir,get mossmereAlderReady(){return !!mossAlders},get worldscarTreesReady(){return !!worldscarTrees},get westWorldscarTreesReady(){return !!westWorldscarTrees},get coldpineLodgeSprucesReady(){return !!coldpineLodgeSpruces},get frostbridgeFirsReady(){return !!frostbridgeFirs},get heatherwoodTrackHabitatReady(){return !!heatherwoodTrackHabitat},get westWorldscarStonesReady(){return !!westWorldscarStones},get northwatchBenchStonesReady(){return !!northwatchBenchStones},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get thawlineFieldTreesReady(){return !!thawFieldTrees},get habitatReady(){return !!habitatAtlas},

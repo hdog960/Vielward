@@ -1,6 +1,12 @@
 # Recovery acceptance
 
-## R236 woodland study · decision pending
+## R237 woodland revision · decision pending
+
+Hunter rejected R236 despite the improved trees. At the bend near (40780, 29698), compare the large oak to the left with the tree at bottom right. Continue uphill across the chunk boundary, then return and walk around the left trunk. The trunk should block movement and occlude the boots when the traveller is behind it. Check the lighter ground at the southern fork for abrupt patches, repeating tufts or excessive empty space.
+
+Only Hunter can accept the overworld visuals. The [R236 browser survey](https://github.com/hdog960/Vielward/actions/runs/52882373754) passed the technical checks. It did not resolve either visual concern.
+
+## R236 woodland study · rejected
 
 Hunter rejected R235. Its [626-view browser survey](https://github.com/hdog960/Vielward/actions/runs/52860638029) established a technical baseline only. The next decision concerns whether the traveller and the scenery look like they share a world.
 

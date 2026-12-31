@@ -162,12 +162,16 @@ function create(geometry,routeArt){
    const track=(1-smooth(14,69,edge))*(1-smooth(s.line.half-19,s.line.half,s.distance))*(1-s.end);
    const verge=smooth(34,143,edge)*(1-s.end*.47);
    const lit=sat(sun*.94+.17*grit+.12*track);
-   const green=verge*(.5+leaf*.5);
+   // Broad, interlocking areas of dry grass and moss, independent of tile
+   // boundaries. The warm running surface keeps its existing wear mask.
+   const grass=noise(x-y*.42,y+x*.19,187,35);
+   const green=verge*(.22+leaf*.29+grass*.51);
+   const straw=verge*sat((.92-grass)*1.22)*(.38+.62*sun);
    const k=(j*side+i)*4;
-   p[k]=24+lit*(161-62*green)+track*53+grit*19;
-   p[k+1]=39+lit*101+track*32+green*20+grit*17;
-   p[k+2]=53+lit*20+track*19+green*5+grit*10;
-   p[k+3]=s.weight*(39+38*verge+37*(1-lit)+track*56+21*grit)
+   p[k]=24+lit*(161-74*green)+track*53+grit*19+straw*36;
+   p[k+1]=39+lit*101+track*32+green*33+grit*17+straw*12;
+   p[k+2]=53+lit*20+track*19+green*3+grit*10-straw*11;
+   p[k+3]=s.weight*(39+39*verge+(37-16*verge)*(1-lit)+track*56+21*grit)
    }
   }
   c.putImageData(data,0,0);
@@ -193,8 +197,39 @@ function create(geometry,routeArt){
   }
   ctx.restore()
  }
- // Broad, irregular banks share the light field with their small blades.
- // Draw the same group at the edge of both chunks, never randomize per tile.
+ // Open grass carries individual seed heads and dry leaves, without a
+ // coloured backing. Dense flowering plants stay at real tree and rock feet.
+ const blades=new Map();
+ function grasses(variant){
+  if(blades.has(variant))return blades.get(variant);
+  const img=canvas(96,60),c=img.getContext("2d");
+  const r=i=>random(variant,i,65);
+  const dry=variant>=12,tones=dry?["#443b26","#998448","#c5a85c","#f1cf83"]:
+   ["#223222","#637035","#96a24d","#d1bd69"];
+  for(let i=0;i<13;i++){
+   const n=i*30,u=12+r(n)*69,v=22+r(n+1)*32;
+   const growth=(.46+.54*r(n+2))*(1-Math.abs(48-u)*.015);
+   for(let j=0;j<5;j++){
+    const x=u+(r(n+4+j)-.5)*15,y=v+r(n+9+j)*5;
+    const h=(6+r(n+14+j)*13)*growth,dx=(r(n+19+j)-.38)*h;
+    c.fillStyle=tones[j<2?0:j<4?1:2];
+    c.beginPath();c.moveTo(x-1.2,y);c.quadraticCurveTo(x+dx*.25,y-h*.71,x+dx,y-h);
+    c.quadraticCurveTo(x+dx*.48+1,y-h*.68,x+1,y);c.fill();
+    if(j===4&&r(n+26)>.68){c.fillStyle=tones[3];c.fillRect(x+dx-1,y-h-2,1.8,3)}
+   }
+   if(r(n+25)>.64){
+    c.fillStyle=r(n+27)>.5?"#b98449":"#ceac61";c.beginPath();
+    c.ellipse(u+4,v,2+r(n+28)*3,1.35,r(n+29)*3,0,6.29);c.fill()
+   }
+   if(variant%5===1&&r(n+26)>.76){
+    c.strokeStyle=tones[1];c.lineWidth=1.75;c.beginPath();c.moveTo(u,v);
+    c.quadraticCurveTo(u,v-13,u+7,v-20);c.stroke();
+    c.fillStyle=dry?"#ffe097":"#f3e5bc";
+    c.fillRect(u+4,v-21,6,2.5);c.fillRect(u+6,v-23,2.5,6)
+   }
+  }
+  blades.set(variant,img);return img
+ }
  function* paintBanks(ctx,bounds){
   if(!near(bounds))return;
   // Cold starts used to build every understorey variant in one frame.
@@ -203,20 +238,24 @@ function create(geometry,routeArt){
    for(let k=i;k<i+3;k++)herbPatch(k);
    yield
   }
-  const cell=78;
-  for(let j=Math.floor((bounds[1]-220)/cell);j<=Math.floor((bounds[3]+220)/cell);j++)
-   for(let i=Math.floor((bounds[0]-220)/cell);i<=Math.floor((bounds[2]+220)/cell);i++){
+  const cell=39,s={};
+  for(let j=Math.floor((bounds[1]-60)/cell);j<=Math.floor((bounds[3]+60)/cell);j++){
+   if(j%12===0)yield;
+   ctx.save();ctx.imageSmoothingEnabled=true;
+   for(let i=Math.floor((bounds[0]-60)/cell);i<=Math.floor((bounds[2]+60)/cell);i++){
     const x=(i+random(i,j,31))*cell,y=(j+random(i,j,32))*cell;
-    const s=locate(x,y,{});
-    if(s.distance<95||s.distance>610||s.end>.84)continue;
-    const mass=noise(x,y,167,35),seed=random(i,j,45);
-    if(mass<.28+seed*.35)continue;
-    const size=122+random(i,j,38)*106,alpha=s.weight*(.51+.44*light(x,y));
-    if(geometry.nearRoad(x,y,undefined,24)||geometry.waterFootprintAt(x,y,size*.5))continue;
-    pool(ctx,x,y,size*.67,size*.39,"47,77,39",.57*alpha);
-    herbs(ctx,x,y,size,random(i,j,42),alpha);
-    if(mass>.50)herbs(ctx,x+size*(seed-.48)*.70,y+size*.085,size*.66,random(i,j,46),alpha)
+    locate(x,y,s);
+    if(!s.weight||s.distance<s.line.half+10||s.wear<72||s.end>.96)continue;
+    const mass=noise(x-y*.42,y+x*.19,187,35),seed=random(i,j,45);
+    const cover=mass*.61+noise(x+y*.4,y,59,54)*.39;
+    if(cover<seed*.78||geometry.waterFootprintAt(x,y,38)||geometry.nearRoad(x,y,undefined,18))continue;
+    const size=34+cover*37+random(i,j,38)*28;
+    ctx.globalAlpha=s.weight*(1-s.end)*(.30+.39*light(x,y))*(.55+.6*cover);
+    const key=Math.floor(random(i,j,42)*12)+(mass+.29*seed<.62?12:0);
+    ctx.drawImage(grasses(key),x-size*.5,y-size*.34,size,size*.625)
    }
+   ctx.restore()
+  }
  }
  const actors=new Map();
  function shadowActor(ctx,player,state){

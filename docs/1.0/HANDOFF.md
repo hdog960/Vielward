@@ -1,5 +1,15 @@
 # Development handoff
 
+## R237 woodland spacing and open grass
+
+Follow the R236 route below. One third of the way up the second leg, two oaks used the same painting 629 units apart across the x = 40500 tile boundary. The left oak still uses the original painting. The right tree has a different trunk, fork and crown. The canopy now reveals the face and shoulders while leaving low branches in front of the boots.
+
+Greenwood and Greenwood Falls use 24 original silhouettes and 32 branching forms built from existing artwork. The offline layout reserves a minimum of 1,500 world units plus a screen overlap check including crown extents. It covers 4,379 solid tree roots and checks 151,136 neighbouring pairs, 107,759 across tile boundaries. Colour, reflection and scale do not count as different forms. Rebuild with `node scripts/woodland_layout.cjs --write` after editing the root sources. Run `node tests/woodland_spacing.test.js` to check the table, artwork selection, collision and both depth passes.
+
+Only the original two legs get the revised grass. The light field blends drier and greener soil. Small unbacked blades, seeds and leaves replace isolated dark pools and flowering clumps on open ground. Full planting remains beside physical roots and rocks. No movement, save or topology changes. Hunter’s decision is pending.
+
+The R237 offline Chrome walk at 844 × 390 took 74.57 seconds with 4,375 measured intervals, a median of 16.7 ms and a 95th percentile of 18.0 ms. Five pauses exceeded 100 ms, with a maximum of 341.7 ms near the Hearth. R236 also had five pauses. Both walks preserved the campaign save and had no missing terrain frames. Software rendering on the desktop does not establish physical phone performance.
+
 ## R236 woodland light and depth
 
 Hunter rejected R235 because the scenery looked pasted onto the land. The game’s own woodland reference, `assets/wilds_clean.jpg`, informed the separation between cool shade, warmer worn soil and undergrowth reaching across the rock edges. The reference never becomes a background in the live world.

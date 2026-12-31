@@ -772,7 +772,7 @@ function loadFallsCrowns(){
  }
  fallsCrownAtlas=canvas;return canvas
 }
-function create({footprint,geometry,model,composedLookout=false,paintRootBed,forestLight}={}){
+function create({footprint,geometry,model,composedLookout=false,paintRootBed,forestLight,sheets}={}){
  if(!footprint||!geometry)throw Error("Greenwood art requires physical source geometry");
  loadPainted();
  const forest=(x,y)=>["greenwood","greenwood_falls"].includes(
@@ -835,26 +835,34 @@ function create({footprint,geometry,model,composedLookout=false,paintRootBed,for
   [SOUTH_TREE_EXTENTS,SOUTH_TREE_WIDTH,SOUTH_TREE_HEIGHT,SOUTH_TREE_FOOT]
  ];
  const treeProfiles=new WeakMap();
- function woodlandProfile(o){
-  if(treeProfiles.has(o))return treeProfiles.get(o);
-  if(!composedLookout||!hermitTrees||!eastHearthTrees||!southernTrees||!o.solid||
-     (o.kind!=="oak"&&o.kind!=="pine")||!forest(o.x,o.y))return null;
+ const forms=composedLookout&&window.VeilwardTreeForms?.make({...sheets,wood:woodlandScenery,
+  hermit:hermitTrees,east:eastHearthTrees,south:southernTrees});
+ function nativeFrame(o,row,sample){
   const gx=Math.floor(o.x/220),gy=Math.floor(o.y/220);
-  const sample=hash(o.x,o.y,944);
   const southern=nearSouthernTrail(o);
   const palette=southern?[2,2,1,2,0]:nearHermitTrail(o)?[0,1,0,0,1]:
    nearEastHearthTrail(o)?[1,1,0,1,0]:[0,1,0,1,2];
   const family=palette[(gx+2*gy+Math.floor(sample*2))%palette.length];
   const [extents,sw,sh,foot]=profiles[family];
-  const row=o.kind==="pine"?1:0,column=(gx+gy+Math.floor(hash(o.x,o.y,449)*2))%2;
+  const column=(gx+gy+Math.floor(hash(o.x,o.y,449)*2))%2;
   const cell=row*2+column,[width,height]=extents[cell];
+  return {image:family===0?hermitTrees:family===1?eastHearthTrees:southernTrees,
+   sx:column*sw,sy:row*sh,sw,sh,foot,width,height,
+   pivot:family===2&&cell===0?405:sw*.5,key:family*4+cell}
+ }
+ function woodlandProfile(o){
+  if(treeProfiles.has(o))return treeProfiles.get(o);
+  if(!composedLookout||!hermitTrees||!eastHearthTrees||!southernTrees||!o.solid||
+     (o.kind!=="oak"&&o.kind!=="pine")||!forest(o.x,o.y))return null;
+  const row=o.kind==="pine"?1:0,sample=hash(o.x,o.y,944);
+  const key=window.VeilwardWoodlandLayout?.[o.id];
+  const frame=forms&&Number.isInteger(key)?forms.get(key):nativeFrame(o,row,sample);
+  const {width,height}=frame;
   const elder=o.authoredGrove?(row?1.08:1.20):1;
   const amount=forestLight?.weight(o.x,o.y)||0;
   const growth=1+amount*(o.id?.startsWith("hearth_root") ? .075 : .18+.29*hash(o.x,o.y,324));
   const scale=growth*o.radius*elder*Math.min((row?4.6:5.4)/width,(row?7.6:7)/height)*(.83+sample*.17);
-  const profile={image:family===0?hermitTrees:family===1?eastHearthTrees:southernTrees,
-   sx:column*sw,sy:row*sh,sw,sh,foot,scale,flip:hash(o.x,o.y,436)<.5,
-   pivot:family===2&&cell===0?405:sw*.5,key:family*4+cell,amount,growth};
+  const profile={...frame,scale,flip:hash(o.x,o.y,436)<.5,amount,growth};
   treeProfiles.set(o,profile);
   return profile
  }
@@ -874,7 +882,9 @@ function create({footprint,geometry,model,composedLookout=false,paintRootBed,for
  // Only the buried tips of the painted roots dissolve into the forest bed.
  const graded=new Map();
  function underCanopy(tree){
-  if(graded.has(tree.key))return graded.get(tree.key);
+  if(graded.has(tree.key)){
+   const hit=graded.get(tree.key);graded.delete(tree.key);graded.set(tree.key,hit);return hit
+  }
   const img=document.createElement("canvas");
   const w=img.width=448,h=img.height=Math.round(448*tree.sh/tree.sw);
   const c=img.getContext("2d"),foot=h*tree.foot/tree.sh;
@@ -892,6 +902,7 @@ function create({footprint,geometry,model,composedLookout=false,paintRootBed,for
   floor.addColorStop(0,"#fff");floor.addColorStop(.6,"rgba(255,255,255,.82)");
   floor.addColorStop(1,"rgba(255,255,255,0)");
   c.fillStyle=floor;c.fillRect(0,0,w,h);
+  if(graded.size>=24)graded.delete(graded.keys().next().value);
   graded.set(tree.key,img);return img
  }
  // Cast shade onto the finished path and verge before drawing solid props
@@ -976,13 +987,16 @@ function create({footprint,geometry,model,composedLookout=false,paintRootBed,for
   const image=underCanopy(profile);
   if(!actor)return image;
   if(!overlap){overlap=document.createElement("canvas");overlap.width=448;overlap.height=540}
+  if(overlap.height<image.height)overlap.height=image.height;
   const c=overlap.getContext("2d"),scale=image.width/(profile.sw*profile.scale);
   const x=profile.pivot*image.width/profile.sw+(actor.x-o.x)*scale*(profile.flip?-1:1);
-  const y=profile.foot*image.height/profile.sh+(actor.y-o.y-56)*scale;
+  // Reveal the face and shoulders. Keep bark and low branches in front
+  // of the feet so the traveller never appears to stand on a bough.
+  const y=profile.foot*image.height/profile.sh+(actor.y-o.y-92)*scale;
   c.clearRect(0,0,overlap.width,overlap.height);c.drawImage(image,0,0);
-  c.save();c.translate(x,y);c.scale(99*scale,137*scale);
+  c.save();c.translate(x,y);c.scale(69*scale,86*scale);
   const clear=c.createRadialGradient(0,0,0,0,0,1);
-  clear.addColorStop(0,"rgba(0,0,0,.91)");clear.addColorStop(.44,"rgba(0,0,0,.78)");
+  clear.addColorStop(0,"rgba(0,0,0,.81)");clear.addColorStop(.44,"rgba(0,0,0,.63)");
   clear.addColorStop(1,"rgba(0,0,0,0)");
   c.globalCompositeOperation="destination-out";c.fillStyle=clear;c.fillRect(-1,-1,2,2);c.restore();
   return overlap

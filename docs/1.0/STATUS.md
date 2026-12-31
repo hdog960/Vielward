@@ -1,6 +1,6 @@
 # Veilward road to 1.0
 
-**R236 · December 30, 2026 · Awaiting Hunter’s review.** Hunter rejected R235 because the scenery looked pasted onto land. This [two-leg woodland study](HANDOFF.md#r236-woodland-light-and-depth) covers Greenwood Falls to Greenwood Hearth. Broader rollout and later phases remain on hold. Strict roadmap qualification stays at 5%. Public Pages remains R230.
+**R237 · December 30, 2026 · Awaiting Hunter’s review.** Hunter rejected R236 for repeated neighbouring trees and dark patches in open grass. The [woodland revision](HANDOFF.md#r237-woodland-spacing-and-open-grass) keeps the same roots and paths and changes the tree selection, ground cover and canopy overlap. Broader rollout and later phases remain on hold. Strict roadmap qualification stays at 5%. Public Pages remains R230.
 
 **Development candidate R235 · December 30, 2026.** Starting commit `b56a76b` already contained R233. R234 fixes first-install navigation. R235 revises the playable Greenwood, Falls and Mossmere approaches. The [walk and verification notes](HANDOFF.md#r235-woodland-traversal) cover a local development build. R232 remains the last recorded private gallery and public Pages stays on R230. The visual checkpoint is open. Qualification stays at 5%.
 
