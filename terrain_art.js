@@ -2210,13 +2210,14 @@ function create(model,geometry,options={}){
    paintShoreArtwork(ctx,bounds);
    hollowreach?.paintFrostbridgeShore?.(ctx,bounds);
    hollowreach?.paintVerges(ctx,bounds);
-   woodland?.paintVerges(ctx,bounds,!!mossmereFloor.source.image);
+   woodland?.paintVerges(ctx,bounds,!!mossmereFloor.source.image,illustration?.forestLight);
    drawGameplayGround(ctx,bounds,"village-court");
    if(raster)raster.drawVillageGround(ctx,bounds,setpieces?.objects||[]);
    if(routeArt)routeArt.draw(ctx,bounds);else drawRoads(ctx,bounds);
    // Actual boots have walked the original snowy roads; never stamp false paths.
    if(!routeArt?.naturalTreads&&raster?.drawWinterFootpaths)raster.drawWinterFootpaths(ctx,bounds);
    yield;
+   if(illustration?.drawForestLight)yield* illustration.drawForestLight(ctx,bounds);
    if(illustration)illustration.drawFeatures(ctx,bounds,!!raster?.drawWinterScene);
    else if(footprint)footprint.drawScenery(ctx,bounds);
    if(setpieces)setpieces.draw(ctx,bounds,o=>!!raster?.handlesSetpiece(o));

@@ -280,6 +280,7 @@ function renderWorldPreview(){
  g.translate(-Math.floor(view.camera.x),-Math.floor(view.camera.y));
  const spriteState={...p,facing:s.player.facing,moving:s.player.moving,step:s.player.step,
   attackV:0,castV:0,dodgeV:0};
+ s.forestLight?.shadowActor(g,s.player,spriteState);
  if(!window.VeilwardArt?.actor?.(g,s.player.x,s.player.y,"human",s.player.step,0,spriteState)){
   g.fillStyle="#2c3642";g.fillRect(s.player.x-10,s.player.y-37,20,37);
   g.fillStyle="#bd9b75";g.fillRect(s.player.x-6,s.player.y-50,12,13);

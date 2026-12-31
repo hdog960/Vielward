@@ -482,6 +482,7 @@ function create(model,geometry,options={}){
      const length=Math.min(62+hash(index,seed,302)*28,reach+width);
      const half=Math.min(width,Math.sqrt(Math.max(0,(radius-4)**2-Math.max(0,length-reach)**2))-Math.abs(offset));
      const fade=clamp(Math.min(distance,road.total-distance)/270,.22,1);
+     sample.offset=offset;
      sample.imprint={cell:soils[soil],variant:Math.floor(hash(index,seed,304)*4),
       angle:Math.atan2(dy,dx),length,half,opacity:(.13+.59*lane.wear)*(.58+.42*hash(index,seed,305))*fade};
     }
@@ -1260,6 +1261,7 @@ function create(model,geometry,options={}){
   climatePaths:!!climate,authoredWinterRoads:!!raster,waterCrossingOnly:true,
   sourceWoodlandTrails:roads.filter(woodlandEdge).length,greenwoodTrailR29:true,fallsMossStoneAscentR35b:true}}
  return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,draw,drawDebug,drawFrostbridgeForeground,
+  woodlandTread:id=>treads.get(id)?.[0]?.imprint?treads.get(id):null,
   get naturalTreads(){return !!materialTiles&&typeof DOMMatrix!=="undefined"}}
 }
 window.VeilwardRoutes={version:VERSION,create,deckTypes,loadMaterials,

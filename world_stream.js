@@ -76,8 +76,10 @@ function create(model,options={}){
    window.VeilwardRoutes.create(model,geometry,{climate,raster,hollowreach,woodland,composedCourt:composedGround}):null;
  const setpieces=geometry&&footprint&&climate&&window.VeilwardSetpieces?
    window.VeilwardSetpieces.create(model,geometry,{footprint,climate,raster}):null;
+ const forestLight=composedGround&&geometry&&woodland?.routeFloorReady?
+   window.VeilwardForestLight?.create(geometry,routeArt):null;
  const illustration=geometry&&footprint&&climate&&window.VeilwardIllustration?
-   window.VeilwardIllustration.create(model,geometry,{footprint,climate,setpieces,raster,
+   window.VeilwardIllustration.create(model,geometry,{footprint,climate,setpieces,raster,forestLight,
     composedLookout:composedGround}):null;
  const art=options.terrainArt||(geometry&&window.VeilwardTerrainArt?
    window.VeilwardTerrainArt.create(model,geometry,{canvasFactory:factory,footprint,climate,routeArt,illustration,setpieces,raster,hollowreach,woodland,
@@ -470,7 +472,7 @@ function create(model,options={}){
   hollowreachRaster:raster?.stats()??null,
   climate:climate?.sample(player.x,player.y)??null,
   terrainArt:art?.diagnostics?.()??null}}
- return{version:VERSION,model,geometry,footprint,climate,routeArt,setpieces,raster,illustration,art,player,camera,size,width,height,move,framing,render,renderDebug,renderForeground,jumpToNode,
+ return{version:VERSION,model,geometry,footprint,climate,routeArt,setpieces,raster,illustration,art,forestLight,player,camera,size,width,height,move,framing,render,renderDebug,renderForeground,jumpToNode,
   warm,prepareGround,prepareNodeGround,cells,blocked,nearbyInteraction,regionName,stats,
   clearCache,
   tile:(col,row)=>cache.get(chunkId(col,row))||null}

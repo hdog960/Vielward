@@ -363,12 +363,21 @@ function create(geometry,footprint){
   const [x,y]=nodes.get("falls_overlook");
   if(visible(x,y,395,bounds))stamp(ctx,TERRACE,x+62,y+27,702,385,-.12);
  }
- function paintVerges(ctx,bounds,nativeOuterBank=false){
+ function paintVerges(ctx,bounds,nativeOuterBank=false,forestLight){
   for(const {x,y,width,cell,angle,flip} of shelfArt){
    if(!visible(x,y,width*.75,bounds))continue;
    const size=cell===2?width*.57:width*.78;
    const bed=floorBrush(4,cell);
    if(bed)ctx.drawImage(bed,x-size*.69,y-size*.32,size*1.38,size*.77);
+   if(forestLight?.weight(x,y)>.15){
+    const {contactImage,pool,herbs}=window.VeilwardForestLight;
+    const img=contactImage(atlas,cell*SHELF_WIDTH,1088,SHELF_WIDTH,SHELF_HEIGHT);
+    const w=size*.86,h=w*SHELF_HEIGHT/SHELF_WIDTH;
+    pool(ctx,x+w*.1,y+h*.18,w*.56,h*.46,"15,25,37",.69);
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(flip?-1:1,1);
+    ctx.imageSmoothingEnabled=true;ctx.drawImage(img,-w*.5,-h*.5,w,h);
+    herbs(ctx,w*.17,h*.23,w*.84,(cell+.5)/4,.86);ctx.restore();continue
+   }
    stamp(ctx,[cell*SHELF_WIDTH,1088,SHELF_WIDTH,SHELF_HEIGHT],x,y,size,
     size*SHELF_HEIGHT/SHELF_WIDTH,angle,flip)
   }

@@ -1,5 +1,15 @@
 # Development handoff
 
+## R236 woodland light and depth
+
+Hunter rejected R235 because the scenery looked pasted onto the land. The game’s own woodland reference, `assets/wilds_clean.jpg`, informed the separation between cool shade, warmer worn soil and undergrowth reaching across the rock edges. The reference never becomes a background in the live world.
+
+R236 limits the treatment to the two original legs from `falls_overlook` through `greenwood_south` to `greenwood_hearth`. Enter Hollowreach, choose Explore the Overworld Preview from the menu, then reopen the menu and select the world map and Greenwood Falls. Walk north-northwest, then northeast. Check the first rocky bank, the fork, the trees before the slate outcrop, the oak canopy and the cottage.
+
+`world_forest_light.js` samples existing tread offsets. The terrain painter applies the light after the path, then casts crown shadows across it. Each tree’s ground shade, shaded sprite and foreground leaves use one physical root. A small feathered area around the hero preserves visibility behind branches. The hero casts a projected shadow derived from the approved animation frame. Ground and plant artwork is cached in memory. The new field is generated in four strips per 1,500-unit tile and the first undergrowth cache is built in small batches. The game still uses the original collision, assets, controls and save format.
+
+In separate offline desktop Chrome 159 runs, 844 × 390, using software rendering and touch input on the visible stick, R235 took 74.17 seconds and R236 took 74.73 seconds. R236 recorded 4,374 frame intervals with an 18.1 ms 95th percentile, five pauses over 100 ms and a 348.7 ms maximum. R235 recorded 18.0 ms, three and 332.8 ms respectively. Both retained the saved quest and reported no missing terrain. The initial R236 sample before batching had five pauses as well. Review the arrival, the Falls ascent, the fork and the Hearth approach for stalls. These tests do not establish iPhone performance.
+
 ## R235 woodland traversal
 
 Development started from `b56a76b4362323365becc8af8c53911e2c23a2d2` (R233). The private R232 gallery below predates that commit. The original public shortcut stays on R230. Hunter's overworld decision is pending.

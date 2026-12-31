@@ -772,7 +772,7 @@ function loadFallsCrowns(){
  }
  fallsCrownAtlas=canvas;return canvas
 }
-function create({footprint,geometry,model,composedLookout=false,paintRootBed}={}){
+function create({footprint,geometry,model,composedLookout=false,paintRootBed,forestLight}={}){
  if(!footprint||!geometry)throw Error("Greenwood art requires physical source geometry");
  loadPainted();
  const forest=(x,y)=>["greenwood","greenwood_falls"].includes(
@@ -849,10 +849,12 @@ function create({footprint,geometry,model,composedLookout=false,paintRootBed}={}
   const row=o.kind==="pine"?1:0,column=(gx+gy+Math.floor(hash(o.x,o.y,449)*2))%2;
   const cell=row*2+column,[width,height]=extents[cell];
   const elder=o.authoredGrove?(row?1.08:1.20):1;
-  const scale=o.radius*elder*Math.min((row?4.6:5.4)/width,(row?7.6:7)/height)*(.83+sample*.17);
+  const amount=forestLight?.weight(o.x,o.y)||0;
+  const growth=1+amount*(o.id?.startsWith("hearth_root") ? .075 : .18+.29*hash(o.x,o.y,324));
+  const scale=growth*o.radius*elder*Math.min((row?4.6:5.4)/width,(row?7.6:7)/height)*(.83+sample*.17);
   const profile={image:family===0?hermitTrees:family===1?eastHearthTrees:southernTrees,
    sx:column*sw,sy:row*sh,sw,sh,foot,scale,flip:hash(o.x,o.y,436)<.5,
-   pivot:family===2&&cell===0?405:sw*.5,key:family*4+cell};
+   pivot:family===2&&cell===0?405:sw*.5,key:family*4+cell,amount,growth};
   treeProfiles.set(o,profile);
   return profile
  }
@@ -867,6 +869,64 @@ function create({footprint,geometry,model,composedLookout=false,paintRootBed}={}
   c.globalCompositeOperation="source-in";c.fillStyle="#151b20";c.fillRect(0,0,112,120);
   silhouettes.set(tree.key,canvas);
   return canvas
+ }
+ // Keep a bounded set of native crowns with cool reflected ground light.
+ // Only the buried tips of the painted roots dissolve into the forest bed.
+ const graded=new Map();
+ function underCanopy(tree){
+  if(graded.has(tree.key))return graded.get(tree.key);
+  const img=document.createElement("canvas");
+  const w=img.width=448,h=img.height=Math.round(448*tree.sh/tree.sw);
+  const c=img.getContext("2d"),foot=h*tree.foot/tree.sh;
+  c.imageSmoothingQuality="high";
+  c.drawImage(tree.image,tree.sx,tree.sy,tree.sw,tree.sh,0,0,w,h);
+  c.globalCompositeOperation="source-atop";
+  const light=c.createLinearGradient(0,0,0,foot);
+  light.addColorStop(0,"rgba(255,213,110,.13)");
+  light.addColorStop(.42,"rgba(63,89,64,.09)");
+  light.addColorStop(.76,"rgba(18,42,55,.28)");
+  light.addColorStop(1,"rgba(23,39,44,.49)");
+  c.fillStyle=light;c.fillRect(0,0,w,h);
+  c.globalCompositeOperation="destination-in";
+  const floor=c.createLinearGradient(0,foot-h*.075,0,foot+h*.036);
+  floor.addColorStop(0,"#fff");floor.addColorStop(.6,"rgba(255,255,255,.82)");
+  floor.addColorStop(1,"rgba(255,255,255,0)");
+  c.fillStyle=floor;c.fillRect(0,0,w,h);
+  graded.set(tree.key,img);return img
+ }
+ // Cast shade onto the finished path and verge before drawing solid props
+ // and actors. A road limits planting, but it cannot stop a crown shadow.
+ function paintCastShadows(ctx,bounds){
+  const {pool,herbs}=window.VeilwardForestLight;
+  // The root queries also clip to their input rectangle after enumeration.
+  // Include off-tile trunks whose cast reaches the current ground.
+  const reach=[bounds[0]-960,bounds[1]-620,bounds[2]+640,bounds[3]+510];
+  const roots=[...footprint.cells(reach,0),...footprint.groves(reach,0)];
+  for(const solid of geometry.solids){
+   if(!["tree-trunk","pine-trunk"].includes(solid.material))continue;
+   roots.push({x:solid.cx,y:solid.cy,radius:solid.radius,id:solid.id,solid:true,
+    kind:solid.material==="tree-trunk"?"oak":"pine"})
+  }
+  const seen=new Set();
+  for(const root of roots){
+   const {x,y,radius:r}=root;
+   if(!root.solid||!root.id||seen.has(root.id)||x<reach[0]||x>reach[2]||y<reach[1]||y>reach[3])continue;
+   seen.add(root.id);
+   const tree=woodlandProfile(root);
+   if(!tree?.amount)continue;
+   const {scale,sw,sh,pivot,foot,amount}=tree;
+   const seed=hash(x,y,252),size=r*tree.growth;
+   ctx.save();ctx.globalAlpha=amount;ctx.imageSmoothingEnabled=true;
+   pool(ctx,x+size*1.25,y+size*.58,size*4.9,size*2.65,"16,31,45",.39);
+   ctx.save();ctx.translate(x,y);ctx.transform(tree.flip?-.84:.84,0,-.59,-.31,0,0);
+   ctx.globalAlpha*=.24+.18*forestLight.light(x,y);
+   ctx.drawImage(crownShade(tree),-pivot*scale,-foot*scale,sw*scale,sh*scale);
+   ctx.restore();
+   pool(ctx,x,y,size*2.5,size*.87,"10,18,26",.88);
+   herbs(ctx,x-size*.93,y+size*.03,size*3.47,seed);
+   herbs(ctx,x+size*.92,y-size*.11,size*3.21,hash(x,y,611));
+   ctx.restore()
+  }
  }
  function paintGroveFloor(ctx,root,tree){
   const {x,y,radius:r}=root;
@@ -886,7 +946,7 @@ function create({footprint,geometry,model,composedLookout=false,paintRootBed}={}
   // Cast the painted crown away from the upper-left light. The projection
   // pivots at the same trunk foot as the live actor-depth pass.
   const size=Math.min(tree.scale,reach/(tree.sw*.43+tree.sh*.57));
-  ctx.save();ctx.globalAlpha=.32;
+  ctx.save();ctx.globalAlpha=.32*(1-tree.amount);
   ctx.transform(tree.flip?-.72:.72,0,-.44,-.26,0,0);
   ctx.drawImage(crownShade(tree),-tree.pivot*size,-tree.foot*size,tree.sw*size,tree.sh*size);
   ctx.restore();
@@ -909,7 +969,25 @@ function create({footprint,geometry,model,composedLookout=false,paintRootBed}={}
    -width*.5,-foot*scale,width,height);
   ctx.restore();return true
  }
- function paintFeature(ctx,o){
+ // Ease only the leaves crossing the traveller. The root and the outer
+ // canopy remain opaque when the player passes behind a trunk.
+ let overlap;
+ function actorWindow(profile,o,actor){
+  const image=underCanopy(profile);
+  if(!actor)return image;
+  if(!overlap){overlap=document.createElement("canvas");overlap.width=448;overlap.height=540}
+  const c=overlap.getContext("2d"),scale=image.width/(profile.sw*profile.scale);
+  const x=profile.pivot*image.width/profile.sw+(actor.x-o.x)*scale*(profile.flip?-1:1);
+  const y=profile.foot*image.height/profile.sh+(actor.y-o.y-56)*scale;
+  c.clearRect(0,0,overlap.width,overlap.height);c.drawImage(image,0,0);
+  c.save();c.translate(x,y);c.scale(99*scale,137*scale);
+  const clear=c.createRadialGradient(0,0,0,0,0,1);
+  clear.addColorStop(0,"rgba(0,0,0,.91)");clear.addColorStop(.44,"rgba(0,0,0,.78)");
+  clear.addColorStop(1,"rgba(0,0,0,0)");
+  c.globalCompositeOperation="destination-out";c.fillStyle=clear;c.fillRect(-1,-1,2,2);c.restore();
+  return overlap
+ }
+ function paintFeature(ctx,o,actor){
   if(!o||!forest(o.x,o.y))return false;
   const falls=footprint.regionAt(o.x,o.y)?.id==="greenwood_falls";
   const stone=o.kind==="boulder"||falls&&o.kind==="snowstone";
@@ -935,7 +1013,12 @@ function create({footprint,geometry,model,composedLookout=false,paintRootBed}={}
     const {image,sx,sy,sw,sh,pivot,foot,scale,flip}=profile;
     ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(o.x,o.y);
     ctx.scale(flip?-1:1,1);
-    ctx.drawImage(image,sx,sy,sw,sh,-pivot*scale,-foot*scale,sw*scale,sh*scale);
+    if(profile.amount>.1){
+     const crown=actorWindow(profile,o,actor);
+     ctx.drawImage(crown,0,0,448,Math.round(448*sh/sw),-pivot*scale,-foot*scale,sw*scale,sh*scale);
+     const side=hash(o.x,o.y,662)>.5?-1:1;
+     window.VeilwardForestLight.herbs(ctx,side*r*.71,r*.17,r*1.95,hash(o.x,o.y,339),profile.amount);
+    }else ctx.drawImage(image,sx,sy,sw,sh,-pivot*scale,-foot*scale,sw*scale,sh*scale);
     ctx.restore();return true
    }
    if(nearHermitTrail(o))return paintNativeTree(ctx,o,w,h,hermitTrees,HERMIT_TREE_EXTENTS,
@@ -3457,7 +3540,7 @@ const profile=(Math.floor(o.segment*1.618)+Math.floor(o.step/11)*2+(o.side>0?3:0
   namedHabitatAnchors:habitatAnchors.map(h=>h.id),
   paintedAssetReady:!!painted,paintedAssetPixels:PAINTED_SIZE,
   paintedAssetKinds:4,paintedAssetError:paintedError}}
- return{load,stamp,paintFeature,usesCloseNativeTree,paintForestFloor,paintRootedForestEdge,paintRoadVerges,paintRootedUnderstory,paintLandmarkHabitat,paintCanopyLinks,paintHearthEdgeBoughs,paintHearthUpperForest,paintForegroundCanopy,paintFallsRiverBanks,paintFallsOverlook,paintFallsRootedGorge,paintFallsCanopyBoughs,paintFallsComposedGround,paintFallsEscarpmentFloor,paintFallsRiverNativeLedges,fallsRockCandidates,fallsBankSources:()=>sourceFallsBanks().map(o=>({...o})),stats}
+ return{load,stamp,paintFeature,usesCloseNativeTree,woodlandProfile,paintCastShadows,paintForestFloor,paintRootedForestEdge,paintRoadVerges,paintRootedUnderstory,paintLandmarkHabitat,paintCanopyLinks,paintHearthEdgeBoughs,paintHearthUpperForest,paintForegroundCanopy,paintFallsRiverBanks,paintFallsOverlook,paintFallsRootedGorge,paintFallsCanopyBoughs,paintFallsComposedGround,paintFallsEscarpmentFloor,paintFallsRiverNativeLedges,fallsRockCandidates,fallsBankSources:()=>sourceFallsBanks().map(o=>({...o})),stats}
 }
 window.VeilwardGreenwoodArt={version:V,load,loadPainted,loadWoodlandScenery,
  get woodlandSceneryReady(){return !!woodlandScenery},get southernTreesReady(){return !!southernTrees},get hermitTreesReady(){return !!hermitTrees},get eastHearthTreesReady(){return !!eastHearthTrees},create,drawWoodlandScenery,

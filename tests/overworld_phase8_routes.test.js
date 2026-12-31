@@ -175,6 +175,41 @@ async function verifyWoodlandWear(){
  renderer.draw(ctx,[0,0,100000,100000]);
  assert.equal(coverage.size,12);
  for(const [id,cells] of coverage)assert.ok(cells.size>=3,"Expected varied footing on "+id);
+ // Exercise the same two interpolated routes as the pilot, including both
+ // edges of a streamed tile. No other region may acquire a light map.
+ const lightSource=fs.readFileSync("world_forest_light.js","utf8");
+ vm.runInNewContext(lightSource,host,{filename:"world_forest_light.js"});
+ const lighting=host.VeilwardForestLight.create(geo,renderer);
+ const pilot=["falls_overlook--greenwood_south","greenwood_south--greenwood_hearth"];
+ let centres=0;
+ for(const id of pilot){
+  const samples=renderer.woodlandTread(id);
+  for(const {x,y,offset} of samples){
+   const p=lighting.locate(x,y,{});
+   assert.equal(p.weight,1);
+   assert.ok(p.wear<.001&&Math.abs(offset)<p.line.half,"Light and original walk must share a centre");
+   centres++;
+  }
+ }
+ assert.equal(lighting.weight(0,0),0);
+ assert.equal(lighting.near([0,0,1500,1500]),false);
+ let pixels;
+ host.document.createElement=()=>({getContext:()=>({
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w}),
+  putImageData:img=>{pixels=img}
+ })});
+ const border=(x,y)=>{
+  const slices=Array.from(lighting.paintFloor(context(),[x,y,x+1500,y+1500]));
+  assert.equal(slices.length,3,"Do not compute the whole field in a single prefetch frame");
+  return pixels
+ };
+ const west=border(39000,34500),east=border(40500,34500),n=west.width;
+ assert.ok(west.data.some((v,k)=>k%4===3&&v>0));
+ for(let y=0;y<n;y++){
+  const a=(y*n+n-2)*4,b=y*n*4;
+  assert.deepEqual(west.data.slice(a,a+8),east.data.slice(b,b+8),"Shared illumination at tile join");
+ }
+ console.log("Woodland light PASS:",centres,"original wear positions and a continuous tile border");
  console.log("Woodland wear PASS:",count,"painted contacts inside 12 unmodified routes");
 }
 verifyWoodlandWear().catch(error=>{console.error(error);process.exitCode=1});

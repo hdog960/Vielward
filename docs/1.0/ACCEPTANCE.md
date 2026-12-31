@@ -1,6 +1,14 @@
 # Recovery acceptance
 
-## R235 review candidate
+## R236 woodland study · decision pending
+
+Hunter rejected R235. Its [626-view browser survey](https://github.com/hdog960/Vielward/actions/runs/52860638029) established a technical baseline only. The next decision concerns whether the traveller and the scenery look like they share a world.
+
+Review both directions of the walk from the Falls overlook through the southern junction to Greenwood Hearth. Watch for repeated flower banks, visible joins in the soil, canopy fading across the whole tree, hard-edged rock bases and a detached cottage foundation. Compare the Wanderer’s shadow to the tree shade as it crosses the track. Check that the fork is still legible when moving. Earlier screenshots of the other regions do not demonstrate this treatment there.
+
+The study preserves the physical roads and source roots. The geometry tests cover 417 points on the two route legs and compare overlapping light samples across two streamed tiles. A full rollout, physical iPhone verification and explicit creator approval remain outstanding.
+
+## R235 rejected candidate
 
 Hunter has not approved the overworld. Review the southern fork, the oak litter, the Hearth tree bases and roof, and the Hermit verge using the five `woodland-walk-*` survey frames and the playable approach described in the [handoff](HANDOFF.md#r235-woodland-traversal). Check that ground scale holds during movement, that the route remains legible where leaf cover interrupts the tread and that the tree bases stay fixed while the Wanderer passes in front and behind. Compare the west trail to Mossmere at fractions .36, .50 and .64. The earlier 615-view R232 gallery is historical evidence.
 

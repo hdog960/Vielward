@@ -185,8 +185,9 @@ function paintFrostbridgeFir(ctx,o,frame){
 function create(model,geometry,options={}){
  const footprint=options.footprint,climate=options.climate,setpieces=options.setpieces||null,raster=options.raster||null,unit=model.worldDesign.worldUnitScale;
  if(!footprint||!climate||!geometry?.roads)throw Error("Illustrated environment requires the actual land, climate and solid sources");
+ const {forestLight}=options;
  const greenwood=window.VeilwardGreenwoodArt?.create({
-  footprint,geometry,climate,model,composedLookout:options.composedLookout,paintRootBed
+  footprint,geometry,climate,model,composedLookout:options.composedLookout,paintRootBed,forestLight
  })||null;
  const anchors=Object.fromEntries(model.nodes.map(n=>[n.id,n.point.map(q=>q*unit)]));
  const hubs=footprint.source.hubs.map(h=>({...h,x:anchors[h.anchor][0],y:anchors[h.anchor][1],r:h.radius*unit}));
@@ -515,6 +516,18 @@ function create(model,geometry,options={}){
    const wet=region==="greenwood_falls"&&o.variant>.43;
    const cell=stone?1:o.kind==="scrub"?0:3;
    const width=o.radius*(stone?2.35:1.69);
+   const sheet=wet?mossVerges:eastHearthVerges;
+   if(sheet&&forestLight?.weight(o.x,o.y)>.15){
+    const {pool,herbs,contactImage}=window.VeilwardForestLight;
+    const scale=width/(wet?mossmereVergeExtents:eastHearthVergeExtents)[cell];
+    const img=contactImage(sheet,cell*VERGE_WIDTH,0,VERGE_WIDTH,VERGE_HEIGHT);
+    pool(ctx,o.x+width*.14,o.y-width*.05,width*.73,width*.29,"13,25,32",.69);
+    ctx.save();ctx.translate(o.x,o.y);ctx.scale(o.variant<.5?-1:1,1);ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(img,-VERGE_WIDTH*scale*.5,-VERGE_FOOT*scale,VERGE_WIDTH*scale,VERGE_HEIGHT*scale);
+    ctx.restore();
+    if(stone)herbs(ctx,o.x+(o.variant<.5?-.28:.28)*width,o.y,width*1.15,o.variant,.89);
+    return true
+   }
    paintPlantContact(ctx,o.x,o.y,width*1.52);
    return paintWoodlandPlant(ctx,o.x,o.y,cell,width,o.variant<.5,wet)
   }
@@ -847,6 +860,23 @@ function create(model,geometry,options={}){
    rect(ctx,x-21,yy+34,41,55,"#28353b");rect(ctx,x+61,yy+15,24,22,"#f0bd77")
   }
  }
+ function* drawForestLight(ctx,bounds){
+  if(!forestLight?.near(bounds))return;
+  yield* forestLight.paintFloor(ctx,bounds);
+  yield;
+  yield* forestLight.paintBanks(ctx,bounds);
+  yield;
+  greenwood?.paintCastShadows(ctx,bounds);
+  for(const o of setpieces?.objects||[]){
+   if(o.kind!=="forest_cottage"||o.anchor!=="greenwood_hearth"||!inView(o.x,o.y,bounds,480))continue;
+   const {x,y}=o,{pool,herbs}=window.VeilwardForestLight;
+   pool(ctx,x+77,y-40,255,118,"17,24,42",.69);
+   pool(ctx,x,y-24,186,63,"14,15,26",.87);
+   pool(ctx,x-19,y+14,116,73,"246,181,82",.37);
+   herbs(ctx,x-117,y-3,158,.55);herbs(ctx,x+118,y-12,156,.3);
+  }
+  yield
+ }
  function drawFeatures(ctx,bounds,skipWinter=false){
   // Both sparse mature props and the new collision-backed young woodland
   // share one painter's order and the same physical root coordinates.
@@ -932,7 +962,8 @@ function create(model,geometry,options={}){
     if(inView(tree.x,tree.y,bounds,250)){paintEastShelfMarker(ctx,tree);count++}
     continue
    }
-   const elder=tree.authoredGrove?(tree.kind==="oak"?1.20:1.08):1;
+   const profile=greenwood.woodlandProfile(tree);
+   const elder=(tree.authoredGrove?(tree.kind==="oak"?1.20:1.08):1)*(profile?.growth||1);
    const w=tree.radius*(tree.kind==="oak"?5.4:4.6)*elder,
      h=tree.radius*(tree.kind==="oak"?7.0:7.6)*elder;
    if(tree.x+w*.5<bounds[0]-35||tree.x-w*.5>bounds[2]+35||
@@ -942,9 +973,12 @@ function create(model,geometry,options={}){
     Math.abs(tree.x-player.x)<w*.50+44&&player.y-100<tree.y-32&&player.y>tree.y-h-15:
     Math.abs(tree.x-player.x)<w*.48+23&&player.y-95<tree.y-h*.30&&player.y>tree.y-h-5);
    ctx.save();
-   // Unlike a static background tree, this entire real tree can fade
-   // while the Wanderer walks *under* its branches. The original
-   // walkable ground now genuinely remains visible under the sprite.
+   // The woodland pilot cuts a feathered window only over the traveller.
+   // Other regions retain their original whole-tree transparency.
+   if(inLeaves&&profile?.amount>.1){
+    greenwood.paintFeature(ctx,tree,player);
+    ctx.restore();count++;continue
+   }
    if(inLeaves){
     const region=footprint.regionAt(tree.x,tree.y)?.id;
     const opacity=closeNativeTree ? .44 : ((region==="greenwood"||region==="greenwood_falls") ? .24 : .56);
@@ -978,7 +1012,7 @@ function create(model,geometry,options={}){
  }
  function stats(){return{version:V,sourceAnchors:hubs.length,collisionSource:"existing footprint & geometry",visualTrees:"tiered pixel boughs",reference:"approved in-repository snowy-village/woodland artwork",changesPhysics:false,worldCompositions:!!setpieces,authoredRasterPilot:!!raster,greenwoodAtlasSprites:greenwood?.stats().totalSprites||0,greenwoodOriginalAnchors:!!greenwood,greenwoodSanctuaryIllustration:!!window.VeilwardGreenwoodSanctuary?.ready,greenwoodActorCanopyDepthR33:true,greenwoodLiveSortedDepthR33b:true,fallsNativeForestR34b:true,fallsOriginalLookoutR36:true,
   composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount,eastHearthVergeCount,woodlandBankCount}}
- return{version:V,drawGround,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,
+ return{version:V,forestLight,drawGround,drawForestLight,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,
   marketFire:fires.get("heatherwood_market"),stats}
 }
 window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,frostbridgeFirFrame,paintFrostbridgeFir,get mossmereAlderReady(){return !!mossAlders},get worldscarTreesReady(){return !!worldscarTrees},get westWorldscarTreesReady(){return !!westWorldscarTrees},get coldpineLodgeSprucesReady(){return !!coldpineLodgeSpruces},get frostbridgeFirsReady(){return !!frostbridgeFirs},get heatherwoodTrackHabitatReady(){return !!heatherwoodTrackHabitat},get westWorldscarStonesReady(){return !!westWorldscarStones},get northwatchBenchStonesReady(){return !!northwatchBenchStones},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get thawlineFieldTreesReady(){return !!thawFieldTrees},get habitatReady(){return !!habitatAtlas},
