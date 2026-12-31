@@ -377,21 +377,23 @@ function create(model,geo,source,options={}){
   }
   return result
  }
- function blocked(x,y,r=10){
-  if(!onLand(x,y))return true;
+ const authoredRoots=[...hearthGroveRoots,...fallsGroveRoots];
+ function solidAt(x,y,r=10){
   const gx=Math.floor(x/span),gy=Math.floor(y/span);
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
    const obj=fieldCell(gx+dx,gy+dy);
-   if(obj?.solid&&Math.hypot(x-obj.x,y-obj.y)<obj.radius+r)return true
+   if(obj?.solid&&Math.hypot(x-obj.x,y-obj.y)<obj.radius+r)return obj
   }
   const cx=Math.floor(x/GROVE_SPAN),cy=Math.floor(y/GROVE_SPAN);
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
    const obj=groveCell(cx+dx,cy+dy);
-   if(obj&&Math.hypot(x-obj.x,y-obj.y)<obj.radius+r)return true
+   if(obj&&Math.hypot(x-obj.x,y-obj.y)<obj.radius+r)return obj
   }
-  for(const o of [...hearthGroveRoots,...fallsGroveRoots])
-   if(Math.hypot(x-o.x,y-o.y)<o.radius+r)return true;
-  return false
+  for(const o of authoredRoots)if(Math.hypot(x-o.x,y-o.y)<o.radius+r)return o;
+  return null
+ }
+ function blocked(x,y,r=10){
+  return !onLand(x,y)||!!solidAt(x,y,r)
  }
  function safePoint(x,y){
   if(!blocked(x,y)&&!geo.blocked(x,y))return{x,y};
@@ -618,7 +620,7 @@ function create(model,geo,source,options={}){
    fallsCompositionTreesR38:fallsGroveRoots.filter(o=>o.authoredFallsFrameR38).length,
    fallsPlaceholderPylonsRemovedR36:true,landmassCollision:true,climateEnabled:!!climate};
  }
- return{version:VERSION,source,climate,onLand,regionAt,fieldCell,cells,groves,blocked,safePoint,draws,drawScenery,drawForeground,debug,stats,
+ return{version:VERSION,source,climate,onLand,regionAt,fieldCell,cells,groves,solidAt,blocked,safePoint,draws,drawScenery,drawForeground,debug,stats,
   featureAt:(x,y)=>fieldCell(Math.floor(x/span),Math.floor(y/span))}
 }
 window.VeilwardFootprint={version:VERSION,validate,create,inside};

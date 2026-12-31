@@ -1,6 +1,18 @@
 # Recovery acceptance
 
-## R237 woodland revision · decision pending
+## R238 movement · technical checks
+
+The [movement checks](HANDOFF.md#how-to-check) address VW-004 and the traversal portions of VW-005 and VW-031. The original report concerns leftward steering on apparently open ground. The regression uses six reproducible sites and the approved ten-anchor corridor. Confirm on iPhone that a straight push crosses dry road edges, a glancing push slides around a tree, the boot stops at bridge rails and holding Inspect with a second finger leaves the stick responsive. These checks do not sign off a public release or the full campaign migration.
+
+## R237 overworld appearance · approved
+
+Hunter approved the reviewed [R237 development build](https://github.com/hdog960/Vielward/commit/c0c23ff145032b00cb39d26e3ccbd695670c5f79) at 7:06 AM CST on December 31, 2026.
+
+> Veilward visual review approved.
+
+This decision satisfies the original Phase 9 checkpoint (VW-034). It authorizes the approved direction for terrain, grounded tree forms and actor depth as movement work begins. The [626-view survey](https://github.com/hdog960/Vielward/actions/runs/52889905814) covers the 12 outdoor regions. The new grass treatment remains specific to the Falls–Hearth walk. Physical iPhone checks and publication are separate decisions.
+
+### Review history
 
 Hunter rejected R236 despite the improved trees. At the bend near (40780, 29698), compare the large oak to the left with the tree at bottom right. Continue uphill across the chunk boundary, then return and walk around the left trunk. The trunk should block movement and occlude the boots when the traveller is behind it. Check the lighter ground at the southern fork for abrupt patches, repeating tufts or excessive empty space.
 
@@ -58,7 +70,7 @@ R176 matches all six paired terrain crops in each of three desktop browser confi
 | VW-010, VW-017, VW-018, VW-021, VW-026, VW-029 | Region-specific ground and landmark paintings are sampled at their actual coordinates. The Hollowreach spruce contact test finds an opaque root over the collidable dry-ground contact. The new Greenwood tree placement uses each sprite’s lower trunk. | Review foliage occlusion and cliff contact from both directions, at daytime and night, and during movement on actual hardware. Palette, path rhythm and scene depth remain subject to creator review. |
 | VW-023, VW-024, VW-033 | Separate runtime views show the established ruined watchtower and Worldscar standing stones, the cave mouth, Mossmere’s actual plinth and both gameplay menus. The inspect positions use their source locations. | Overworld props, legacy quest affordances and future interiors need dedicated playtests and their later mechanics work. |
 | VW-006, VW-007, VW-008, VW-009, VW-013, VW-014, VW-022, VW-027, VW-028, VW-030 | The legacy quest and save continue to pass browser and Node checks. | These items cover later adventure, enemy, sign, interior, loot or economy work. |
-| VW-025, VW-032, VW-034 | The development branch and private live preview provide an exact playable outdoor review. Creator art acceptance is still open. | Later production phases require the explicit overworld approval recorded in the roadmap. |
+| VW-025, VW-032, VW-034 | Hunter approved R237 on December 31, 2026. | Physical iPhone checks and release qualification remain separate. |
 
 ## Revisions after the R94 feedback
 

@@ -167,7 +167,7 @@ function create(model,geometry,options={}){
   }
   return points
  }
- function edgeGuard(x,y,r=10){
+ function railAt(x,y,r=10){
   // The same rail offsets that are actually painted are unwalkable.
   // Open 7% of either approach before the rail begins to avoid blocked landings.
   for(const e of roads){
@@ -177,11 +177,12 @@ function create(model,geometry,options={}){
     const hit=window.VeilwardGeometry.closest(x,y,a,b);
     const t=e.total?(prior+hit.t*len)/e.total:.5;
     if(t<=.07||t>=.93)continue;
-    if(Math.abs(hit.d-rail)<=r+7)return true
+    if(Math.abs(hit.d-rail)<=r+7)return {a,b,len}
    }
   }
   return false
  }
+ function edgeGuard(x,y,r=10){return !!railAt(x,y,r)}
  function palette(x,y){
   if(!climate)return palettes.woodland;
   const c=climate.sample(x,y);
@@ -1260,7 +1261,7 @@ function create(model,geometry,options={}){
  function stats(){return{version:VERSION,...categorized,railGuards:"source-coupled bridge rail clearance",
   climatePaths:!!climate,authoredWinterRoads:!!raster,waterCrossingOnly:true,
   sourceWoodlandTrails:roads.filter(woodlandEdge).length,greenwoodTrailR29:true,fallsMossStoneAscentR35b:true}}
- return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,draw,drawDebug,drawFrostbridgeForeground,
+ return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,railAt,draw,drawDebug,drawFrostbridgeForeground,
   woodlandTread:id=>treads.get(id)?.[0]?.imprint?treads.get(id):null,
   get naturalTreads(){return !!materialTiles&&typeof DOMMatrix!=="undefined"}}
 }

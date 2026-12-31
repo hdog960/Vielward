@@ -1,3 +1,7 @@
+## Current checkpoint · December 31, 2026
+
+Hunter explicitly approved R237 at 7:06 AM CST and authorized the next development milestone. The [decision record](docs/1.0/ACCEPTANCE.md#r237-overworld-appearance--approved) supersedes the earlier Phase 9 holds below. Work on `phase9-road-to-1.0`. The active milestone is original Phase 10 within Road to 1.0 phase 2. Keep public R230 stable. Publication requires separate approval. Preserve the reviewed artwork, real terrain and character footprints, controls, saved progress and offline startup. Physical iPhone testing remains pending.
+
 ## Phase 9 R40 — source-water shoreline blend, native grounded riverbank forest (November 8, 2026)
 
 R39c's gameplay screenshot showed a sharply clipped blue diagonal river despite correct physical water. R40 adds source-aligned 114–286-unit translucent water-to-woodland pigment across the *unchanged* 180-unit Frostbridge River hazard and gives selected verified dry-bank rocks restrained native R18 ground ferns. Both original river sides, crossings, walkable routes and all actor/source collisions remain authoritative. The native forest floor is composed first, shoreline feather second, actual paths and decks afterward. Tests `tests/greenwood_falls_shoreline_r40.test.js`, real browser screenshot `GREENWOOD_R40_FEATHERED_RIVERBANK`, details `docs/overworld/GREENWOOD_FALLS_SHORELINE_R40.md`. **Phase 9 active, Phase 10 locked, creator art acceptance 0%, physical iPhone testing outstanding.**

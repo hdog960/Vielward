@@ -29,12 +29,14 @@ const zones={
    [[693,177],[707,149],[726,138],[756,145],[771,165],
     [747,185],[715,197]],
    // The snow-covered north abutment of the wooden river bridge
-   [[387,332],[419,335],[450,357],[472,380],[451,398],[418,391]],
+   [[387,332],[419,335],[452,354],[472,370],[472,380],[451,398],[418,391]],
    // Sloping bridge DECK only (rails and lantern posts are not floor)
    [[278,404],[385,350],[430,359],[461,380],[447,408],
     [350,457],[286,432]],
    // Southwest bank, snow path after the bridge; river is to the northeast
-   [[160,463],[237,425],[284,419],[337,451],[380,479],
+   // Overlap the last plank at (350,457). The old snow line left a
+   // narrow crack in the middle of this dry landing at walking speed.
+   [[160,463],[237,425],[284,419],[342,449],[352,456],[380,479],
     [421,508],[453,552],[444,584],[128,584],[127,536]],
    // Entrance to the last section of the snow trail
    [[311,464],[357,463],[396,494],[427,531],[419,566],[335,552]]
@@ -197,15 +199,36 @@ function safePoint(zone,x,y){
   if(canWalk(zone,xx,yy,8))return{x:xx,y:yy};
  return {x:900,y:625};
 }
+// A small radial rest zone prevents drift. Ease out of the cardinal lanes
+// continuously so fine steering and full diagonals share one speed limit.
+function stick(dx,dy,rad){
+ const length=Math.hypot(dx,dy);
+ if(!(rad>0)||length<=rad*.075)return {x:0,y:0};
+ const strength=Math.min(1,(length/rad-.075)/.925);
+ function component(value){
+  const a=Math.abs(value/length);
+  if(a<=.045)return 0;
+  const t=Math.min(1,(a-.045)/.085);
+  return value*t*t*(3-2*t)
+ }
+ const x=component(dx),y=component(dy),scale=strength/Math.hypot(x,y);
+ return {x:x*scale,y:y*scale}
+}
 function projectMotion(zone,x,y,dx,dy,radius=8){
  // Substeps prevent dashing through narrow obstacles and shallow walls.
- const count=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/12));
+ // Adjacent foot samples must overlap, including on a diagonal dodge.
+ const span=Math.max(1,Math.min(radius,8));
+ const count=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/span));
  const sx=dx/count,sy=dy/count;
  for(let i=0;i<count;i++){
   if(canWalk(zone,x+sx,y+sy,radius)){x+=sx;y+=sy;continue}
-  // Real sliding around edges instead of teleporting / freezing.
-  if(canWalk(zone,x+sx,y,radius))x+=sx;
-  if(canWalk(zone,x,y+sy,radius))y+=sy;
+  // Prefer the dominant axis. Retest the exact destination for the feet
+  // instead of applying two independent displacements at a corner.
+  const horizontal=sx&&canWalk(zone,x+sx,y,radius);
+  const vertical=sy&&canWalk(zone,x,y+sy,radius);
+  if(horizontal&&(!vertical||Math.abs(sx)>=Math.abs(sy)))x+=sx;
+  else if(vertical)y+=sy;
+  else break;
  }
  return {x,y};
 }
@@ -213,5 +236,5 @@ function drawDebug(ctx,zone){const z=zones[zone];if(!z)return;ctx.save();ctx.sca
  for(const [list,col] of [[z.ground,'#37ed5a44'],[z.solids,'#fb244a99']]){
   for(const a of list){ctx.beginPath();ctx.moveTo(...a[0]);for(const pt of a.slice(1))ctx.lineTo(...pt);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#ffeeaa';ctx.lineWidth=.9;ctx.stroke()}
  }ctx.restore()}
-window.VeilwardNav={canWalk,safePoint,projectMotion,drawDebug,zones,version:'0.7.0'};
+window.VeilwardNav={canWalk,safePoint,projectMotion,stick,drawDebug,zones,version:'0.7.0'};
 })();

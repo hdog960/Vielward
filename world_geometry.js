@@ -78,10 +78,12 @@ function create(model,data){
   nodes.get(road.from).region==="mossmere"||nodes.get(road.to).region==="mossmere"));
  const isBasinRoad=road=>basinRoads.has(road);
  const roadShoulder=288;
+ // Carry the authored grade over the dry shoulder of every road. Region
+ // samples can otherwise create an invisible step right at the paint edge.
+ // Decks, terrace polygons, water and solid cliff faces remain authoritative.
  const taperedRoads=new Set(roads.filter(road=>
-  road.id==="village--village_south"||road.id==="oldroad_w--oldroad_tower"||
-  road.id==="commons--market"||road.id==="village_north--colp_lodge"||
-  road.id==="heather_path--greenwood_east"||
+  road.kind==="road"||road.kind==="old-road"||road.id==="oldroad_w--oldroad_tower"||
+  road.id==="village_north--colp_lodge"||
   road.id==="falls_overlook--greenwood_south"));
  const taperedRoadBounds=[...taperedRoads].map(road=>shapeBounds(road.path,road.halfWidth+roadShoulder));
  const hasTaperedShoulder=road=>taperedRoads.has(road);

@@ -826,9 +826,9 @@ function bind(){
  const upd=e=>{
   const b=move.getBoundingClientRect();
   const dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2);
-  const m=Math.hypot(dx,dy),rad=b.width*.33;
-  joy.x=m>rad?dx/m:dx/rad;
-  joy.y=m>rad?dy/m:dy/rad;
+  const rad=Math.min(b.width,b.height)*.33;
+  const input=window.VeilwardNav.stick(dx,dy,rad);
+  joy.x=input.x;joy.y=input.y;
   knob.style.transform="translate("+joy.x*rad+"px,"+joy.y*rad+"px)";
  };
  move.addEventListener("pointerdown",e=>{
@@ -897,7 +897,7 @@ addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","Ar
  }
  if(e.code==="Space"||e.code==="KeyJ")attack();if(e.code==="KeyQ"||e.code==="KeyK")spell();if(e.code==="KeyE"||e.code==="KeyF")interact();if(e.code==="ShiftLeft"||e.code==="ShiftRight")dodge();if(e.code==="KeyI"||e.code==="Tab")openInv();if(e.code==="KeyH")potion()});
 addEventListener("keyup",e=>{keys[e.code]=false});addEventListener("blur",()=>{keys={};clearJoystick()});
- addEventListener("pagehide",()=>{clearJoystick();save(true)});
+ addEventListener("pagehide",()=>{keys={};clearJoystick();save(true)});
  document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="hidden"){keys={};clearJoystick();save(true)}
  });
@@ -924,7 +924,7 @@ if(moved){p.x=moved.x;p.y=moved.y}
 else{const nx=clamp(p.x+ax*speed*dt,35,WORLD.w-35),ny=clamp(p.y+ay*speed*dt,72,WORLD.h-25);if(!occupied(nx,p.y))p.x=nx;if(!occupied(p.x,ny))p.y=ny}
 // Animate by ACTUAL travel distance: walking in place against a wall is no longer possible.
 const travelled=Math.hypot(p.x-previousX,p.y-previousY);
-p.moving=travelled>.3;
+p.moving=travelled>1e-6;
 if(p.moving)p.step=((p.step||0)+travelled*Math.PI*2/68)%(Math.PI*200);
 const combat=window.VeilwardCombat;
 for(const e of enemies[p.zone]){
@@ -965,14 +965,16 @@ if(p.quest===4&&p.zone==="wilds"){p.quest=4;updateUI()}
 autosaveClock+=dt;if(autosaveClock>20){autosaveClock=0;save(true)}
 updateUI()
 }
-function render(){
+function render(dt){
 if(worldPreview.enabled){renderWorldPreview();return}
 sizeGameCanvas();
 g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,vw,vh);
 const sceneImage=window.VeilwardArt?.background(p.zone);
 if(!terrainCache[p.zone]||(sceneImage&&terrainCache[p.zone]._sceneImage!==sceneImage))generate(p.zone);
 const viewW=viewWidth(),viewH=viewHeight();
-const targetX=clamp(p.x-viewW*.5,0,Math.max(0,WORLD.w-viewW)),targetY=clamp(p.y-viewH*.51,0,Math.max(0,WORLD.h-viewH));cam.x+=(targetX-cam.x)*.13;cam.y+=(targetY-cam.y)*.13;
+const targetX=clamp(p.x-viewW*.5,0,Math.max(0,WORLD.w-viewW)),targetY=clamp(p.y-viewH*.51,0,Math.max(0,WORLD.h-viewH));
+const follow=1-Math.exp(-8.36*dt);
+cam.x+=(targetX-cam.x)*follow;cam.y+=(targetY-cam.y)*follow;
 g.save();g.scale(WORLD_ZOOM,WORLD_ZOOM);g.translate(-Math.floor(cam.x)+(Math.random()-.5)*shake,-Math.floor(cam.y)+(Math.random()-.5)*shake);
 g.drawImage(terrainCache[p.zone],0,0);
 window.VeilwardArt?.glows(g,p.zone,worldTime);
@@ -1024,7 +1026,7 @@ if(p.zone==="cave"){g.fillStyle="#10172928";g.fillRect(0,0,vw,vh)}
 else if(night>.65){g.fillStyle="rgba(13,22,48,"+((night-.65)*.54)+")";g.fillRect(0,0,vw,vh)}
 shake*=.78;if(shake<.2)shake=0;if(toastTime>0){toastTime-=.016;if(toastTime<=0)$("toast").style.display="none"}
 }
-function frame(now){let dt=Math.min(.055,(now-last)/1000||.016);last=now;tick(dt);render();requestAnimationFrame(frame)}
+function frame(now){let dt=Math.min(.055,(now-last)/1000||.016);last=now;tick(dt);render(dt);requestAnimationFrame(frame)}
 load();
 Q.migrate(p);
 if(!p.artVersion){p.zone="village";p.x=925;p.y=620;p.artVersion=2;}

@@ -1,7 +1,7 @@
 {
   "schema": "veilward.release-content.v1",
-  "candidateLine": "1.3.36 Phase 9 recovery",
-  "updated": "2026-12-12",
+  "candidateLine": "1.3.36 Road to 1.0 phase 2 · original phase 10",
+  "updated": "2026-12-31",
   "authorities": {
     "outdoors": "../overworld/world_blueprint.json",
     "geometry": "../overworld/terrain_geometry.json",
@@ -13,7 +13,17 @@
     "anchors": {"target": 48, "previewImplemented": 48, "previewReachableAtSourceAnchor": 48},
     "routes": {"target": 65, "previewImplemented": 65, "sourceAudited": 65, "replayedDirections": 130},
     "crossings": {"target": 7, "previewImplemented": 7, "sourceAudited": 7, "replayedDirections": 14},
-    "integratedInNormalCampaign": false
+    "integratedInNormalCampaign": false,
+    "movementReview": {
+      "revision": "R238",
+      "originalPhase": 10,
+      "corridorAnchors": 10,
+      "dryShoulderSamples": 1232,
+      "blockedByGradeBefore": 377,
+      "blockedByGradeAfter": 0,
+      "regression": "../../tests/overworld_phase10_movement.test.js",
+      "physicalIPhone": "pending"
+    }
   },
   "legacyAdventure": {
     "scenesReachable": ["village", "wilds", "cave"],
@@ -50,5 +60,18 @@
     "consumablesAndResources": {"target": 12, "implemented": 2},
     "endingImplemented": false
   },
-  "creatorApproval": {"overworld": "pending", "physicalIPhone": "pending"}
+  "creatorApproval": {
+    "overworld": "approved",
+    "physicalIPhone": "pending",
+    "decision": {
+      "creator": "Hunter",
+      "at": "2026-12-31T07:06:00-06:00",
+      "quote": "Veilward visual review approved.",
+      "revision": "R237",
+      "commit": "c0c23ff145032b00cb39d26e3ccbd695670c5f79",
+      "scope": "Overworld appearance and art direction at the Phase 9 checkpoint",
+      "survey": "https://github.com/hdog960/Vielward/actions/runs/52889905814",
+      "releaseAuthorized": false
+    }
+  }
 }

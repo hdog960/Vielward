@@ -337,10 +337,13 @@ function create(model,options={}){
   for(const tile of list)ensure(tile);
   peakCache=Math.max(peakCache,cache.size);
  }
- function blocked(x,y){
+ function sceneryBlocked(x,y){
   if(routeArt?.edgeGuard(x,y,10))return true;
   if(setpieces?.blocked(x,y,10,o=>raster?.handlesSetpiece(o)&&o.kind!=="snow_cottage"))return true;
-  if(footprint&&footprint.blocked(x,y,10))return true;
+  return !!footprint?.blocked(x,y,10)
+ }
+ function blocked(x,y){
+  if(sceneryBlocked(x,y))return true;
   if(geometry)return geometry.blocked(x,y,10);
   if(x<60||x>width-60||y<60||y>height-60)return true;
   const pt=[x,y];
@@ -354,35 +357,82 @@ function create(model,options={}){
   }
   return false
  }
+ function tryStep(dx,dy){
+  const x=player.x+dx,y=player.y+dy;
+  if(geometry?sceneryBlocked(x,y)||!geometry.step(player.x,player.y,x,y,10):blocked(x,y))return false;
+  player.x=x;player.y=y;return true
+ }
+ // Project only the requested motion along a real surface. A straight
+ // push into a trunk stops. Neither rail nor root grants a speed boost.
+ function advance(dx,dy){
+  if(tryStep(dx,dy))return;
+  const x=player.x+dx,y=player.y+dy,rail=routeArt?.railAt(x,y,10);
+  let tx=0,ty=0;
+  if(rail){
+   tx=(rail.b[0]-rail.a[0])/rail.len;ty=(rail.b[1]-rail.a[1])/rail.len
+  }else{
+   const root=footprint?.solidAt(x,y,10)||geometry?.obstacle(x,y,10);
+   if(root?.shape==="segment"){
+    tx=root.b[0]-root.a[0];ty=root.b[1]-root.a[1]
+   }else if(root&&(!root.shape||root.shape==="circle")){
+    tx=(root.cy??root.y)-player.y;ty=player.x-(root.cx??root.x)
+   }
+  }
+  const length=Math.hypot(tx,ty);
+  if(length){
+   tx/=length;ty/=length;
+   const along=dx*tx+dy*ty;
+   if(Math.abs(along)>.08*Math.hypot(dx,dy))tryStep(tx*along,ty*along);
+   return
+  }
+  // Polygon corners and dry landings have no circular contact normal.
+  if(dx&&dy){
+   if(Math.abs(dx)>=Math.abs(dy))tryStep(dx,0)||tryStep(0,dy);
+   else tryStep(0,dy)||tryStep(dx,0)
+  }
+ }
+ let velocityX=0,velocityY=0;
  function move(dx,dy,dt){
-  const speed=165,m=Math.hypot(dx,dy),mx=m>1?dx/m:dx,my=m>1?dy/m:dy;
-  const oldX=player.x,oldY=player.y;
-  const maxMove=speed*dt,segments=Math.max(1,Math.ceil(maxMove/10));
+  const m=Math.hypot(dx,dy),seconds=Math.max(0,dt);
+  velocityX=velocityY=0;player.moving=false;previewTime+=seconds;
+  if(!m||!seconds)return 0;
+  const oldX=player.x,oldY=player.y,distance=165*seconds*Math.min(m,1);
+  const segments=Math.ceil(distance/4),stride=distance/segments;
+  const sx=dx/m*stride,sy=dy/m*stride;
   for(let i=0;i<segments;i++){
-   const x=player.x+mx*maxMove/segments,y=player.y+my*maxMove/segments;
-   if(!blocked(x,y)&&(!geometry||geometry.step(player.x,player.y,x,y))){player.x=x;player.y=y}
-   else if(!blocked(x,player.y)&&(!geometry||geometry.step(player.x,player.y,x,player.y)))player.x=x;
-   else if(!blocked(player.x,y)&&(!geometry||geometry.step(player.x,player.y,player.x,y)))player.y=y;
+   const x=player.x,y=player.y;
+   advance(sx,sy);
+   if(player.x===x&&player.y===y)break
   }
   const dist=Math.hypot(player.x-oldX,player.y-oldY);
-  player.moving=dist>.15;
-  if(player.moving){player.facing={x:mx,y:my};player.step=(player.step+dist*TAU/68)%(TAU*100)}
-  if(geometry)player.groundHeight=geometry.elevationAt(player.x,player.y);
-  previewTime+=dt;
+  if(dist>1e-6){
+   velocityX=(player.x-oldX)/seconds;velocityY=(player.y-oldY)/seconds;
+   player.moving=true;
+   player.facing={x:(player.x-oldX)/dist,y:(player.y-oldY)/dist};
+   player.step=(player.step+dist*TAU/68)%(TAU*100);
+   if(geometry)player.groundHeight=geometry.elevationAt(player.x,player.y)
+  }
   return dist
  }
  let lastViewW=1200,lastViewH=740;
  function render(ctx,screenW,screenH,zoom=.78,dt=.016){
   const viewW=screenW/zoom,viewH=screenH/zoom;
+  // Keep the subject in place as the lens opens at a cottage or the
+  // display rotates. Smooth the centre in world coordinates, not the corner.
+  if(cameraReady){
+   camera.x+=(lastViewW-viewW)*.5;
+   camera.y+=(lastViewH-viewH)*.5
+  }
   lastViewW=viewW;lastViewH=viewH;
   const scene=framing(screenW,screenH);
-  const targetX=clamp((scene.centerX??player.x)-viewW*.5,0,Math.max(0,width-viewW));
-  const targetY=clamp(player.y-viewH*scene.anchorY,
+  const lead=player.moving ? .18*(1-(scene.focus||0)) : 0;
+  const targetX=clamp((scene.centerX??player.x)+velocityX*lead-viewW*.5,0,Math.max(0,width-viewW));
+  const targetY=clamp(player.y+velocityY*lead-viewH*scene.anchorY,
    0,Math.max(0,height-viewH));
   if(!cameraReady){camera.x=targetX;camera.y=targetY;cameraReady=true}
   const smooth=1-Math.exp(-Math.max(0,dt)*9);
-  camera.x+=(targetX-camera.x)*smooth;
-  camera.y+=(targetY-camera.y)*smooth;
+  camera.x=clamp(camera.x+(targetX-camera.x)*smooth,0,Math.max(0,width-viewW));
+  camera.y=clamp(camera.y+(targetY-camera.y)*smooth,0,Math.max(0,height-viewH));
   const groundMargin=size+TERRAIN_PREFETCH_DISTANCE;
   prepareGround(camera.x+viewW*.5,camera.y+viewH*.5,viewW+2*groundMargin,viewH+2*groundMargin);
   const visible=cells(camera.x,camera.y,viewW,viewH,0);

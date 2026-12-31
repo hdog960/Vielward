@@ -1,5 +1,21 @@
 # Development handoff
 
+## R238 movement and controls
+
+Hunter approved the [R237 visual review](ACCEPTANCE.md#r237-overworld-appearance--approved) on December 31, 2026. This supersedes the older approval notes below. Keep R237 as the visual baseline. The current work follows the [original Phase 10](../../OVERWORLD_REBUILD_ROADMAP.md#phase-10--movement-controls-collision-and-camera-overhaul) on the ten-anchor Hollowreach to Smugglers corridor defined in `world_review.js`. Continue to use the isolated overworld player. Existing campaign portals and save positions remain in place pending the migration and device checks.
+
+### What changed
+
+The road grade now blends into surrounding ground across ordinary and old roads. Authored terraces, cliffs, waterways and crossing rails retain their own collision. The overworld mover subdivides travel into steps of at most four units, projects glancing input along trunks or rails and validates each resulting foot position. Direct contact still stops the actor. The landscape camera leads actual motion, accounts for zoom and screen changes and retains the original landmark framing at rest. Both modes share the stick’s radial rest zone and gentle axis correction. The campaign snow polygons now meet the north and south ends of the existing village deck.
+
+### How to check
+
+Run `node tests/overworld_phase10_movement.test.js`. R237 rejected 377 of 1,232 otherwise clear eight-unit lateral samples along the nine corridor legs. R238 passed all 1,232 in both directions. Six former stops were replayed at quarter and full speed in both directions. The test also covers direct and glancing contact at the R237 oak, both edges of five bridges, all five stair routes at 20, 60 and 120 simulated updates per second, and camera behaviour during rotation.
+
+At (28998, 21940) on the Frostbridge approach and (47245, 26684) east of Greenwood Hearth, a 1.033-second leftward touch on the visible stick moved about 69 units in R237 and 170 units in R238. No vertical drift or missing terrain frames occurred. The positions were set for the comparison, then input went through the real controls. In desktop Chrome 159 at 844 × 390, the R237 campaign upgraded in place, reopened with the local server stopped and retained its quest and position. A second touch used Inspect during a slow bridge walk. Cancellation stopped the player.
+
+Physical iPhone Safari and Home Screen verification remain outstanding, including sustained motion, rotation and touch cancellation. The original PDF page 2 coordinates are unavailable. The measured sites reproduce the reported symptom. The next original milestone is Phase 11, foot contact, foreground occlusion and perspective.
+
 ## R237 woodland spacing and open grass
 
 Follow the R236 route below. One third of the way up the second leg, two oaks used the same painting 629 units apart across the x = 40500 tile boundary. The left oak still uses the original painting. The right tree has a different trunk, fork and crown. The canopy now reveals the face and shoulders while leaving low branches in front of the boots.
