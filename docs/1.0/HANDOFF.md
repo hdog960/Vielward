@@ -1,5 +1,21 @@
 # Development handoff
 
+## R239 foot contact and foreground depth
+
+The original [Phase 11](../../OVERWORLD_REBUILD_ROADMAP.md#phase-11--feet-shadows-foreground-occlusion-and-perspective) follows R238. The 32 original Wanderer frames use measured sole edges and support points. The cast follows the woodland light or nearby cave lamp and shortens on rising ground. Footfalls use the existing distance cycle. At most five fading marks live outside the save. Seven crossing clips follow their surveyed water spans. The original Greenwood roof art, canopy, Mossmere rope, Frostbridge rail and cave lantern cover the traveller on the far side. The only new solid is the near lantern base on the original cave painting. Existing safe-position recovery handles a legacy save directly on that base.
+
+Run `node tests/overworld_phase11_contact.test.js` alongside the movement, woodland and scene geometry suites. The R239 comparison used the installed development game at 844 × 390 in desktop Chrome with GPU acceleration disabled. R238 upgraded in place, then R239 reopened with the server stopped. Quest and position persisted. The preview preserved the campaign save.
+
+| View | Reproduction |
+|---|---|
+| Greenwood Bend | From (40235, 29660) walk east 264 units behind the oak. Compare the near side at (40425, 29856) and the path at (40780, 29698). |
+| Greenwood Falls fork | Walk west from (39645, 31770) to (39381, 31770) across the trail. |
+| Hearth and cliff | Walk east to (43220, 25785) and (28200, 16643) respectively. |
+| Near rails | Walk east to (24510, 21233) at Frostbridge. Follow the angle of the Mossmere deck to (43010, 40780.7). |
+| Cave lantern | In an isolated campaign use (322, 405) on the 900 × 584 painting. Scale to the 1850 × 1200 campaign world. |
+
+Each matched walk used 96 calls to the production mover at 1/60 second with zero missing terrain frames. The browser measured the time from the start of stream rendering through the end of foreground rendering. The 95th percentile was 4.1 ms behind the oak and 0.6 ms at the fork in this short R239 run. This timing excludes presentation and cannot establish mobile frame rate. Review the [lantern and cliff](ACCEPTANCE.md#r239-depth-and-perspective--review-pending) before claiming Phase 11 acceptance. Physical iPhone Safari and Home Screen tests are outstanding. The next original milestone is Phase 12, Hollowreach and Joren's workshop. Keep public R230 separate.
+
 ## R238 movement and controls
 
 Hunter approved the [R237 visual review](ACCEPTANCE.md#r237-overworld-appearance--approved) on December 31, 2026. This supersedes the older approval notes below. Keep R237 as the visual baseline. The current work follows the [original Phase 10](../../OVERWORLD_REBUILD_ROADMAP.md#phase-10--movement-controls-collision-and-camera-overhaul) on the ten-anchor Hollowreach to Smugglers corridor defined in `world_review.js`. Continue to use the isolated overworld player. Existing campaign portals and save positions remain in place pending the migration and device checks.

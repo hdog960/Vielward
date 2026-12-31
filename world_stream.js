@@ -488,6 +488,7 @@ function create(model,options={}){
   return{node:id,x:player.x,y:player.y}
  }
  function renderForeground(ctx,playerPosition=player){
+  illustration?.foregroundRoof?.(ctx,playerPosition);
   if(illustration?.drawDynamicForest){
    ctx.dynamicGreenwoodLive=true;
    illustration.drawDynamicForest(ctx,

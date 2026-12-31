@@ -2245,7 +2245,10 @@ function create(model,geometry,options={}){
   if(raster?.drawRetainingWallForeground)
    raster.drawRetainingWallForeground(ctx,player);
   routeArt?.drawFrostbridgeForeground?.(ctx,player);
+  routeArt?.drawMossmereForeground?.(ctx,player);
   raster?.drawLandmarkRailForeground?.(ctx,player);
+  if(ctx.dynamicGreenwoodLive&&["greenwood","greenwood_falls"].includes(
+   footprint?.regionAt(player.x,player.y)?.id))return;
   // Painter's order: only trees physically *in front* of the player's boots
   // gain a translucent crown overlap. Roots and shadows remain on terrain.
   for(const s of solids){

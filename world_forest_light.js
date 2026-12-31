@@ -257,24 +257,7 @@ function create(geometry,routeArt){
    ctx.restore()
   }
  }
- const actors=new Map();
- function shadowActor(ctx,player,state){
-  const {x,y}=player,amount=weight(x,y),art=window.VeilwardArt;
-  if(!amount||!art?.ready?.()||!art.approvedSequence)return;
-  const code=art.directionRow(state.facing)+"/"+art.approvedSequence(state);
-  if(!actors.has(code)){
-   const img=canvas(80,80),c=img.getContext("2d");c.scale(.5,.5);
-   if(!art.actor(c,80,156,"human",state.step,0,state))return;
-   c.globalCompositeOperation="source-in";c.fillStyle="#111827";c.fillRect(0,0,160,160);
-   if(actors.size>=32)actors.delete(actors.keys().next().value);
-   actors.set(code,img)
-  }
-  pool(ctx,x+3,y,53,15,"11,15,25",amount*.74);
-  ctx.save();ctx.translate(x,y);ctx.transform(.84,0,-.48,-.26,0,0);
-  ctx.globalAlpha*=amount*(.28+.18*light(x,y));ctx.imageSmoothingEnabled=true;
-  ctx.drawImage(actors.get(code),-80,-156,160,160);ctx.restore()
- }
- return {locate,weight,light,paintFloor,paintBanks,shadowActor,near}
+ return {locate,weight,light,paintFloor,paintBanks,near}
 }
 window.VeilwardForestLight={create,pool,herbs,contactImage};
 })();

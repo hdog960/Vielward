@@ -1,6 +1,6 @@
 {
   "schema": "veilward.release-content.v1",
-  "candidateLine": "1.3.36 Road to 1.0 phase 2 · original phase 10",
+  "candidateLine": "1.3.36 Road to 1.0 phase 2 · original phase 11",
   "updated": "2026-12-31",
   "authorities": {
     "outdoors": "../overworld/world_blueprint.json",
@@ -14,6 +14,16 @@
     "routes": {"target": 65, "previewImplemented": 65, "sourceAudited": 65, "replayedDirections": 130},
     "crossings": {"target": 7, "previewImplemented": 7, "sourceAudited": 7, "replayedDirections": 14},
     "integratedInNormalCampaign": false,
+    "perspectiveReview": {
+      "revision": "R239",
+      "originalPhase": 11,
+      "atlasPoses": 32,
+      "deckClips": 7,
+      "matchedWalks": ["Greenwood Bend oak", "Greenwood Falls fork"],
+      "regression": "../../tests/overworld_phase11_contact.test.js",
+      "lanternAndCliffReview": "pending",
+      "physicalIPhone": "pending"
+    },
     "movementReview": {
       "revision": "R238",
       "originalPhase": 10,

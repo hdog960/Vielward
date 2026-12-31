@@ -1,5 +1,11 @@
 # Recovery acceptance
 
+## R239 depth and perspective · review pending
+
+Original Phase 11 addresses VW-018, VW-021 and VW-029. [Reproduce the comparison](HANDOFF.md#r239-foot-contact-and-foreground-depth) on the development build. Check the Wanderer walking behind and in front of the Bend oak, stepping from grass to dirt at the fork, passing the cottage and crossing both near rails. Check that the cave lantern passes in front of the boots while the head remains visible and that the shadow follows the snow at the cliff edge. These are equivalent in-game views. The original report's precise camera positions were unavailable.
+
+The R237 art approval stands. The Phase 11 visual review, physical iPhone checks and public release remain separate decisions.
+
 ## R238 movement · technical checks
 
 The [movement checks](HANDOFF.md#how-to-check) address VW-004 and the traversal portions of VW-005 and VW-031. The original report concerns leftward steering on apparently open ground. The regression uses six reproducible sites and the approved ten-anchor corridor. Confirm on iPhone that a straight push crosses dry road edges, a glancing push slides around a tree, the boot stops at bridge rails and holding Inspect with a second finger leaves the stick responsive. These checks do not sign off a public release or the full campaign migration.

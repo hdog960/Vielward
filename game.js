@@ -280,8 +280,8 @@ function renderWorldPreview(){
  g.translate(-Math.floor(view.camera.x),-Math.floor(view.camera.y));
  const spriteState={...p,facing:s.player.facing,moving:s.player.moving,step:s.player.step,
   attackV:0,castV:0,dodgeV:0};
- s.forestLight?.shadowActor(g,s.player,spriteState);
- if(!window.VeilwardArt?.actor?.(g,s.player.x,s.player.y,"human",s.player.step,0,spriteState)){
+ if(!window.VeilwardArt?.actor?.(g,s.player.x,s.player.y,"human",s.player.step,0,spriteState,
+    {player:s.player,stream:s,time:worldTime})){
   g.fillStyle="#2c3642";g.fillRect(s.player.x-10,s.player.y-37,20,37);
   g.fillStyle="#bd9b75";g.fillRect(s.player.x-6,s.player.y-50,12,13);
  }
@@ -514,7 +514,8 @@ case"camp":circle(c,x,y,23,"#372d30");for(let k=0;k<9;k++)circle(c,x+20*Math.cos
 case"log":rect(c,x-50,y-19,95,18,"#65503b");rect(c,x-45,y-15,82,7,"#927453");circle(c,x+40,y-10,10,"#c1a47c");break;
 }}
 function drawHero(c,x,y,d=0,step=0,color="#6a8da2",enemy=false,kind="human",att=0){
-if(window.VeilwardArt?.actor(c,x,y,kind,step,att,kind==="human"?p:null))return;
+if(window.VeilwardArt?.actor(c,x,y,kind,step,att,kind==="human"?p:null,
+   kind==="human"?{player:p,time:worldTime}:null))return;
 c.save();c.translate(rr(x),rr(y));
 circle(c,0,3,16,"#14242c66");
 let sway=Math.sin(step*12)*3,arms=Math.sin(step*12)*5;
@@ -1011,6 +1012,7 @@ if(e.type==="portal"){
  if(dist(e,p)<210)imgText(g,e.label,e.x,e.y-40,11)
 }}
 }
+if(p.zone==="cave")window.VeilwardContact?.caveForeground(g,p,terrainCache.cave);
 for(const b of projectiles){circle(g,b.x,b.y,11,"#75c9f3");circle(g,b.x,b.y,6,"#e2f7ff");for(let k=1;k<4;k++)circle(g,b.x-b.vx*.014*k,b.y-b.vy*.014*k,4,"#5aa5d6")}
 for(let fx of effects){if(fx.type==="slash"){g.strokeStyle="#f3e5ba";g.lineWidth=7;g.beginPath();g.arc(fx.x,fx.y,29,fx.angle-.9,fx.angle+.9);g.stroke();g.strokeStyle="#9ed2f1";g.lineWidth=2;g.stroke()}else for(let k=0;k<8;k++){let a=k*Math.PI/4;rect(g,fx.x+Math.cos(a)*25,fx.y+Math.sin(a)*25,5,5,"#e6c184")}}
 for(const v of particles)imgText(g,v.text,v.x,v.y,14,v.color);

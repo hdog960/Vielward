@@ -143,8 +143,10 @@ const zones={
    [[0,203],[215,208],[298,321],[251,365],[0,317]],
    // Raised upper stone pillar; bottom face does NOT slice stairway
    [[730,102],[790,91],[795,211],[740,224]],
-   // The large lantern/bridge-post visible in screenshot, not a platform
+   // The far upright and the actual foot of the near lantern. Its upper
+   // housing overlaps the playable deck and is a foreground mask only.
    [[294,301],[319,301],[329,355],[309,376],[285,358]],
+   [[314,428],[326,425],[337,429],[340,469],[311,469]],
    // Central brink on the lower-right side — sharp drop into void
    [[533,380],[599,387],[650,411],[674,449],[608,467],[551,442]]
   ],

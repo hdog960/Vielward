@@ -526,6 +526,23 @@ function create(model,geometry,options={}){
   return routeSection(dryBridge,Math.max(dryBridge.total*.07,drySpan.start),
     Math.min(dryBridge.total*.93,drySpan.end),dryBridge.halfWidth*.87*side)
  }
+ const mossBridge=roads.find(e=>e.crossing==="mossmere_west_footbridge");
+ function drawMossmereForeground(ctx,player){
+  if(!woodland?.mossmereRailReady||!mossBridge||!player)return false;
+  const e=mossBridge,span=bridgeSpans.get(e.id);
+  if(!span)return false;
+  const start=Math.max(.07*e.total,span.start),end=Math.min(.93*e.total,span.end);
+  const offset=e.halfWidth*.87;
+  const [a,b]=routeSection(e,start,end,offset);
+  if(!b)return false;
+  const {x,y}=player,point=window.VeilwardGeometry.closest(x,y,a,b);
+  if(point.d>68||y>=a[1]+(b[1]-a[1])*point.t)return false;
+  // Keep the full post count and rope sag. Cropping the station range
+  // would slide the nearest post sideways as the camera follows.
+  ctx.save();ctx.beginPath();ctx.rect(x-74,y-150,148,170);ctx.clip();
+  woodland.paintMossmereRail(ctx,e,start,end,offset,[x-74,y-150,x+74,y+20]);
+  ctx.restore();return true
+ }
  function drawFrostbridgeForeground(ctx,player){
   if(!hollowreach?.frostbridgeCrossingReady||!drySpan||!player)return false;
   for(const side of [-1,1]){
@@ -535,7 +552,7 @@ function create(model,geometry,options={}){
    if(player.x<a[0]+2||player.x>b[0]-2)continue;
    const point=window.VeilwardGeometry.closest(player.x,player.y,a,b);
    if(point.d>65||player.y>=a[1]+(b[1]-a[1])*point.t)continue;
-   ctx.save();ctx.beginPath();ctx.rect(player.x-40,player.y-115,80,130);ctx.clip();
+   ctx.save();ctx.beginPath();ctx.rect(player.x-74,player.y-150,148,170);ctx.clip();
    hollowreach.paintFrostbridgeRail(ctx,rail,side>0);
    ctx.restore();return true
   }
@@ -1261,7 +1278,7 @@ function create(model,geometry,options={}){
  function stats(){return{version:VERSION,...categorized,railGuards:"source-coupled bridge rail clearance",
   climatePaths:!!climate,authoredWinterRoads:!!raster,waterCrossingOnly:true,
   sourceWoodlandTrails:roads.filter(woodlandEdge).length,greenwoodTrailR29:true,fallsMossStoneAscentR35b:true}}
- return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,railAt,draw,drawDebug,drawFrostbridgeForeground,
+ return{version:VERSION,roads,crossings,stats,nearestRoad,edgeGuard,railAt,draw,drawDebug,drawFrostbridgeForeground,drawMossmereForeground,
   woodlandTread:id=>treads.get(id)?.[0]?.imprint?treads.get(id):null,
   get naturalTreads(){return !!materialTiles&&typeof DOMMatrix!=="undefined"}}
 }

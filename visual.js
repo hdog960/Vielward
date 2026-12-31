@@ -188,23 +188,38 @@ function drawShadow(ctx,x,y,w,kind){
  grad.addColorStop(1,"rgba(18,25,43,0)");
  ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,1,0,2*Math.PI);ctx.fill();ctx.restore();
 }
-function actor(ctx,x,y,kind,step,attack,state){
+// Exclusive bottom edge and planted boot centres in the original 160×180
+// cells (last four rows with alpha > 95). Never sample pixels during play.
+const contacts=[
+ [[166,68,105],[166,82],[166,82],[166,74]],
+ [[167,67,104],[167,84],[166,81],[166,103]],
+ [[167,79,102],[167,96],[167,76],[167,104]],
+ [[167,65,91],[167,80],[167,70],[167,46,82]],
+ [[167,57,95],[167,62],[167,67],[167,72]],
+ [[166,60,89],[166,75],[166,84],[166,81]],
+ [[167,74,92],[167,79],[166,71],[166,62]],
+ [[166,69,102],[166,64],[166,57],[167,76]]
+].map((line,row)=>line.map(([bottom,...boots],col)=>{
+ const [w,h]=dimensions("human");
+ return {row,col,top:-h*bottom/HERO.h,boots:boots.map(x=>(x/HERO.w-.5)*w)}
+}));
+function heroContact(state){return contacts[directionRow(state?.facing)][approvedSequence(state)]}
+function actor(ctx,x,y,kind,step,attack,state,ground){
  const isHero=kind==="human";
  const img=isHero?heroAtlas:(kind==="npc_guard"?wardenSprite:npcAtlas);
  if(!img||!img.complete||!img.naturalWidth)return false;
  const [w,h]=dimensions(kind);
- drawShadow(ctx,x,y,w,kind);
+ const posed=isHero&&img.naturalWidth===HERO.w*HERO.columns&&img.naturalHeight===HERO.h*HERO.rows;
+ const pose=posed&&heroContact(state);
+ if(pose&&ground&&window.VeilwardContact){
+   window.VeilwardContact.paint(ctx,ground,pose,img,w,h,HERO)
+ }else drawShadow(ctx,x,y,w,kind);
  ctx.save();ctx.imageSmoothingEnabled=true;
  if(isHero){
    const row=directionRow(state?.facing);
-   if(img.naturalWidth===HERO.w*HERO.columns&&img.naturalHeight===HERO.h*HERO.rows){
-     // Approved source: all eight angles share one anatomy and normalization.
-     const col=approvedSequence(state);
-     // The approved atlas has 12 source pixels of transparent space below
-     // each boot. Shift image DOWN so visible soles touch navigation point y.
-     const soleOffset=Math.round(h*12/HERO.h);
-     ctx.drawImage(img,col*HERO.w,row*HERO.h,HERO.w,HERO.h,
-       Math.round(x-w/2),Math.round(y-h+soleOffset),w,h);
+   if(posed){
+     ctx.drawImage(img,pose.col*HERO.w,row*HERO.h,HERO.w,HERO.h,
+       Math.round(x-w/2),Math.round(y+pose.top),w,h);
    }else{
      // Resilient offline fallback for the pre-existing 136-frame sprite sheet.
      const col=sequence(state).start;
@@ -286,7 +301,7 @@ function routeGlows(ctx,zone,time){
 function blocked(zone,x,y){return x<65||y<70||x>1815||y>1160}
 window.VeilwardArt={
  background,actor,glows,routeGlows,blocked,sceneReady,sceneError,retryScene,
- directionRow,sequence,approvedSequence,actorTopOffset,
+ directionRow,sequence,approvedSequence,heroContact,actorTopOffset,
  actorMetrics:kind=>({...actorCellMetrics[kind]||FALLBACK_METRICS}),
  sheetDimensions:()=>({...HERO}),
  frontDimensions:()=>({...ADULT_FRONT}),
