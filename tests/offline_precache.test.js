@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const read = path => fs.readFileSync(path, "utf8");
 const scope = new URL("https://example.test/Vielward/");
 
-function installWorker(add) {
+function installWorker(add, beforeInventory = () => {}) {
  const listeners = new Map();
  const cached = new Set();
  let activated = false;
@@ -38,6 +38,10 @@ function installWorker(add) {
     assert.match(name, /^veilward-r\d+-[a-z0-9-]+$/);
     installedName = name;
     return {
+     async keys() {
+      beforeInventory(cached);
+      return Array.from(cached, url => ({url}));
+     },
      async add(request) {
       assert.equal(request.cache, "reload", "installation must bypass the shared HTTP cache");
       const url = new URL(request.url);
@@ -87,6 +91,27 @@ async function verifyPrecache() {
  assert.ok(retry.activated, "a completed retry must let the new worker activate");
  assert.equal(await retry.offline("./?vwbuild=1.3.36", "navigate"), new URL("./index.html", scope).href);
  assert.equal(await retry.offline(fallback), new URL(fallback, scope).href);
+
+ // Simulate dropped entries even though every individual add succeeded.
+ const shellURL = new URL("./index.html", scope).href;
+ let inventoryCount = 0;
+ const repairs = [];
+ const partial = installWorker(path => {
+  if (inventoryCount) repairs.push(path);
+ }, entries => {
+  if (++inventoryCount === 1) {
+   entries.delete(shellURL);
+   entries.delete(new URL(fallback, scope).href);
+  }
+ });
+ await partial.install;
+ assert.equal(inventoryCount, 2);
+ assert.deepEqual(repairs.sort(), [fallback, "./index.html"]);
+ assert.equal(await partial.offline("./", "navigate"), shellURL);
+ assert.ok(partial.activated);
+ const evicted = installWorker(() => {}, entries => entries.delete(shellURL));
+ await assert.rejects(evicted.install, /Incomplete Veilward offline cache/);
+ assert.ok(!evicted.activated, "a partial cache must never displace the prior release");
 
  // A first claim must not replace the document under the player's fingers.
  const events = [];

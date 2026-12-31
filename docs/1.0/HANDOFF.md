@@ -10,6 +10,8 @@ Only the original two legs get the revised grass. The light field blends drier a
 
 The R237 offline Chrome walk at 844 × 390 took 74.57 seconds with 4,375 measured intervals, a median of 16.7 ms and a 95th percentile of 18.0 ms. Five pauses exceeded 100 ms, with a maximum of 341.7 ms near the Hearth. R236 also had five pauses. Both walks preserved the campaign save and had no missing terrain frames. Software rendering on the desktop does not establish physical phone performance.
 
+One later fresh Chrome profile reported an active worker with only 199 of 323 cache entries and failed to reopen offline. The cause of the loss was not established. R237 now checks the installed inventory, refetches missing entries once and rejects a still-incomplete installation before activation. In an isolated browser test, removing 124 early entries during installation left all 323 present after recovery. Both that profile and a separate normal installation reopened with the local server stopped. The normal run also saved and restored the campaign and checked that the preview left its save unchanged.
+
 ## R236 woodland light and depth
 
 Hunter rejected R235 because the scenery looked pasted onto the land. The game’s own woodland reference, `assets/wilds_clean.jpg`, informed the separation between cool shade, warmer worn soil and undergrowth reaching across the rock edges. The reference never becomes a background in the live world.
