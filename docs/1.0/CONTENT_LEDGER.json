@@ -15,7 +15,11 @@
     "crossings": {"target": 7, "previewImplemented": 7, "sourceAudited": 7, "replayedDirections": 14},
     "integratedInNormalCampaign": false,
     "perspectiveReview": {
-      "revision": "R239",
+      "revision": "R240",
+      "reviewedR239": "House clipping rejected by Hunter",
+      "buildingFootprints": 7,
+      "wallApproaches": 84,
+      "buildingReview": "pending",
       "originalPhase": 11,
       "atlasPoses": 32,
       "deckClips": 7,

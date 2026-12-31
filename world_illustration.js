@@ -954,17 +954,6 @@ function create(model,geometry,options={}){
   const rise=geometry.elevationAt(root.x,root.y)-player.groundHeight;
   return gap>Math.max(-36,Math.min(36,rise*24))
  }
- const hearthHome=setpieces?.objects?.find(o=>o.kind==="forest_cottage"&&o.anchor==="greenwood_hearth");
- const retreat=hubs.find(h=>h.kind==="hermit");
- function foregroundRoof(ctx,player){
-  const {x,y}=player;
-  const home=hearthHome&&Math.abs(hearthHome.x-x)<253&&hearthHome.y-y<344&&inFront(hearthHome,player);
-  const hermit=retreat&&Math.abs(retreat.x-x)<288&&retreat.y-y<516&&inFront(retreat,player);
-  if(!home&&!hermit)return;
-  window.VeilwardContact?.foreground(ctx,player,c=>home?
-   window.VeilwardGreenwoodHearth?.stamp(c,hearthHome):
-   window.VeilwardGreenwoodSanctuary?.stamp(c,retreat.x,retreat.y-88,424,424))
- }
  function drawDynamicForest(ctx,bounds,player,pass="back"){
   if(!greenwood||!ctx?.drawImage||!player)return 0;
   const roots=livingForest(bounds);
@@ -1034,7 +1023,8 @@ function create(model,geometry,options={}){
  function stats(){return{version:V,sourceAnchors:hubs.length,collisionSource:"existing footprint & geometry",visualTrees:"tiered pixel boughs",reference:"approved in-repository snowy-village/woodland artwork",changesPhysics:false,worldCompositions:!!setpieces,authoredRasterPilot:!!raster,greenwoodAtlasSprites:greenwood?.stats().totalSprites||0,greenwoodOriginalAnchors:!!greenwood,greenwoodSanctuaryIllustration:!!window.VeilwardGreenwoodSanctuary?.ready,greenwoodActorCanopyDepthR33:true,greenwoodLiveSortedDepthR33b:true,fallsNativeForestR34b:true,fallsOriginalLookoutR36:true,
   composedLookout:!!greenwood&&options.composedLookout===true,mossmereEastVergeCount,northernWinterVergeCount,eastHearthVergeCount,woodlandBankCount}}
  return{version:V,forestLight,treeProfile:greenwood?.woodlandProfile,
-  drawGround,drawForestLight,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,foregroundRoof,
+  drawGround,drawForestLight,drawFeatures,drawStatic,drawForeground:foreground,drawDynamicForest,
+  drawRefugeMask:ctx=>marker(ctx,hubs.find(h=>h.kind==="hermit")),
   marketFire:fires.get("heatherwood_market"),stats}
 }
 window.VeilwardIllustration={version:V,create,loadHabitat,stampHabitat,frostbridgeFirFrame,paintFrostbridgeFir,get mossmereAlderReady(){return !!mossAlders},get worldscarTreesReady(){return !!worldscarTrees},get westWorldscarTreesReady(){return !!westWorldscarTrees},get coldpineLodgeSprucesReady(){return !!coldpineLodgeSpruces},get frostbridgeFirsReady(){return !!frostbridgeFirs},get heatherwoodTrackHabitatReady(){return !!heatherwoodTrackHabitat},get westWorldscarStonesReady(){return !!westWorldscarStones},get northwatchBenchStonesReady(){return !!northwatchBenchStones},get mossmereHeathReady(){return !!mossHeath},get thawSaplingsReady(){return !!thawSaplings},get thawlineFieldTreesReady(){return !!thawFieldTrees},get habitatReady(){return !!habitatAtlas},

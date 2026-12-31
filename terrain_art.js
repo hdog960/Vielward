@@ -2233,13 +2233,13 @@ function create(model,geometry,options={}){
   const passes=paintChunkSteps(ctx,bounds,resolution);
   while(!passes.next().done){}
  }
- function paintForeground(ctx,player){
+ function paintForeground(ctx,player,masked=false){
   if(illustration)illustration.drawForeground(ctx,player);
   else if(footprint)footprint.drawForeground(ctx,player);
   // House roofs with physically nearer footpoints must cover actors BEHIND
   // them; cached chunks are otherwise always underneath the actor sprite.
   if(raster?.drawArchitectureForeground)
-   raster.drawArchitectureForeground(ctx,player,setpieces?.objects||[]);
+   raster.drawArchitectureForeground(ctx,player,setpieces?.objects||[],masked);
   // Low, genuine stone retaining walls only occlude the Wanderer when a
   // source wall panel is physically in front of the character's boots.
   if(raster?.drawRetainingWallForeground)

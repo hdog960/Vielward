@@ -487,15 +487,14 @@ function create(model,options={}){
   warm(player.x,player.y,2400,1500);
   return{node:id,x:player.x,y:player.y}
  }
- function renderForeground(ctx,playerPosition=player){
-  illustration?.foregroundRoof?.(ctx,playerPosition);
+ function renderForeground(ctx,playerPosition=player,masked=false){
   if(illustration?.drawDynamicForest){
    ctx.dynamicGreenwoodLive=true;
    illustration.drawDynamicForest(ctx,
     [camera.x,camera.y,camera.x+lastViewW,camera.y+lastViewH],
     playerPosition,"front")
   }
-  if(art)art.paintForeground(ctx,playerPosition);
+  if(art)art.paintForeground(ctx,playerPosition,masked);
   delete ctx.dynamicGreenwoodLive
  }
  function renderDebug(ctx,screenW,screenH,zoom=.78){

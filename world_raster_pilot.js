@@ -1185,8 +1185,9 @@ function create(model,geometry,options={}){
   }
   return drawn
  }
- function drawShelterForeground(ctx,player,objects,anchor,frameFor,paint){
+ function drawShelterForeground(ctx,player,objects,anchor,frameFor,paint,managed=false){
   for(const o of objects){
+   if(managed&&o.kind==="snow_cottage")continue;
    if(o.anchor!==anchor||o.y<=player.y)continue;
    const frame=frameFor(o);
    if(!frame||player.x<frame.left-34||player.x>frame.left+frame.width+34||player.y<frame.top-6)continue;
@@ -1195,7 +1196,19 @@ function create(model,geometry,options={}){
   }
   return 0
  }
- function drawArchitectureForeground(ctx,player,objects=[]){
+ // The actor layer needs only the opaque building art, never the apron
+ // shadow, window light or another copy of the terrain beneath it.
+ function buildingMask(ctx,o){
+  if(o.kind==="workshop"){
+   if(!workshopScenery||!workshopBounds)return false;
+   drawWorkshop(ctx);return true
+  }
+  if(o.kind!=="snow_cottage")return false;
+  if(paintVillageCottage(ctx,o,false)||paintColdpineScenery(ctx,o,false))return true;
+  if(o.anchor==="colp_lodge")return paintWinterScenery(ctx,o);
+  return drawSetpieces(ctx,[o.x-500,o.y-500,o.x+500,o.y+500],[o])>0
+ }
+ function drawArchitectureForeground(ctx,player,objects=[],masked=false){
   // Cached world chunks paint before the actor. A cottage whose BOOTS are
   // closer to camera MUST occlude a character physically behind its roof.
   // Repaint ONLY the correctly-frontmost authored roof, not the whole world.
@@ -1216,12 +1229,12 @@ function create(model,geometry,options={}){
    if(thawCampScenery&&thawCampNode&&Math.abs(player.x-thawCampNode[0])<710&&Math.abs(player.y-thawCampNode[1])<530)
     return drawShelterForeground(ctx,player,objects,"thaw_camp",thawCampFrame,paintThawCampScenery);
    if(coldpineLodgeScenery&&coldpineLodgeNode&&Math.abs(player.x-coldpineLodgeNode[0])<680&&Math.abs(player.y-coldpineLodgeNode[1])<545)
-    return drawShelterForeground(ctx,player,objects,"colp_lodge",coldpineLodgeFrame,paintColdpineScenery);
+    return drawShelterForeground(ctx,player,objects,"colp_lodge",coldpineLodgeFrame,paintColdpineScenery,masked);
    return drawMarketForeground(ctx,player,objects)
   }
   let drawn=0;
   const houses=(objects||[]).filter(o=>o.y>player.y&&
-   ((coveredSetpiece(o)&&o.kind==="snow_cottage")||(winterScenery&&workshop(o)))).sort((a,b)=>a.y-b.y);
+   ((!masked&&coveredSetpiece(o)&&o.kind==="snow_cottage")||(winterScenery&&workshop(o)))).sort((a,b)=>a.y-b.y);
   for(const o of houses){
    const cottage=hollowreachCottageFrame(o);
    if(cottage){
@@ -1234,14 +1247,13 @@ function create(model,geometry,options={}){
    if(Math.abs(o.x-player.x)>w*.55+18||
      player.y<o.y-h-30||player.y>o.y+o.r*.08)continue;
    ctx.save();
-   ctx.globalAlpha=(typeof ctx.globalAlpha==="number"?ctx.globalAlpha:1)*.68;
    if(!paintWinterScenery(ctx,o))drawSetpieces(ctx,[o.x-550,o.y-550,o.x+550,o.y+550],[o]);
    ctx.restore();drawn++
   }
-  if(workshopScenery&&workshopBounds){
+  if(!masked&&workshopScenery&&workshopBounds){
    const [left,top,right]=workshopBounds;
    if(player.x>=left&&player.x<=right&&player.y>=top-180&&player.y<top){
-    ctx.save();ctx.globalAlpha=.68;drawWorkshop(ctx);ctx.restore();drawn++
+    ctx.save();drawWorkshop(ctx);ctx.restore();drawn++
    }
   }
   return drawn
@@ -1938,7 +1950,7 @@ function create(model,geometry,options={}){
   continuousRetainingFace:true,shelterbeltSourceTrees:(geometry.solids||[]).filter(s=>s.id?.startsWith('hollowreach_west_spruce_')).length,
   materialPlateMode:groundPlates?"seam-composed":"single-cell fallback",geometryChanged:false,
   fullBackgroundPasted:false,creatorApproved:false}}
- return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,
+ return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,buildingMask,
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
   handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintThawCampScenery,paintSmugglersScenery,thawCampFrame,coldpineLodgeFrame,hollowreachCottageFrame,hollowreachCottageLights,paintLandmarkSolid,drawLandmarkRailForeground,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},get caveFrame(){return smugglersThreshold?caveFrame:null},get worldscarStoneFrames(){return worldscarStones?[...worldscarStoneFrames]:[]},paintWetlandReeds,paintPassFeature,stats}
 }

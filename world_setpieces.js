@@ -61,7 +61,32 @@ const PLACEMENTS=[
  W("worldscar_ring",-470,-140,"obelisk",52,151),
  W("worldscar_ring",500,-250,"obelisk",45,152)
 ];
-const HOUSE_TYPES=new Set(["snow_cottage","forest_cottage","canvas_tent","market_stall","forge_stall"]);
+const STALLS=new Set(["canvas_tent","market_stall","forge_stall"]);
+// Local world units from each painted anchor. The first row is the far
+// wall. The front chain follows the sill, porch and shed from west to east.
+// Eaves, chimneys and roof peaks extend above these walk-plane footprints.
+const foundations={
+ 91:[-116,[[-141,-48],[-60,-40],[-48,2],[20,2],[32,-34],[148,-34]]],
+ 11:[-96,[[-188,-34],[-129,17],[-12,12],[40,25],[193,-9]]],
+ 13:[-86,[[-195,9],[-92,11],[-82,25],[-12,25],[150,14],[205,-38]]],
+ 39:[-93,[[-116,-42],[-22,12],[32,12],[43,21],[97,21],[121,-14]]],
+ 51:[-94,[[-123,8],[-55,26],[51,34],[128,6]]],
+ hermit:[-218,[[-165,-201],[-106,-178],[-89,-133],[-21,-123],[14,-143],[168,-183]]]
+};
+function foundation(o,[back,edge]){
+ const front=edge.map(([x,y])=>[o.x+x,o.y+y]);
+ const left=front[0][0],right=front[front.length-1][0],rear=o.y+back;
+ const polygon=[[left,rear],[right,rear],...front.slice().reverse()];
+ return {o,left,right,rear,front,polygon,base:Math.max(...front.map(v=>v[1]))}
+}
+function touchesWall(b,x,y,r){
+ if(x<b.left-r||x>b.right+r||y<b.rear-r||y>b.base+r)return false;
+ const {pointInside,closest}=window.VeilwardGeometry;
+ if(pointInside([x,y],b.polygon))return true;
+ for(let i=0,j=b.polygon.length-1;i<b.polygon.length;j=i++)
+  if(closest(x,y,b.polygon[j],b.polygon[i]).d<=r)return true;
+ return false
+}
 function create(model,geometry,options={}){
  if(!model||!geometry?.roads||!options.footprint||!options.climate)throw Error("Vignettes require source land, climate and physical roads");
  const footprint=options.footprint,climate=options.climate,unit=model.worldDesign.worldUnitScale;
@@ -82,13 +107,30 @@ function create(model,geometry,options={}){
   const o={...item,x,y,id:item.anchor+"-"+item.kind+"-"+item.seed,climate:climate.sample(x,y)};
   if(safe(o,built))built.push(o);else rejected.push(o.id);
  }
+ const buildings=built.filter(o=>o.kind==="forest_cottage"||o.kind==="snow_cottage")
+  .map(o=>foundation(o,foundations[o.seed]));
+ const refuge=nodes.get("hermit");
+ if(refuge&&footprint.source?.hubs?.some(h=>h.kind==="hermit")){
+  buildings.push(foundation({kind:"hermit",anchor:"hermit",x:refuge.point[0]*unit,y:refuge.point[1]*unit},foundations.hermit))
+ }
+ // The workshop has a surveyed trapezoid and a square front extension.
+ // The original door interaction is on its own node outside both shapes.
+ const smithy=geometry.solids?.find(s=>s.id==="joren_building")?.polygon;
+ if(smithy){
+  const xs=smithy.map(t=>t[0]),ys=smithy.map(t=>t[1]);
+  const x=(Math.min(...xs)+Math.max(...xs))/2,y=Math.max(...ys);
+  const half=(Math.max(...xs)-x)*.96;
+  buildings.push(foundation({kind:"workshop",x,y,anchor:"joren"},[Math.min(...ys)-y,[[-half,0],[half,0]]]))
+ }
  function collision(x,y,r=10,skip){
+  for(const b of buildings)if(touchesWall(b,x,y,r)&&!skip?.(b.o))return true;
   for(const o of built){
+   if(o.kind==="forest_cottage"||o.kind==="snow_cottage")continue;
    if(skip?.(o))continue;
    // Low mushroom borders are visual groundcover, never an invisible wall.
    if(o.kind==="mushroom_ring")continue;
    const dx=x-o.x,dy=y-o.y;
-   if(HOUSE_TYPES.has(o.kind)){
+   if(STALLS.has(o.kind)){
     if(Math.abs(dx)<o.r*.95+r&&Math.abs(dy)<o.r*.57+r)return true
    }else if(Math.hypot(dx,dy)<o.r*.7+r)return true
   }
@@ -155,9 +197,9 @@ function create(model,geometry,options={}){
   rect(c,chx+3,chy-25,18,68,"#a9a8a3");
   rect(c,chx-5,chy-34,33,11,snow?"#eef0e8":"#9f9f9b")
  }
- function house(c,o){
+ function house(c,o,shadow=true){
   const {x,y,r,kind}=o,snow=o.climate.snow>.38,foresty=kind==="forest_cottage",w=r*2.12,h=r*1.7;
-  groundShadow(c,o,1.55);
+  if(shadow)groundShadow(c,o,1.55);
   // Honest foot wall: rear upper floor never pretends to be walkable soil.
   const facadeY=y-r*.83;
   path(c,[[x-w*.55,facadeY-h*.8],[x+w*.43,facadeY-h*.75],[x+w*.56,y],[x-w*.48,y+4]],"#3f444e");
@@ -379,7 +421,8 @@ function create(model,geometry,options={}){
  function stats(){return{version:VERSION,placed:built.length,rejected:rejected.length,kinds,
   collision:"source-filtered house footprints and solid ground props",sourceAnchors:[...new Set(built.map(o=>o.anchor))].length,
   routesMutated:false,creatorAccepted:false}}
- return{version:VERSION,draw,drawCliff,blocked:collision,objects:built,stats};
+ return{version:VERSION,draw,drawCliff,blocked:collision,objects:built,buildings,
+  fallbackHouseMask:(ctx,o)=>house(ctx,o,false),stats};
 }
 window.VeilwardSetpieces={version:VERSION,create};
 })();

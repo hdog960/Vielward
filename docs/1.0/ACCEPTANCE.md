@@ -1,6 +1,10 @@
 # Recovery acceptance
 
-## R239 depth and perspective · review pending
+## R240 house correction · review pending
+
+Hunter rejected R239 with the observation “The house image is odd as the player clips through it.” The exact [Greenwood Hearth view](HANDOFF.md#r240-building-collision-and-depth) placed the traveller on the path behind the building. A face opening exposed the upper body through the roof. Separate movement tests also found real wall penetration. Review the same roof position, the full walk behind the house, the approach to the right wing and the second cottage in Hollowreach. At close range a building can hide the entire traveller. There must be no opening through the roof and no walking through a solid wall. The lantern, cliff and building review remains open. Hold Phase 12 for Hunter's approval.
+
+## R239 depth and perspective · house overlap rejected
 
 Original Phase 11 addresses VW-018, VW-021 and VW-029. [Reproduce the comparison](HANDOFF.md#r239-foot-contact-and-foreground-depth) on the development build. Check the Wanderer walking behind and in front of the Bend oak, stepping from grass to dirt at the fork, passing the cottage and crossing both near rails. Check that the cave lantern passes in front of the boots while the head remains visible and that the shadow follows the snow at the cliff edge. These are equivalent in-game views. The original report's precise camera positions were unavailable.
 

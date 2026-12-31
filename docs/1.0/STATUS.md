@@ -1,6 +1,6 @@
 # Veilward road to 1.0
 
-**December 31, 2026 · R237 approved.** Hunter’s [visual approval](ACCEPTANCE.md#r237-overworld-appearance--approved) closes the original Phase 9 checkpoint. [R239](HANDOFF.md#r239-foot-contact-and-foreground-depth) adds foot contact and foreground depth to the [R238 movement build](HANDOFF.md#r238-movement-and-controls). The Phase 11 lantern and cliff comparisons await visual review. The approved art, outdoor topology, campaign save and public R230 remain protected. Physical iPhone verification is pending.
+**December 31, 2026 · R237 approved.** Hunter’s [visual approval](ACCEPTANCE.md#r237-overworld-appearance--approved) closes the original Phase 9 checkpoint. Hunter rejected the R239 cottage overlap. [R240](HANDOFF.md#r240-building-collision-and-depth) corrects building depth and wall collision. Phase 11 visual acceptance remains pending. The approved art, outdoor topology, campaign save and public R230 remain protected. Physical iPhone verification is pending.
 
 The client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, starting from [main e9fb2f0](https://github.com/hdog960/Vielward/commit/e9fb2f03c6f34c4202e555e7ed0346f84113dd20). The original Home Screen shortcut uses GitHub Pages, which serves R230 from the root of `main`. [Public game](https://hdog960.github.io/Vielward/) · [Pages deployment](https://github.com/hdog960/Vielward/actions/runs/49025859642)
 

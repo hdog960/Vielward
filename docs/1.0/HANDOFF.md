@@ -1,5 +1,18 @@
 # Development handoff
 
+## R240 building collision and depth
+
+Hunter [rejected the R239 house overlap](ACCEPTANCE.md#r240-house-correction--review-pending). Keep original Phase 11 active. The previous face opening is now confined to the narrow lantern. Seven building foundations define the rear wall, side returns and front sill. The renderer removes the covered parts of the traveller, footfalls and shadow using the original building silhouettes. The lit building stays in its cached scene. Original door and inspection nodes remain reachable. No interior or new entrance was added.
+
+The R239 screenshot was reproduced byte for byte at 844 × 390. Starting at (43143, 25785), walk east 28 updates of 1/60 second. The feet end at (43220, 25785), 175 units behind the Hearth anchor. The roof now covers the torso. Hair remains visible above the ridge. From (42978, 25785) and (16418, 18470), walk east 88 updates of 1/30 second. Each rear lane remains open for all 484 units.
+
+| Northward challenge | Start | R239 travel | R240 travel |
+|---|---|---:|---:|
+| Greenwood right wing, 40 updates at 30 Hz | (43341, 26064) | 220 | 126.5 |
+| Hollowreach south cottage, 36 updates at 30 Hz | (16804, 18670) | 198 | 63.25 |
+
+Run `node tests/overworld_phase11_contact.test.js` for the seven foundations, 84 approaches at 20, 60 and 120 Hz, the reviewed pose and route clearance. In desktop Chrome the R239 campaign upgraded to R240 and reopened offline with the quest and position intact. The installed preview preserved that save. Nine matched runs per build had zero missing terrain frames. The 95th percentile of the stream through foreground render calls changed from 6.2 to 6.6 ms across 396 samples per build. These short software-rendered measurements exclude display presentation. Physical iPhone checks remain open.
+
 ## R239 foot contact and foreground depth
 
 The original [Phase 11](../../OVERWORLD_REBUILD_ROADMAP.md#phase-11--feet-shadows-foreground-occlusion-and-perspective) follows R238. The 32 original Wanderer frames use measured sole edges and support points. The cast follows the woodland light or nearby cave lamp and shortens on rising ground. Footfalls use the existing distance cycle. At most five fading marks live outside the save. Seven crossing clips follow their surveyed water spans. The original Greenwood roof art, canopy, Mossmere rope, Frostbridge rail and cave lantern cover the traveller on the far side. The only new solid is the near lantern base on the original cave painting. Existing safe-position recovery handles a legacy save directly on that base.
@@ -14,7 +27,7 @@ Run `node tests/overworld_phase11_contact.test.js` alongside the movement, woodl
 | Near rails | Walk east to (24510, 21233) at Frostbridge. Follow the angle of the Mossmere deck to (43010, 40780.7). |
 | Cave lantern | In an isolated campaign use (322, 405) on the 900 × 584 painting. Scale to the 1850 × 1200 campaign world. |
 
-Each matched walk used 96 calls to the production mover at 1/60 second with zero missing terrain frames. The browser measured the time from the start of stream rendering through the end of foreground rendering. The 95th percentile was 4.1 ms behind the oak and 0.6 ms at the fork in this short R239 run. This timing excludes presentation and cannot establish mobile frame rate. Review the [lantern and cliff](ACCEPTANCE.md#r239-depth-and-perspective--review-pending) before claiming Phase 11 acceptance. Physical iPhone Safari and Home Screen tests are outstanding. The next original milestone is Phase 12, Hollowreach and Joren's workshop. Keep public R230 separate.
+Each matched walk used 96 calls to the production mover at 1/60 second with zero missing terrain frames. The browser measured the time from the start of stream rendering through the end of foreground rendering. The 95th percentile was 4.1 ms behind the oak and 0.6 ms at the fork in this short R239 run. This timing excludes presentation and cannot establish mobile frame rate. Review the [lantern and cliff](ACCEPTANCE.md#r239-depth-and-perspective--house-overlap-rejected) before claiming Phase 11 acceptance. Physical iPhone Safari and Home Screen tests are outstanding. The next original milestone is Phase 12, Hollowreach and Joren's workshop. Keep public R230 separate.
 
 ## R238 movement and controls
 

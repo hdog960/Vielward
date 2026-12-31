@@ -138,17 +138,64 @@ function paint(c,{player:p,stream,time},pose,img,w,h,cell){
  for(const foot of pose.boots)pool(c,x+foot,y,18,4.8,.82);
  c.restore()
 }
-// Reuse one actor-sized layer. Keep the occluder's actual alpha and full
-// coverage at foot level, with a soft opening over the head and shoulders.
+// Building depth comes from the same sill as collision. Along a side,
+// the visible length of the return wall shortens as the boots round
+// the corner. Never dissolve a roof or cut a face-shaped hole in it.
+function roofBounds(b,p){
+ if(p.x<b.left-185||p.x>b.right+185||p.y>=b.base||p.y<b.rear-420)return null;
+ const west=p.x<b.left,east=p.x>b.right;
+ if(!west&&!east){
+  if(p.y>=b.rear)return null; // valid boots over the sill are in front
+  return [b.left-96,b.right+96]
+ }
+ const corner=b.front[west?0:b.front.length-1][1];
+ if(p.y>=corner)return null;
+ const progress=Math.max(0,(p.y-b.rear)/(corner-b.rear));
+ const inset=progress*progress*(3-2*progress)*182-96;
+ return [b.left+(west?inset:-96),b.right-(east?inset:-96)]
+}
+function stampBuilding(c,s,o){
+ if(o.kind==="hermit")return s.illustration?.drawRefugeMask?.(c);
+ if(o.kind==="forest_cottage"&&window.VeilwardGreenwoodHearth?.stamp(c,o))return;
+ if(s.raster?.buildingMask?.(c,o)||o.kind==="workshop")return;
+ s.setpieces.fallbackHouseMask(c,o)
+}
+let traveller;
+function buildingPass(ctx,stream,state,paintActor){
+ const p=stream.player,buildings=stream.setpieces.buildings;
+ let c=null;
+ const left=Math.round(p.x)-224,top=Math.round(p.y)-224;
+ for(const b of buildings){
+  const span=roofBounds(b,p);
+  if(!span)continue;
+  if(!c){
+   // Keep the longest trail (five snow prints), shadow and full drawn
+   // pose together. Leave the cached, lit building completely untouched.
+   if(!traveller){traveller=document.createElement("canvas");traveller.width=traveller.height=448}
+   c=traveller.getContext("2d");c.clearRect(0,0,448,448);
+   c.save();c.translate(-left,-top);paintActor(c,stream,state)
+  }
+  c.save();c.beginPath();c.rect(span[0],top,span[1]-span[0],448);c.clip();
+  c.globalCompositeOperation="destination-out";
+  // Some of the original winter sheets peak at alpha 253, even inside
+  // solid walls. A second subtraction squares the residual coverage:
+  // at alpha 245 or above this rounds to zero, keeping antialiased edges.
+  stampBuilding(c,stream,b.o);
+  stampBuilding(c,stream,b.o);
+  c.restore()
+ }
+ if(!c)return paintActor(ctx,stream,state);
+ c.restore();ctx.drawImage(traveller,left,top)
+}
+// Only the narrow cave lantern uses a local opening over the shoulders.
 let mask;
-function foreground(ctx,player,draw,lantern=false){
+function lanternLayer(ctx,player,draw){
  if(!mask){mask=document.createElement("canvas");mask.width=176;mask.height=190}
  const c=mask.getContext("2d"),left=Math.round(player.x)-88,top=Math.round(player.y)-164;
  c.clearRect(0,0,176,190);c.save();c.translate(-left,-top);
  const drawn=draw(c);c.restore();
  if(!drawn)return;
- c.save();c.translate(88,lantern?54:66);
- if(lantern)c.scale(43,44);else c.scale(56,67);
+ c.save();c.translate(88,54);c.scale(43,44);
  const reveal=c.createRadialGradient(0,0,0,0,0,1);
  reveal.addColorStop(0,"rgba(0,0,0,.82)");reveal.addColorStop(.45,"rgba(0,0,0,.61)");
  reveal.addColorStop(1,"rgba(0,0,0,0)");
@@ -163,7 +210,7 @@ const post=[[324,342],[329,344],[329,350],[334,354],[331,357],[341,367],[336,370
 const rope=[[68,338],[105,359],[134,370],[169,380],[204,394],[251,410],[284,419],[326,431]];
 function caveForeground(ctx,p,terrain){
  if(!terrain?._sceneImage||p.x<25*W||p.x>393*W||p.y<325*H||p.y>492*H)return;
- foreground(ctx,p,c=>{
+ lanternLayer(ctx,p,c=>{
   c.scale(W,H);c.beginPath();
   if(p.y<449*H)polygon(c,post);
   for(let i=1;i<rope.length;i++){
@@ -172,7 +219,7 @@ function caveForeground(ctx,p,terrain){
    if(i<rope.length-1)c.rect(x-2.6,y-6,5.2,32)
   }
   c.clip();c.drawImage(terrain,0,0,900,584);return true
- },true)
+ })
 }
-window.VeilwardContact={paint,advance,foreground,caveForeground};
+window.VeilwardContact={paint,advance,buildingPass,caveForeground};
 })();

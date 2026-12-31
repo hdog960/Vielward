@@ -1,6 +1,6 @@
 ## Current checkpoint · December 31, 2026
 
-Hunter explicitly approved R237 at 7:06 AM CST and authorized the next development milestone. The [decision record](docs/1.0/ACCEPTANCE.md#r237-overworld-appearance--approved) supersedes the earlier Phase 9 holds below. Work on `phase9-road-to-1.0`. [R239](docs/1.0/HANDOFF.md#r239-foot-contact-and-foreground-depth) covers original Phase 11 within Road to 1.0 phase 2. Preserve R238 movement and the approved R237 environment. The lantern and cliff comparisons await visual review. Keep public R230 stable. Publication requires separate approval. Preserve the reviewed artwork, real terrain and character footprints, controls, saved progress and offline startup. Physical iPhone testing remains pending.
+Hunter explicitly approved R237 at 7:06 AM CST and authorized the next development milestone. The [decision record](docs/1.0/ACCEPTANCE.md#r237-overworld-appearance--approved) supersedes the earlier Phase 9 holds below. Work on `phase9-road-to-1.0`. [R240](docs/1.0/HANDOFF.md#r240-building-collision-and-depth) corrects the rejected R239 house overlap. Stay in original Phase 11 within Road to 1.0 phase 2 until Hunter approves the visual review. Preserve R238 movement and the approved R237 environment. Keep public R230 stable. Publication requires separate approval. Preserve the reviewed artwork, real terrain and character footprints, controls, saved progress and offline startup. Physical iPhone testing remains pending.
 
 ## Phase 9 R40 — source-water shoreline blend, native grounded riverbank forest (November 8, 2026)
 

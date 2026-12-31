@@ -89,3 +89,67 @@ const mask=layers.at(-1).calls;
 assert.ok(mask.some(q=>q[0]==="moveTo"&&q[1]===324&&q[2]===342));
 assert.ok(mask.some(q=>q[0]==="drawImage"&&q[1]===scene));
 console.log("Phase 11 PASS · 32 sole anchors, bounded stride marks, 7 deck clips, cliff, rail and lantern");
+
+// R239 allowed a traveller to enter the shed at +121 from the cottage
+// centre. Test the real mover from all sides, including adjacent homes.
+for(const name of ["world_climate","world_footprint","world_setpieces","world_stream"]){
+ const file=name+".js";vm.runInNewContext(fs.readFileSync(file,"utf8"),host,{filename:file})
+}
+const sceneWorld=host.VeilwardWorldStream.create(model,{geometry:read("terrain_geometry"),
+ footprint:read("outdoor_footprint"),terrainArt:{},canvasFactory:()=>({getContext:context})});
+const {setpieces,player:walker}=sceneWorld;
+assert.equal(setpieces.buildings.length,7);
+function place(x,y){
+ assert.ok(!sceneWorld.blocked(x,y),"unreachable start "+[x,y]);
+ Object.assign(walker,{x,y,groundHeight:geometry.elevationAt(x,y),step:0,moving:false})
+}
+function press(x,y,dx,dy,hz){
+ place(x,y);
+ for(let i=0;i<hz;i++){
+  sceneWorld.move(dx,dy,1/hz);
+  assert.ok(!sceneWorld.blocked(walker.x,walker.y),"penetration at "+[walker.x,walker.y])
+ }
+ assert.ok(Math.hypot(walker.x-x,walker.y-y)>0);
+ assert.ok(!walker.moving);
+ const ahead=[walker.x+dx*4,walker.y+dy*4,10];
+ assert.ok(setpieces.blocked(...ahead)||geometry.obstacle(...ahead)?.id==="joren_building");
+ return [walker.x,walker.y]
+}
+for(const b of setpieces.buildings){
+ const {left,right,rear,base,o}=b,x=(left+right)/2;
+ for(const hz of [20,60,120]){
+  press(x,rear-58,0,1,hz);
+  press(x+(o.kind==="hermit"?92:0),base+60,0,-1,hz);
+  press(right+76,rear+10,-1,0,hz);
+  press(left-72,o.seed===51?base-50:rear+8,1,0,hz)
+ }
+}
+assert.ok(press(43341,26064,0,-1,60)[1]>=25936);
+assert.ok(press(16804,18670,0,-1,60)[1]>=18604);
+for(const [x,y] of [[42978,25785],[16418,18470]]){
+ place(x,y);
+ for(let i=0;i<88;i++)assert.equal(sceneWorld.move(1,0,1/30),5.5);
+ assert.deepEqual([walker.x,walker.y],[x+484,y])
+}
+// The same roof stamp subtracts from the traveller and their shadow
+// before the layer reaches the game. No face window or clipped redraw.
+const stamps=[];
+host.VeilwardGreenwoodHearth={stamp(ctx,o){
+ stamps.push([ctx.globalCompositeOperation,o.seed]);return true
+}};
+const paintAt=(x,y)=>{
+ place(x,y);
+ const screen=context();let paints=0;
+ contact.buildingPass(screen,sceneWorld,walker,ctx=>{paints++;ctx.fillRect(0,0,1,1)});
+ assert.equal(paints,1);return screen.calls
+};
+assert.ok(paintAt(43220,25785).some(q=>q[0]==="drawImage"));
+assert.deepEqual(stamps,[["destination-out",91],["destination-out",91]]);
+assert.ok(!paintAt(43220,25973).some(q=>q[0]==="drawImage"));
+assert.equal(stamps.length,2);
+for(const e of geometry.roads)for(const [a,b,,len] of e.parts){
+ for(let d=0;d<=len;d+=4){
+  assert.ok(!setpieces.blocked(a[0]+(b[0]-a[0])*d/len,a[1]+(b[1]-a[1])*d/len,10),e.id)
+ }
+}
+console.log("Phase 11 buildings PASS · 84 wall approaches, two 484-unit rear paths, opaque roof ordering and clear routes");
