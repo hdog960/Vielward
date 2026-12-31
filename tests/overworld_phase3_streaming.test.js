@@ -100,7 +100,8 @@ ok(html.includes('id="worldPreviewBtn"')&&html.includes('id="streamStatus"'),"pr
 ok(/const CACHE="veilward-r\d+-[^"]*hollowreach-v1336-greenwood-escarpment-r35/.test(sw)&&sw.includes("hollowreach-v1336-greenwood-escarpment-r35"),"PWA cache rotated with current artwork revision and preserved build identity");
 ok(game.includes('const APP_VERSION="1.3.36";'),"runtime app version bumped");
 ok(game.includes('const SAVE="veilward-hollowreach-v01";'),"original save key retained");
-ok(game.includes("if(worldPreview.enabled){renderWorldPreview();return}"),"preview renderer is isolated");
+ok(game.includes("if(worldPreview.enabled&&!worldPreview.room){renderWorldPreview();return}")&&
+   game.includes("renderScene(dt,room?.player||p,room?.camera||cam,!!room)"),"preview uses isolated world and room actors");
 ok(game.includes("if(worldPreview.enabled){tickWorldPreview(dt);return}"),"preview tick is isolated");
 ok(source["visual.js"].includes('load("hero","hero_approved_8way_v12.webp"'),"approved hero preserved");
 ok(source["visual.js"].includes('load("warden","warden_hal_v13.png"'),"Warden Hal preserved");
@@ -192,6 +193,18 @@ async function integration(){
  ok(qa.preview.stream.player.x>x,"preview moves independently of quest player");
  qa.renderWorldPreview();
  ok(qa.preview.stream.stats().visibleTiles>0,"real game uses streamed tiles in preview rendering");
+ // Replay the same curve used to paint the stone walk between the roots.
+ const stream=qa.preview.stream,door=stream.raster.workshopDoor;
+ const walk=stream.raster.workshopApproach;
+ const approach=stream.jumpToNode("joren");
+ assert.deepEqual(Array.from(walk(0)),[approach.x,approach.y]);
+ for(let i=1;i<=243;i++){
+  const [tx,ty]=walk(i/243),dx=tx-stream.player.x,dy=ty-stream.player.y;
+  const length=Math.hypot(dx,dy);
+  stream.move(dx/length,dy/length,length/165);
+  ok(Math.hypot(tx-stream.player.x,ty-stream.player.y)<.01,"clear workshop paving "+i);
+ }
+ ok(stream.blocked(door.x,door.y-110)&&!stream.blocked(door.x,door.y+81),"only the apron is walkable");
  eq(JSON.stringify(p),before,"preview does not mutate character inventory / quest / position");
  await qa.toggleWorldPreview();
  ok(!qa.preview.enabled,"preview closes back into saved adventure");

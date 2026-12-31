@@ -48,6 +48,7 @@ function createSession(storage){
  module(nav);module(combat);module(quest);
  const injection='window.__qa={get p(){return p},get objects(){return objects},get enemies(){return enemies},'+
   'get active(){return active},interact,tick,killEnemy,changeZone,closeAll,save,reset,'+
+  'nearest,worldPreview,previewTarget,hold(code){keys=code?{[code]:true}:{}},'+
   'setPosition(zone,x,y){p.zone=zone;p.x=x;p.y=y}};\n';
  const marked=game.replace(/\n\}\)\(\);\s*$/, "\n"+injection+"})();");
  ok(marked!==game,"game closure test injection available");
@@ -164,7 +165,40 @@ function legacyStageThree(){
  eq(s.q.p.quest,4,"restored legacy delivery can finish correctly");
  eq(s.q.p.gold,160,"legacy delivery receives exactly one reward");
 }
-mainRoute();earlyScar();legacy();legacyStageThree();
+function hollowreach(){
+ const store=new Map(),s=createSession(store);
+ for(const [x,y,title] of [[816,625,"Frostbridge trail notice"],[1091,154,"Coldpine trail"],
+   [1474,345,"The watchstone"]]){
+  s.go("village",x,y);eq(s.node("dialogTitle").textContent,title,"landmark on foot");s.choose("Continue")
+ }
+ s.go("village",843,493);eq(s.q.p.zone,"forge","porch wins over outdoor NPC");
+ s.q.interact();eq(s.q.p.zone,"forge","no entry bounce");
+ const indoor=createSession(store);
+ eq(indoor.q.p.zone,"forge","saved workshop resumes indoors");
+ eq(indoor.q.p.y,1020,"saved entry coordinate");
+ indoor.q.hold("KeyW");for(let i=0;i<30;i++)indoor.q.tick(.05);
+ indoor.q.hold("KeyD");for(let i=0;i<10;i++)indoor.q.tick(.05);
+ indoor.q.hold();indoor.q.interact();indoor.choose("I'll investigate");
+ eq(indoor.q.p.quest,1,"same smith quest from inside");
+ indoor.go("forge",824,750);eq(indoor.node("dialogTitle").textContent,"Joren’s order book","read orders");
+ indoor.choose("Continue");indoor.go("forge",958,1020);
+ eq(indoor.q.p.zone,"village","exit to porch");eq(indoor.q.p.x,849,"land outside door");
+ indoor.q.interact();eq(indoor.q.p.zone,"village","no exit bounce");
+ const outside=createSession(store);
+ eq(outside.q.p.quest,1,"quest retained on exit and reload");
+ const w=outside.q.worldPreview,bytes=store.get(SAVE);
+ w.enabled=true;w.stream={player:{x:19332,y:18458},raster:{workshopDoor:{x:19332,y:18360}}};
+ outside.q.interact();ok(w.room?.player.zone==="forge","real preview sill enters");
+ w.room.player.x=1050;w.room.player.y=770;outside.q.interact();outside.choose("Continue");
+ w.room.player.x=958;w.room.player.y=1020;
+ for(let i=0;i<11;i++)outside.q.tick(.05);
+ outside.q.interact();eq(w.room,null,"preview exit");eq(w.stream.player.x,19332,"exact doorstep retained");
+ eq(store.get(SAVE),bytes,"preview workshop never changes campaign bytes");
+ w.enabled=false;outside.q.setPosition("village",444,1104);outside.q.hold("KeyS");
+ for(let i=0;i<8;i++)outside.q.tick(.05);
+ eq(outside.q.p.zone,"wilds","walk off the snow track");eq(outside.q.p.quest,2,"on-foot quest transition");
+}
+mainRoute();earlyScar();legacy();legacyStageThree();hollowreach();
 ok(game.includes('const APP_VERSION="1.3.36"'),"game build bumped");
 ok(game.includes('const SAVE="veilward-hollowreach-v01"'),"save key retained");
 ok(visual.includes('load("hero","hero_approved_8way_v12.webp"'),"approved hero intact");

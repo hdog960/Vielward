@@ -18,7 +18,7 @@ function surface(c,p,stream){
    for(const points of scene.ground)polygon(c,points);
    c.restore();c.clip()
   }
-  return zone==="cave"?(x<334*W&&y>340*H?"wood":"stone"):zone==="village"?"snow":"path"
+  return zone==="cave"?(x<334*W&&y>340*H?"wood":"stone"):zone==="village"?"snow":zone==="forge"?"stone":"path"
  }
  const g=stream.geometry,hit=g.nearRoad(x,y),e=hit?.edge;
  if(e?.crossing){
@@ -117,7 +117,9 @@ function impression(c,mark,time){
 function paint(c,{player:p,stream,time},pose,img,w,h,cell){
  const {x,y}=p,forest=stream?.forestLight;
  const amount=forest?.weight(x,y)||0;
- const lamp=!stream&&p.zone==="cave"?Math.max(0,1-Math.hypot(x-325*W,y-432*H)/275):0;
+ const forge=!stream&&p.zone==="forge";
+ const lx=forge?718*W:325*W,ly=forge?227*H:432*H;
+ const lamp=!stream&&(forge||p.zone==="cave")?Math.max(0,1-Math.hypot(x-lx,y-ly)/(forge?1020:275)):0;
  const dx=.36+.12*amount,dy=.18+.08*amount;
  const light=amount?forest.light(x,y):0;
  c.save();
@@ -125,8 +127,8 @@ function paint(c,{player:p,stream,time},pose,img,w,h,cell){
  for(const mark of advance(p,pose,time,material,stream))impression(c,mark,time);
  // Keep the anchor fixed. Project away from the local lamp, or along
  // Greenwood's light vector. Restrain projection on rising terrain.
- const sx=dx*(1-lamp)+lamp*(x-325*W)/150;
- const sy=dy*(1-lamp)+lamp*(y-432*H)/165;
+ const sx=dx*(1-lamp)+lamp*(x-lx)/(forge?580:150);
+ const sy=dy*(1-lamp)+lamp*(y-ly)/(forge?720:165);
  const rise=stream?.geometry&&Number.isFinite(p.groundHeight)?
   stream.geometry.elevationAt(x+sx*100,y+sy*100)-p.groundHeight:0;
  const foreshorten=Math.max(.55,Math.min(1.14,1-rise*.64));
@@ -221,5 +223,23 @@ function caveForeground(ctx,p,terrain){
   c.clip();c.drawImage(terrain,0,0,900,584);return true
  })
 }
-window.VeilwardContact={paint,advance,buildingPass,caveForeground};
+// Only the upright stone and the painted sign cross walkable ground.
+// Replay the source pixels when boots pass behind their solid bases.
+const villageLayers=[
+ [665,791,151,[[671,116],[684,104],[684,93],[696,87],[705,90],[705,58],
+  [710,46],[723,39],[737,42],[749,54],[750,90],[761,85],[774,93],
+  [774,109],[787,116],[787,133],[748,154],[697,138],[682,131]]],
+ [357,404,287,[[370,287],[370,263],[358,252],[361,244],[371,248],[371,235],
+  [378,231],[383,242],[382,250],[397,250],[404,256],[399,263],[404,268],
+  [399,274],[380,267],[379,287]]]
+];
+function villageForeground(ctx,p,terrain){
+ if(!terrain?._sceneImage)return;
+ for(const [left,right,base,shape] of villageLayers){
+  if(p.y>=base*H||p.x<(left-32)*W||p.x>(right+32)*W)continue;
+  ctx.save();ctx.beginPath();ctx.scale(W,H);polygon(ctx,shape);ctx.clip();
+  ctx.drawImage(terrain,0,0,900,584);ctx.restore()
+ }
+}
+window.VeilwardContact={paint,advance,buildingPass,caveForeground,villageForeground};
 })();

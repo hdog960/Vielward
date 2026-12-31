@@ -304,6 +304,10 @@ function create(model,geometry,options={}){
   Math.max(...workshopPolygon.map(p=>p[0])),Math.max(...workshopPolygon.map(p=>p[1]))
  ];
  const workshopNode=nodes.get("joren")?.point.map(value=>value*model.worldDesign.worldUnitScale);
+ const workshopDoor=workshopScenery&&workshopBounds?{
+  x:workshopBounds[0]+(workshopBounds[2]-workshopBounds[0])*.14,
+  y:workshopBounds[3]
+ }:null;
  const marketNode=nodes.get("market")?.point.map(value=>value*model.worldDesign.worldUnitScale);
  const thawCampNode=nodes.get("thaw_camp")?.point.map(value=>value*model.worldDesign.worldUnitScale);
  const coldpineLodgeNode=nodes.get("colp_lodge")?.point.map(value=>value*model.worldDesign.worldUnitScale);
@@ -555,6 +559,13 @@ function create(model,geometry,options={}){
   ctx.drawImage(workshopScenery,left-22,bottom-height,right-left+44,height);
   ctx.restore()
  }
+ // The clear lane between the existing spruce roots is only 70 units
+ // wide. Bend towards it early, then turn onto the recessed doorstep.
+ function workshopApproach(t){
+  const [x,y]=workshopNode,lane=workshopDoor.y+165;
+  return [x+(workshopDoor.x-x)*t,
+   lane+(y-lane)*Math.max(0,1-t/.22)**2-84*Math.max(0,(t-.76)/.24)**2]
+ }
  function drawWorkshopGround(ctx,bounds){
   if(!workshopScenery||!workshopBounds||!workshopNode||
      typeof ctx.createRadialGradient!=="function")return;
@@ -564,17 +575,15 @@ function create(model,geometry,options={}){
   const span=right-left,depth=bottom-top;
   // An apron on the original dry doorstep leads toward the already
   // collision-backed southwest face. The inspect point stays put.
-  const endX=left+span*.14,endY=bottom+81;
-  for(let col=0;col<22;col++)for(let row=-2;row<=2;row++){
-   const t=col/21,n=Math.sin(col*1.8+row*5.49);
-   if((Math.abs(row)*.28-t*.24)>.42+n*.16)continue;
-   const x=entryX+(endX-entryX)*t+n*9,y=entryY+(endY-entryY)*t+row*28+n*11;
-   if(geometry.obstacle(x,y,8)||geometry.waterAt(x,y,8)||!footprint.onLand(x,y))continue;
-   const width=28+(n+1)*10,height=12+(n+1)*5;
+  for(let col=0;col<31;col++)for(let row=-1;row<=1;row++){
+   const n=Math.sin(col*1.8+row*5.49),t=(col+Math.abs(row)*.45)/31;
+   const [cx,cy]=workshopApproach(t),x=cx+n*3,y=cy+row*19+n*3-8;
+   if(footprint.blocked(x+15,y+8,8)||geometry.waterAt(x+15,y+8,8))continue;
+   const width=30+n*3,height=16+n*2;
    ctx.save();ctx.beginPath();ctx.moveTo(x+4,y+n*2);ctx.lineTo(x+width*.83,y);
    ctx.lineTo(x+width,y+height*.72);ctx.lineTo(x+width*.73,y+height);
    ctx.lineTo(x,y+height*.83);ctx.closePath();ctx.clip();
-   ctx.globalAlpha=(.26+.13*t)*(1-Math.abs(row)*.18);
+   ctx.globalAlpha=(.53+.18*t)*(1-Math.abs(row)*.34);
    ctx.drawImage(ground,(col%4)*32,64,32,32,x,y,width,height);
    ctx.restore()
   }
@@ -1950,7 +1959,7 @@ function create(model,geometry,options={}){
   continuousRetainingFace:true,shelterbeltSourceTrees:(geometry.solids||[]).filter(s=>s.id?.startsWith('hollowreach_west_spruce_')).length,
   materialPlateMode:groundPlates?"seam-composed":"single-cell fallback",geometryChanged:false,
   fullBackgroundPasted:false,creatorApproved:false}}
- return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,buildingMask,
+ return{version:VERSION,drawFeature,drawStatic,drawHub,drawSetpieces,drawDetail,buildingMask,workshopDoor,workshopApproach,
   drawEnvironment,drawSourceWinterDrifts,drawCliff,drawForeground,drawVillageAtmosphere,drawWinterScene,drawVillageGround,drawVillageTerrainSpine,drawVillageLandContours,drawSourceSnowFans,drawShelterbeltGround,drawWinterFootpaths,drawRetainingWallGround,drawRetainingWall,drawRetainingWallForeground,drawArchitectureForeground,handlesWinterSolid,paintGroundCell,paintedRoad,decorateRoute,handlesSetpiece:coveredSetpiece,
   handlesHub:coveredHub,covers:winter,coversGround,paintWinterScenery,paintThawCampScenery,paintSmugglersScenery,thawCampFrame,coldpineLodgeFrame,hollowreachCottageFrame,hollowreachCottageLights,paintLandmarkSolid,drawLandmarkRailForeground,paintLandmarkHub,get watchtowerFrame(){return watchtowerNative?watchtowerFrame:null},get memorialFrame(){return northwatchMemorial?memorialFrame:null},get caveFrame(){return smugglersThreshold?caveFrame:null},get worldscarStoneFrames(){return worldscarStones?[...worldscarStoneFrames]:[]},paintWetlandReeds,paintPassFeature,stats}
 }

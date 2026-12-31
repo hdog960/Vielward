@@ -20,7 +20,9 @@ function foot(zone,x,y){return nav.canWalk(zone,x,y,R)}
 const allowed={
  village:[[450,302,"start"],[431,253,"Joren"],[628,290,"Hal"],
  [523,343,"Ash"],[380,530,"exit"],[501,328,"return"],[589,324,"Mira"],
- [350,494,"Eldric"],[487,302,"noticepost"]],
+ [350,494,"Eldric"],[487,302,"old notice"],[397,304,"painted notice"],
+ [410,240,"porch"],[531,74,"north trail"],[216,539,"snow exit"]],
+ forge:[[466,496,"entry"],[418,359,"orders"],[510,375,"smith"]],
  wilds:[[358,482,"arrival"],[263,520,"village portal"],[827,363,"cave portal"],
  [740,350,"return"],[243,448,"blueleaf"],[579,347,"blueleaf2"],
  [720,205,"Worldscar"]],
@@ -30,7 +32,8 @@ const allowed={
 const forbidden={
  village:[[469,470,"screenshot: river"],[608,170,"screenshot: upper fence"],
  [550,430,"water"],[820,445,"river"],[310,270,"waterfall"],
- [715,110,"monument plinth"]],
+ [715,110,"monument plinth"],[375,285,"notice timber"],[385,132,"cabin wall"]],
+ forge:[[632,358,"anvil"],[691,275,"furnace"],[327,537,"ingots"],[343,319,"stool"]],
  wilds:[[524,409,"screenshot: bridge rail"],[312,360,"waterfall"],
  [765,80,"sealed shrine door"],[425,425,"left rail"]],
  cave:[[300,330,"screenshot: lantern-post top"],[180,280,"abyss"],
@@ -48,6 +51,12 @@ for(const [zone,items]of Object.entries(forbidden))
   check(foot(zone,safe.x,safe.y),zone+" old saved coordinate must recover safely");
  }
 const expectedRoutes=[
+ ["village","steps to workshop",[925,620],[820,407]],
+ ["village","notice to northern trail",[815,625],world([531,74])],
+ ["village","return to Greenwood exit",[566,984],[444,1104]],
+ ["village","square to watchstone",[925,620],world([717,168])],
+ ["forge","workshop to orders",[958,1020],[824,750]],
+ ["forge","smith to threshold",[1050,775],[963,1121]],
  ["village","spawn to blacksmith",[925,620],[885,520]],
  ["village","blacksmith to lower road",[885,520],[790,1090]],
  ["village","return to Warden",[1030,675],[1290,595]],
@@ -91,7 +100,7 @@ function neighbours(zone,grid,k){
  }
  return result;
 }
-for(const zone of ["village","wilds","cave"]){
+for(const zone of ["village","wilds","cave","forge"]){
  const grid=zoneGrid(zone),seen=new Uint8Array(grid.length),start=grid.findIndex(v=>v);
  check(start>=0,zone+" should contain floor");
  const q=[start];seen[start]=1;
@@ -121,12 +130,24 @@ for(const [zone,name,origin,destination]of expectedRoutes){
  }
  check(Math.hypot(player.x-destination[0],player.y-destination[1])<=13,name+" destination mismatch");
 }
+// A connectivity check alone could go back down the same side.
+const lap=[[717,168],[666,150],[650,129],[674,93],[692,75],[730,54],
+ [781,67],[794,107],[795,132],[780,149],[754,168],[717,168]].map(world);
+for(const route of [lap,lap.slice().reverse()]){
+ let [x,y]=route[0];
+ for(const [tx,ty] of route.slice(1)){
+  const n=Math.ceil(Math.hypot(tx-x,ty-y)/4),dx=(tx-x)/n,dy=(ty-y)/n;
+  for(let i=0;i<n;i++)({x,y}=nav.projectMotion("village",x,y,dx,dy,R));
+  check(Math.hypot(x-tx,y-ty)<.01,"watchstone lap blocked en route to "+[tx,ty]);
+ }
+}
 // Gameplay and assets are part of the same acceptance gate.
 check(/const APP_VERSION="1\.(?:2\.[4-9]|[3-9]\.\d+)";/.test(gameplay),"Phase 3 geometry persists in current build");
 check(gameplay.includes('const SAVE="veilward-hollowreach-v01";'),"saved journey key preserved");
-check(gameplay.includes('x:790,y:1090,to:"wilds"'),"village exit moved to real snow");
+check(gameplay.includes('x:444,y:1104,to:"wilds"'),"village exit follows southwest tracks");
+assert.deepEqual(Array.from(nav.zones.village.worldExit),[444,1104]);
 check(gameplay.includes('x:170,y:795,to:"wilds"'),"cave exit moved to actual bridge mouth");
-check(gameplay.includes('to:"village",tx:1030,ty:675'),"safe main-town return");
+check(gameplay.includes('to:"village",tx:566,ty:984')&&foot("village",566,984),"safe return near bridge");
 check(gameplay.includes('x:500,y:920,label:"Blueleaf Sprig"'),"river herb relocated");
 check(visual.includes('const ENEMY={wolf:8,bandit:6,wraith:9};'),"raiders not Wanderer clones");
 check(visual.includes('load("hero","hero_approved_8way_v12.webp"'),"approved player art intact");

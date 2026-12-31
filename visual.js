@@ -259,7 +259,7 @@ function background(zone){return sceneReady(zone)?scene[zone]:null}
 function glows(ctx,zone,time){
  if(!scene[zone])return;
  const spots=zone==="village"?[[879,279,45],[716,342,32],[1430,1002,38],[797,1160,30]]:
- zone==="forge"?[[1260,420,170]]:zone==="cave"?[[1580,370,150]]:[];
+ zone==="forge"?[[1476,466,208],[860,423,68],[462,946,73]]:zone==="cave"?[[1580,370,150]]:[];
  ctx.save();
  for(let i=0;i<spots.length;i++){
   const [x,y,r]=spots[i],radius=r*(1+.045*Math.sin(time*4+i));
@@ -278,7 +278,7 @@ function routeGlows(ctx,zone,time){
  // artificial floating arrows obscuring the golden reference images.
  if(!sceneReady(zone))return;
  const landmarks={
-  village:[[790,1090,228,188,125]],
+  village:[[444,1104,228,188,125]],
   wilds:[[540,1068,160,190,121],[1700,745,207,187,125]],
   cave:[[170,795,173,143,210]]
  };
@@ -298,9 +298,31 @@ function routeGlows(ctx,zone,time){
  ctx.restore();
 }
 
+// Partly snowed-in prints continue the painter’s existing bridge tracks.
+// Stamped once per scene load, below actors and their fresh footprints.
+function snowTracks(c){
+ c.save();c.scale(1850/900,1200/584);
+ for(const [n,ax,ay,bx,by,cx,cy] of [
+  [16,305,449,222,517,203,573],[15,520,221,545,141,511,62]
+ ]){
+  for(let i=0;i<n;i++){
+   const t=(i+.23*Math.sin(i*1.7))/n,u=1-t;
+   const a=Math.atan2(u*(by-ay)+t*(cy-by),u*(bx-ax)+t*(cx-bx));
+   c.save();c.translate(u*u*ax+2*t*u*bx+t*t*cx,u*u*ay+2*t*u*by+t*t*cy);
+   c.rotate(a+.16*Math.sin(i*2.3));c.translate(0,(i%2?4:-4)+Math.sin(i*5));
+   c.globalAlpha=(.24+.09*Math.sin(i*3.9))*Math.min(1,4*t+.2,5*u);
+   for(const [offset,color] of [[1.2,"#f1fcff"],[0,"#526888"]]){
+    c.fillStyle=color;c.beginPath();c.ellipse(1,offset,3.4,2.1,0,0,Math.PI*2);
+    c.fill();c.fillRect(-4.7,offset-1.55,2,3.1)
+   }
+   c.restore()
+  }
+ }
+ c.restore()
+}
 function blocked(zone,x,y){return x<65||y<70||x>1815||y>1160}
 window.VeilwardArt={
- background,actor,glows,routeGlows,blocked,sceneReady,sceneError,retryScene,
+ background,actor,glows,routeGlows,snowTracks,blocked,sceneReady,sceneError,retryScene,
  directionRow,sequence,approvedSequence,heroContact,actorTopOffset,
  actorMetrics:kind=>({...actorCellMetrics[kind]||FALLBACK_METRICS}),
  sheetDimensions:()=>({...HERO}),

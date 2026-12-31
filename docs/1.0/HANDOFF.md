@@ -1,8 +1,16 @@
 # Development handoff
 
+## R241 Hollowreach and Joren’s workshop
+
+From the campaign square, walk northwest to the sign beside the river. Read the board, then walk north to the cabin steps. Choose **Enter**. Save indoors and reopen offline. Walk west then north to the order book and east to the smith. The same quest, stock and rewards are available outside. Walk south to **Exit** and return to the porch. Check the northern trail between the blue banner and fence. Climb the eastern stairs and circle the watchstone in both directions. From the square cross the wooden bridge and bear left along the prints. **Travel** and continuing south on foot both lead to Greenwood. The return landing is on the same snow path.
+
+In the separate overworld preview, inspect the original Joren anchor and follow the flagstones east between the spruce roots to the double doors. Enter, inspect the bench, leave and confirm the same outdoor position. This visitor has no campaign inventory or quest writes. No new overworld nodes, roads or crossings were introduced.
+
+The scene, quest and streaming tests cover the terrace lap, cabin threshold, safe returns, shared quest and the full flagstone curve. The browser survey reuses its offline 844 × 390 phone context. See `artifacts/survey/hollowreach` for the five matched exterior poses, interactions, indoor movement and return. Exterior positions are seeded in the test profile. The workshop sequence uses touch buttons and keyboard movement. Physical iPhone, creator review and public release are pending.
+
 ## R240 building collision and depth
 
-Hunter [rejected the R239 house overlap](ACCEPTANCE.md#r240-house-correction--review-pending). Keep original Phase 11 active. The previous face opening is now confined to the narrow lantern. Seven building foundations define the rear wall, side returns and front sill. The renderer removes the covered parts of the traveller, footfalls and shadow using the original building silhouettes. The lit building stays in its cached scene. Original door and inspection nodes remain reachable. No interior or new entrance was added.
+Hunter [approved the R240 correction](ACCEPTANCE.md#r240-roof-clipping--approved) after rejecting the R239 house overlap. The previous face opening is now confined to the narrow lantern. Seven building foundations define the rear wall, side returns and front sill. The renderer removes the covered parts of the traveller, footfalls and shadow using the original building silhouettes. The lit building stays in its cached scene. Original door and inspection nodes remain reachable. No interior or new entrance was added.
 
 The R239 screenshot was reproduced byte for byte at 844 × 390. Starting at (43143, 25785), walk east 28 updates of 1/60 second. The feet end at (43220, 25785), 175 units behind the Hearth anchor. The roof now covers the torso. Hair remains visible above the ridge. From (42978, 25785) and (16418, 18470), walk east 88 updates of 1/30 second. Each rear lane remains open for all 484 units.
 

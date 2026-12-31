@@ -1,6 +1,6 @@
 {
   "schema": "veilward.release-content.v1",
-  "candidateLine": "1.3.36 Road to 1.0 phase 2 · original phase 11",
+  "candidateLine": "1.3.36 Road to 1.0 phase 3 · original phase 12",
   "updated": "2026-12-31",
   "authorities": {
     "outdoors": "../overworld/world_blueprint.json",
@@ -19,7 +19,16 @@
       "reviewedR239": "House clipping rejected by Hunter",
       "buildingFootprints": 7,
       "wallApproaches": 84,
-      "buildingReview": "pending",
+      "buildingReview": "approved",
+      "roofDecision": {
+        "creator": "Hunter",
+        "at": "2026-12-31T15:02:00-06:00",
+        "quote": "Veilward roof clipping approved",
+        "revision": "R240",
+        "commit": "50643a194d8c13ed0ec97c987e6fc1ec76945ff3",
+        "nextOriginalPhase": 12,
+        "releaseAuthorized": false
+      },
       "originalPhase": 11,
       "atlasPoses": 32,
       "deckClips": 7,
@@ -40,9 +49,20 @@
     }
   },
   "legacyAdventure": {
-    "scenesReachable": ["village", "wilds", "cave"],
+    "scenesReachable": ["village", "wilds", "cave", "forge"],
     "settlements": {"target": 3, "implemented": 1},
-    "interiors": {"target": 8, "functionalTownInteriors": 0, "unusedInteriorSceneKeys": ["forge"]},
+    "interiors": {"target": 8, "functionalTownInteriors": 1, "ids": ["forge"], "unusedInteriorSceneKeys": []},
+    "hollowreachReview": {
+      "revision": "R241",
+      "originalPhase": 12,
+      "creatorReview": "pending",
+      "physicalIPhone": "pending",
+      "campaignDoor": [820, 407],
+      "campaignReturn": [849, 448],
+      "greenwoodExit": [444, 1104],
+      "previewWritesCampaign": false,
+      "browserReview": "../../scripts/hollowreach_review.mjs"
+    },
     "dungeons": {"target": 4, "implemented": 1, "ids": ["cave"]},
     "mainQuests": {"target": 10, "introductoryQuestlines": 2, "ids": ["missing-supplies", "worldscar-attunement"]},
     "openingPlaythrough": {

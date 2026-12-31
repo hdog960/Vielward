@@ -16,7 +16,24 @@ let savedJourney=null;
 const Q=window.VeilwardQuest;
 const DEFAULT={zone:"village",x:925,y:620,artVersion:2,navVersion:4,sceneVersion:6,hp:100,mp:70,st:100,hpMax:100,mpMax:70,lv:1,xp:0,gold:26,quest:0,kills:0,herbs:0,supplies:false,loot:false,weapon:"Worn Steel Sword",armor:"Traveler's Mantle",potions:3,herbHarvested:[],defeatedEnemies:[],suppliesRecovered:false,suppliesDelivered:false,caveBanditCleared:false,scarAttuned:false,questVersion:1,skills:{blade:1,sorcery:1,survival:1},lastSave:0};
 let pendingTravel=null,travelCooldown=0,arrivalPulse=0,lastCombatNotice=-100;
-const worldPreview={enabled:false,loading:false,stream:null,lastDt:.016,debug:location.search.includes("debugWorld"),showcaseIndex:-1,crossingIndex:-1,review:null,night:false,lights:[]};
+const worldPreview={enabled:false,loading:false,stream:null,room:null,lastDt:.016,debug:location.search.includes("debugWorld"),showcaseIndex:-1,crossingIndex:-1,review:null,night:false,lights:[]};
+const shopEntry={x:958,y:1020},shopReturn={x:849,y:448};
+const workshopObjects=[
+ {zone:"forge",type:"threshold",verb:"Exit",x:963,y:1121,reach:135,label:"Hollowreach",to:"village",tx:shopReturn.x,ty:shopReturn.y},
+ {zone:"forge",type:"forge",verb:"Talk",x:1149,y:736,reach:175,label:"Joren the Blacksmith"},
+ {zone:"forge",type:"order",verb:"Read",x:703,y:672,reach:164,label:"Order book"}
+];
+function promptFor(target,preview=false){
+ const verb=target?.verb||(target?.interaction==="portal"?"Travel":preview?"Inspect":"Talk");
+ const button=$("interactBtn");
+ if(button.dataset.verb!==verb){
+  button.dataset.verb=verb;
+  button.innerHTML="✋<small>"+verb+"</small>"
+ }
+ const label=target?.label||target?.name;
+ const text=label?"✋ "+(verb==="Travel"?"Travel to ":verb==="Talk"?"":verb+" ")+label:"";
+ if(hint!==text)setHint(text)
+}
 const showcaseStops=[
  ["village","Hollowreach · Frostbridge Village"],
  ["northwatch_plaza","Northwatch · Memorial Heights"],
@@ -85,6 +102,7 @@ function jumpReviewRegion(id){
  });
 }
 function openReviewAtlas(){
+ if(worldPreview.room){notify("Step outside to open the world map");return}
  const s=worldPreview.stream,review=worldPreview.review;
  if(!worldPreview.enabled||!s||!review){
   notify("Enter the continuous overworld first, then open its review atlas");return
@@ -131,19 +149,20 @@ function openReviewAtlas(){
 }
 function showWorldPreviewStatus(show){
  const label=$("streamStatus");
- if(label)label.style.display=show&&worldPreview.debug?"block":"none";
+ if(label)label.style.display=show&&!worldPreview.room&&worldPreview.debug?"block":"none";
  const quest=$("quest");if(quest)quest.style.display=show?"none":"";
  const actions=$("actions");if(actions)actions.classList.toggle("preview-actions",show);
- const inspect=$("interactBtn");if(inspect)inspect.innerHTML=show?"✋<small>Inspect</small>":"✋<small>Talk</small>";
+ promptFor(null,show);
+ const outside=show&&!worldPreview.room;
  const overlayBtn=$("geometryDebugBtn");
- if(overlayBtn){overlayBtn.style.display=show?"block":"none";overlayBtn.textContent="Terrain Geometry Overlay: "+(worldPreview.debug?"ON":"OFF")}
+ if(overlayBtn){overlayBtn.style.display=outside?"block":"none";overlayBtn.textContent="Terrain Geometry Overlay: "+(worldPreview.debug?"ON":"OFF")}
  const showcase=$("materialShowcaseBtn");
- if(showcase)showcase.style.display=show?"block":"none";
- const crossings=$("crossingShowcaseBtn");if(crossings)crossings.style.display=show?"block":"none";
- const reviewButton=$("reviewAtlasBtn");if(reviewButton)reviewButton.style.display=show?"block":"none";
+ if(showcase)showcase.style.display=outside?"block":"none";
+ const crossings=$("crossingShowcaseBtn");if(crossings)crossings.style.display=outside?"block":"none";
+ const reviewButton=$("reviewAtlasBtn");if(reviewButton)reviewButton.style.display=outside?"block":"none";
  const lighting=$("lightPreviewBtn");
  if(lighting){
-  lighting.style.display=show?"block":"none";
+  lighting.style.display=outside?"block":"none";
   lighting.textContent=worldPreview.night?"Review in daylight":"Review at night"
  }
  const option=$("worldPreviewBtn");
@@ -156,7 +175,7 @@ async function toggleWorldPreview(){
   try{
    if(localStorage.getItem(SAVE)!==savedJourney){location.reload();return}
   }catch(error){}
-  worldPreview.enabled=false;worldPreview.stream=null;worldPreview.review=null;
+  worldPreview.enabled=false;worldPreview.stream=null;worldPreview.review=null;worldPreview.room=null;
   clearJoystick();closeAll();showWorldPreviewStatus(false);
   $("location").textContent=C[p.zone].label;
   notify("Returned to your saved Hollowreach adventure · No quest progress altered");
@@ -206,6 +225,8 @@ async function toggleWorldPreview(){
   await new Promise(resolve=>requestAnimationFrame(resolve));
   stream.warm(stream.player.x,stream.player.y,viewWidth()+320,viewHeight()+320);
   worldPreview.stream=stream;worldPreview.review=window.VeilwardReview.create(blueprint,stream);
+  worldPreview.post=stream.geometry.solids.find(o=>o.id==="village_notice_post");
+  worldPreview.sign=stream.setpieces.objects.find(o=>o.kind==="sign"&&o.anchor==="village");
   worldPreview.night=false;
   worldPreview.lights=[
    ...stream.geometry.solids.filter(s=>s.material==="lantern-post")
@@ -229,14 +250,57 @@ async function toggleWorldPreview(){
   showWorldPreviewStatus(worldPreview.enabled);
  }
 }
+function previewTarget(){
+ const s=worldPreview.stream;
+ if(worldPreview.room)return nearest(worldPreview.room.player);
+ const {x,y}=s.player,door=s.raster?.workshopDoor;
+ if(door&&y>door.y&&y<door.y+224&&Math.abs(x-door.x)<163)
+  return {verb:"Enter",kind:"threshold",name:"Joren’s workshop"};
+ const {post,sign}=worldPreview;
+ if((post&&Math.hypot(x-post.cx,y-post.cy)<post.radius+132)||
+    (sign&&Math.hypot(x-sign.x,y-sign.y)<155))
+  return {verb:"Read",kind:"board",name:"Hollowreach trail notice"};
+ const item=s.nearbyInteraction();
+ if(item?.id==="village_notice")return {...item,kind:"board",verb:"Read"};
+ if(item?.id==="joren_door")return {...item,name:"Workshop approach",
+  description:"Follow the flagstones east to the double doors beneath the chimney. Look for the Enter prompt at the steps."};
+ return item
+}
+function previewWorkshop(enter){
+ if(enter&&!window.VeilwardArt?.sceneReady("forge")){
+  window.VeilwardArt?.retryScene("forge");notify("Preparing the forge. Try the door again in a moment.");return
+ }
+ clearJoystick();keys={};
+ worldPreview.room=enter?{
+  player:{...shopEntry,zone:"forge",step:0,moving:false,facing:{x:0,y:-1}},
+  camera:{x:Math.max(0,shopEntry.x-viewWidth()/2),y:Math.max(0,WORLD.h-viewHeight())},cooldown:.45
+ }:null;
+ if(!enter)worldPreview.stream.player.facing={x:0,y:1};
+ showWorldPreviewStatus(true);
+
+ if(enter)$("location").textContent="OVERWORLD PREVIEW · JOREN’S WORKSHOP"
+}
 function tickWorldPreview(dt){
  const s=worldPreview.stream;if(!s)return;
  worldPreview.lastDt=dt;
  let x=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))+joy.x;
  let y=Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp))+joy.y;
  const length=Math.hypot(x,y);if(length>1){x/=length;y/=length}
- s.move(x,y,dt);
  worldTime+=dt;
+ if(worldPreview.room){
+  const room=worldPreview.room,a=room.player;
+  room.cooldown=Math.max(0,room.cooldown-dt);
+  const move=window.VeilwardNav.projectMotion("forge",a.x,a.y,x*165*dt,y*165*dt,8);
+  const travel=dist(a,move);
+  a.moving=travel>1e-6;
+  if(a.moving){
+   a.facing={x:(move.x-a.x)/travel,y:(move.y-a.y)/travel};
+   a.step=(a.step+travel*Math.PI*2/68)%(Math.PI*200);
+   a.x=move.x;a.y=move.y
+  }
+  promptFor(previewTarget(),true);return
+ }
+ s.move(x,y,dt);
  const region=s.regionName();
  if(worldPreview.debug){
   const label=$("streamStatus");
@@ -250,8 +314,7 @@ function tickWorldPreview(dt){
  }
  const location=$("location"),locationText="OVERWORLD PREVIEW · "+region;
  if(location.textContent!==locationText)location.textContent=locationText;
- const item=s.nearbyInteraction(),hintText=item?"✋ Inspect "+item.name:"";
- if(hint!==hintText)setHint(hintText);
+ promptFor(previewTarget(),true);
 }
 function drawPreviewNight(view,zoom){
  g.save();g.fillStyle="rgba(13,25,47,.43)";g.fillRect(0,0,vw,vh);
@@ -333,7 +396,7 @@ function save(silent=false){
    p.lastSave=lastSave;
    savedJourney=updated;
   }
-  if(!silent)notify("Journey saved at Hollowreach")
+  if(!silent)notify("Journey saved · "+C[p.zone].label)
  }catch(error){if(!silent)notify("Saving is unavailable in this browser")}
 }
 function load(){
@@ -366,7 +429,7 @@ newEnemy(1245,667,"bandit","wilds"),newEnemy(1480,850,"wolf","wilds")],
 cave:[newEnemy(1050,670,"bandit","cave"),newEnemy(1425,650,"bandit","cave"),
 newEnemy(1435,525,"wraith","cave")],forge:[]};
 npc=[
- {id:"joren",name:"Joren · Blacksmith",zone:"village",x:885,y:520,homeX:885,homeY:520,color:"#9b6244",role:"forge"},
+ {id:"joren",name:"Joren · Blacksmith",zone:"village",x:968,y:531,homeX:968,homeY:531,color:"#9b6244",role:"forge"},
  {id:"mira",name:"Mira · Innkeeper",zone:"village",x:1210,y:665,homeX:1210,homeY:665,color:"#987db7",role:"inn"},
  {id:"eldric",name:"Eldric · Hunter",zone:"village",x:720,y:1015,homeX:720,homeY:1015,color:"#547f65",role:"hunter"},
  {id:"guard",name:"Warden Hal",zone:"village",x:1290,y:595,homeX:1290,homeY:595,color:"#6d87ae",role:"guard"},
@@ -376,9 +439,13 @@ npc=[
 objects=[
  // Native image is the original golden cabin-and-bridge, with no painted
  // characters: every named character now has its own live rendering and dialog.
- {zone:"village",type:"portal",x:790,y:1090,to:"wilds",tx:735,ty:991,label:"Greenwood Trail"},
- {zone:"village",type:"board",x:845,y:600,label:"Trail Noticepost"},
- {zone:"wilds",type:"portal",x:540,y:1068,to:"village",tx:1030,ty:675,label:"Frostbridge Outpost"},
+ {zone:"village",type:"portal",x:444,y:1104,to:"wilds",tx:735,ty:991,label:"Greenwood Trail"},
+ {zone:"village",type:"board",verb:"Read",x:771,y:590,label:"Frostbridge trail notice"},
+ {zone:"village",type:"threshold",verb:"Enter",x:820,y:407,reach:97,label:"Joren’s workshop",to:"forge",tx:shopEntry.x,ty:shopEntry.y},
+ {zone:"village",type:"memorial",verb:"Read",x:1508,y:268,reach:163,label:"The watchstone"},
+ {zone:"village",type:"north",verb:"Read",x:1060,y:201,reach:150,label:"Coldpine trail marker"},
+ ...workshopObjects,
+ {zone:"wilds",type:"portal",x:540,y:1068,to:"village",tx:566,ty:984,label:"Frostbridge Outpost"},
  {zone:"wilds",type:"portal",x:1700,y:745,to:"cave",tx:775,ty:741,label:"Smuggler's Cave"},
  {zone:"wilds",type:"herb",id:"blueleaf-west",x:500,y:920,label:"Blueleaf Sprig"},
  {zone:"wilds",type:"herb",id:"blueleaf-east",x:1190,y:714,label:"Blueleaf Sprig"},
@@ -396,7 +463,9 @@ const visual=window.VeilwardArt?.background(zone);
 if(window.VeilwardArt){
 const t=document.createElement("canvas");t.width=WORLD.w;t.height=WORLD.h;
 const c=t.getContext("2d");
-if(visual){c.imageSmoothingEnabled=true;c.drawImage(visual,0,0,WORLD.w,WORLD.h)}
+if(visual){c.imageSmoothingEnabled=true;c.drawImage(visual,0,0,WORLD.w,WORLD.h);
+ if(zone==="village")window.VeilwardArt.snowTracks?.(c)
+}
 else{c.fillStyle=C[zone]?.dark||"#1a2537";c.fillRect(0,0,WORLD.w,WORLD.h)}
 // Track which actual image was used. The map can load after the game starts,
 // so a solid-color temporary canvas must NEVER become permanently cached.
@@ -520,8 +589,9 @@ case"camp":circle(c,x,y,23,"#372d30");for(let k=0;k<9;k++)circle(c,x+20*Math.cos
 case"log":rect(c,x-50,y-19,95,18,"#65503b");rect(c,x-45,y-15,82,7,"#927453");circle(c,x+40,y-10,10,"#c1a47c");break;
 }}
 function drawHero(c,x,y,d=0,step=0,color="#6a8da2",enemy=false,kind="human",att=0){
-if(window.VeilwardArt?.actor(c,x,y,kind,step,att,kind==="human"?p:null,
-   kind==="human"?{player:p,time:worldTime}:null))return;
+const actor=worldPreview.room?.player||p;
+if(window.VeilwardArt?.actor(c,x,y,kind,step,att,kind==="human"?actor:null,
+   kind==="human"?{player:actor,time:worldTime}:null))return;
 c.save();c.translate(rr(x),rr(y));
 circle(c,0,3,16,"#14242c66");
 let sway=Math.sin(step*12)*3,arms=Math.sin(step*12)*5;
@@ -610,10 +680,11 @@ function changeZone(z,tx,ty){
   return;
  }
  pendingTravel=null;
- const safe=safePosition(z,tx,ty);
+ const safe=safePosition(z,tx,ty),workshop=z==="forge"||p.zone==="forge";
+ if(workshop){keys={};p.facing={x:0,y:z==="forge"?-1:1};p.moving=false;p.step=0}
  p.zone=z;p.x=safe.x;p.y=safe.y;p.dodgeTime=0;p.dodgeV=0;p.invuln=1;
  // Combined with safer spawns, avoids double tap returning immediately.
- travelCooldown=1.2;arrivalPulse=.95;
+ travelCooldown=workshop ? .45 : 1.2;arrivalPulse=.95;
  clearJoystick();
  p.navVersion=4;
  particles=[];projectiles=[];effects=[];
@@ -621,7 +692,7 @@ function changeZone(z,tx,ty){
  cam.y=clamp(p.y-viewHeight()/2,0,Math.max(0,WORLD.h-viewHeight()));
  if(!terrainCache[z])generate(z);
  $("location").textContent=C[z].label;
- notify("Arrived: "+C[z].label);save(true)
+ notify(C[z].label);save(true)
 }
 function updateUI(){
 $("hp").style.width=clamp(p.hp/p.hpMax*100,0,100)+"%";$("mp").style.width=clamp(p.mp/p.mpMax*100,0,100)+"%";$("st").style.width=clamp(p.st,0,100)+"%";$("level").textContent="LV "+p.lv;
@@ -693,28 +764,55 @@ function killEnemy(e){
  else notify("Enemy defeated · Gold found");
  updateUI();save(true)
 }
-function nearest(){
- let list=[...npc.filter(n=>n.zone===p.zone).map(n=>({...n,interaction:n.role})),
-           ...objects.filter(o=>o.zone===p.zone&&!o.taken).map(o=>({...o,interaction:o.type}))];
+function nearest(actor=p){
+ let list=[...npc.filter(n=>n.zone===actor.zone).map(n=>({...n,interaction:n.role})),
+           ...objects.filter(o=>o.zone===actor.zone&&!o.taken).map(o=>({...o,interaction:o.type}))];
  // Painted figures can be talked to from the path beside a fence or anvil.
  // Physical pick-ups have shorter radii so they cannot be collected from afar.
  const reach={forge:185,inn:140,hunter:133,guard:135,hermit:145,hound:100,
               portal:100,board:112,herb:75,scar:150,chest:90};
  // Prefer the character genuinely standing closest to the player.
  // Portal/hound penalties avoid stealing nearby dialogue and quest targets.
- const priority={portal:24,hound:12,board:5};
- list=list.map(n=>({...n,reach:reach[n.interaction]||100,dist:dist(n,p)}))
+ const priority={portal:24,hound:12,board:5,threshold:-56};
+ list=list.map(n=>({...n,reach:n.reach||reach[n.interaction]||100,dist:dist(n,actor)}))
           .filter(n=>n.dist<=n.reach)
           .sort((a,b)=>(a.dist+(priority[a.interaction]||0))-
                        (b.dist+(priority[b.interaction]||0)));
  return list[0]||null
 }
-function interact(){if(worldPreview.enabled){
-  const feature=worldPreview.stream?.nearbyInteraction();
+function readLandmark(kind,preview=false){
+ const pages={
+  board:["Frostbridge trail notice",preview?
+   "Coldpine lies north of the square. Take the flagstones east to Joren’s double doors. For Greenwood, follow the southeast lane to Frostbridge, then cross toward the thawline.":
+   "North past the blue banner lies the Coldpine trail. Take the stone steps east to the watchstone. For Greenwood, cross the wooden bridge and bear left along the tracks in the snow."],
+  north:["Coldpine trail","The last blue pennant marks the high road. Northwatch keeps a fire for travellers beyond the pass. The village is south, between the banner and the fence."],
+  memorial:["The watchstone","For the keepers who lit the ridge in the winter of the broken sky. When the snow buried the road, they kept the way home."],
+  order:["Joren’s order book",!preview&&p.quest>=4?
+   "Caravan stock returned. Two axles for the mill, six hinges for the inn. Set aside the best steel for the traveller who brought it home.":
+   "Three ingots and a chest of tools, overdue from Greenwood. Last seen near the bridge. Ask the smith at the anvil about the missing shipment."],
+  forge:["Joren the Blacksmith","Mind the sparks. The order book is on the west bench. I trade in the Hollowreach adventure, where your gold and supplies are kept."]
+ };
+ const page=pages[kind];if(!page)return false;
+ showDialog(...page,[{text:"Continue",action:closeAll}]);return true
+}
+function interact(){if(modal||!active)return;
+ if(worldPreview.enabled){
+  const feature=previewTarget();
   if(!feature){notify("No nearby terrain landmark · Look for a named destination");return}
+  const kind=feature.kind||feature.interaction;
+  if(kind==="threshold"){
+   if(!worldPreview.room?.cooldown)previewWorkshop(!worldPreview.room);return
+  }
+  if(readLandmark(kind,true))return;
   showDialog(feature.name,feature.description,[{text:"Continue exploring",action:closeAll}]);
   return
- }if(modal||!active)return;let target=nearest();if(!target){notify("No one nearby to interact with");return}if(target.interaction==="portal"){if(travelCooldown>0||pendingTravel)return;changeZone(target.to,target.tx,target.ty);return}
+ }
+ let target=nearest();if(!target){notify("No one nearby to interact with");return}
+ if(target.interaction==="portal"||target.interaction==="threshold"){
+  if(travelCooldown>0||pendingTravel)return;
+  changeZone(target.to,target.tx,target.ty);return
+ }
+ if(target.interaction!=="forge"&&readLandmark(target.interaction))return;
 if(target.interaction==="herb"){
  const item=objects.find(o=>o.zone===target.zone&&o.id===target.id);
  if(!item||!Q.harvest(p,item.id)){notify("Already gathered this blueleaf");return}
@@ -746,7 +844,6 @@ if(target.interaction==="scar"){
    {text:"Leave the anomaly undisturbed",action:closeAll}
   ]);return
 }
-if(target.interaction==="board"){showDialog("Frostbridge Trail Notices","WANTED: Raiders along the eastern road. Also needed: medicinal blueleaf for the inn.",[{text:"Read the notice",action:()=>{notify("Roadward bounty recorded in your journal");closeAll()}},{text:"Step away",action:closeAll}]);return}
 if(target.interaction==="forge"){
  if(Q.begin(p)){updateUI();save(true)}
  const ready=p.quest===3&&p.supplies;
@@ -888,7 +985,7 @@ function bind(){
    if(failed){window.VeilwardArt.retryScene(p.zone);notify("Retrying the snowy village artwork...")}
    return;
   }
-  active=true;$("start").style.display="none";notify("Welcome to Hollowreach")
+  active=true;$("start").style.display="none";notify(p.zone==="forge"?C.forge.label:"Welcome to Hollowreach")
  }]].forEach(([id,fn])=>bindActionButton(id,fn));
 // Open the atlas on the completed tap. Revealing its travel cards on
 // pointerdown lets WebKit deliver the same tap's click to the new panel.
@@ -965,30 +1062,47 @@ for(const b of projectiles){
 }
 projectiles=projectiles.filter(b=>b.age<1.4);
 effects.forEach(f=>f.t-=dt);effects=effects.filter(f=>f.t>0);particles.forEach(f=>{f.t-=dt;f.y-=dt*24});particles=particles.filter(f=>f.t>0);
-const t=nearest();setHint(t?(t.interaction==="portal"?"✋ Travel to "+t.label:"✋ "+(t.label||t.name||"Interact")):"");
-// Area travel is explicit: show a prompt and wait for player to tap Talk / press E. No accidental portal loops.
+const t=nearest();promptFor(t);
+// Only crossing the south edge of the snow road on foot continues into
+// Greenwood. The earlier Travel action remains available from the path.
+if(p.zone==="village"&&t?.to==="wilds"&&previousY<1158&&p.y>=1158&&ay>0&&
+   travelCooldown===0&&!pendingTravel)changeZone(t.to,t.tx,t.ty);
 if(p.zone==="wilds"&&Q.enterForest(p)){updateUI();save(true);notify("New objective: Defeat the cave raider and recover supplies")}
 if(p.quest===4&&p.zone==="wilds"){p.quest=4;updateUI()}
 autosaveClock+=dt;if(autosaveClock>20){autosaveClock=0;save(true)}
 updateUI()
 }
 function render(dt){
-if(worldPreview.enabled){renderWorldPreview();return}
+ if(worldPreview.enabled&&!worldPreview.room){renderWorldPreview();return}
+ const room=worldPreview.room;
+ renderScene(dt,room?.player||p,room?.camera||cam,!!room)
+}
+function renderScene(dt,p,cam,preview){
 sizeGameCanvas();
 g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,vw,vh);
 const sceneImage=window.VeilwardArt?.background(p.zone);
 if(!terrainCache[p.zone]||(sceneImage&&terrainCache[p.zone]._sceneImage!==sceneImage))generate(p.zone);
-const viewW=viewWidth(),viewH=viewHeight();
-const targetX=clamp(p.x-viewW*.5,0,Math.max(0,WORLD.w-viewW)),targetY=clamp(p.y-viewH*.51,0,Math.max(0,WORLD.h-viewH));
+const zoom=p.zone==="forge"?Math.min(WORLD_ZOOM,Math.max(vw/WORLD.w,vh/760,.52)):WORLD_ZOOM;
+const viewW=vw/zoom,viewH=vh/zoom;
+const targetX=clamp(p.x-viewW*.5,0,Math.max(0,WORLD.w-viewW)),targetY=clamp(p.y-viewH*.51,p.zone==="village"?-156:0,Math.max(0,WORLD.h-viewH));
 const follow=1-Math.exp(-8.36*dt);
 cam.x+=(targetX-cam.x)*follow;cam.y+=(targetY-cam.y)*follow;
-g.save();g.scale(WORLD_ZOOM,WORLD_ZOOM);g.translate(-Math.floor(cam.x)+(Math.random()-.5)*shake,-Math.floor(cam.y)+(Math.random()-.5)*shake);
+if(p.zone==="forge"){
+ cam.x=clamp(cam.x,0,Math.max(0,WORLD.w-viewW));cam.y=clamp(cam.y,0,Math.max(0,WORLD.h-viewH))
+}
+g.save();g.scale(zoom,zoom);g.translate(-Math.floor(cam.x)+(Math.random()-.5)*shake,-Math.floor(cam.y)+(Math.random()-.5)*shake);
 g.drawImage(terrainCache[p.zone],0,0);
+if(p.zone==="village"&&cam.y<0){
+ // Allow room above the traveller’s head on the upper snow terrace.
+ const mist=g.createLinearGradient(0,-156,0,64);
+ mist.addColorStop(0,"#101626");mist.addColorStop(.71,"#233654");mist.addColorStop(1,"rgba(35,54,84,0)");
+ g.fillStyle=mist;g.fillRect(0,-158,WORLD.w,222)
+}
 window.VeilwardArt?.glows(g,p.zone,worldTime);
 window.VeilwardArt?.routeGlows?.(g,p.zone,worldTime);
  for(const e of enemies[p.zone])if(e.wind>0&&!e.dead)drawEnemyTelegraph(g,e);
 // Soft arrival cue is drawn at the feet, blending into painted terrain.
-if(arrivalPulse>0){
+if(!preview&&arrivalPulse>0){
  const alpha=Math.min(.13,arrivalPulse*.13);
  const rgb=p.zone==="village"?"238,207,150":p.zone==="wilds"?"146,201,154":"167,141,238";
  const halo=g.createRadialGradient(p.x,p.y-4,4,p.x,p.y-4,86);
@@ -1011,14 +1125,16 @@ else if(e.renderType==="player"){drawHero(g,e.x,e.y,0,e.step||0,"#637f96",false,
 else if(e.renderType==="object"){if(e.type==="scar"){for(let k=0;k<5;k++){let xx=e.x+(k-2)*17,yy=e.y-14-Math.abs(2-k)*13;poly(g,[[xx-9,yy],[xx,yy-40-5*Math.sin(worldTime*2+k)],[xx+9,yy],[xx,yy+4]],k%2?"#7b7aca":"#62bdca");rect(g,xx-2,yy-26,3,13,"#d6e7ff")}}
 if(e.type==="herb"){for(let k=0;k<5;k++){stroke(g,[[e.x,e.y],[e.x+(k-2)*6,e.y-15-rng(k)*12]],2,"#549c91");circle(g,e.x+(k-2)*5,e.y-21-rng(k)*8,3,"#8ad9d0")}}
 if(e.type==="chest"){rect(g,e.x-21,e.y-18,42,24,"#634a34");rect(g,e.x-22,e.y-22,44,12,"#947052");rect(g,e.x-4,e.y-21,8,25,"#ddbd74")}
-if(e.type==="portal"){
+if(e.type==="portal"&&e.zone!=="village"){
  circle(g,e.x,e.y,15,"#f7d78722");
  g.lineWidth=2;g.strokeStyle="#ecd19a";g.beginPath();g.arc(e.x,e.y-11,13,0,Math.PI*2);g.stroke();
  poly(g,[[e.x,e.y-28],[e.x+8,e.y-12],[e.x,e.y-4],[e.x-8,e.y-12]],"#f2c477");
  if(dist(e,p)<210)imgText(g,e.label,e.x,e.y-40,11)
 }}
 }
+if(p.zone==="village")window.VeilwardContact?.villageForeground?.(g,p,terrainCache.village);
 if(p.zone==="cave")window.VeilwardContact?.caveForeground(g,p,terrainCache.cave);
+if(!preview){
 for(const b of projectiles){circle(g,b.x,b.y,11,"#75c9f3");circle(g,b.x,b.y,6,"#e2f7ff");for(let k=1;k<4;k++)circle(g,b.x-b.vx*.014*k,b.y-b.vy*.014*k,4,"#5aa5d6")}
 for(let fx of effects){if(fx.type==="slash"){g.strokeStyle="#f3e5ba";g.lineWidth=7;g.beginPath();g.arc(fx.x,fx.y,29,fx.angle-.9,fx.angle+.9);g.stroke();g.strokeStyle="#9ed2f1";g.lineWidth=2;g.stroke()}else for(let k=0;k<8;k++){let a=k*Math.PI/4;rect(g,fx.x+Math.cos(a)*25,fx.y+Math.sin(a)*25,5,5,"#e6c184")}}
 for(const v of particles)imgText(g,v.text,v.x,v.y,14,v.color);
@@ -1026,19 +1142,23 @@ for(const v of particles)imgText(g,v.text,v.x,v.y,14,v.color);
  // showing only the current interaction target avoids overlapping faces.
  const focus=!modal?nearest():null;
  if(focus?.role)drawFocusedNpcName(g,focus);
+}
 if(p.zone==="village"){ // delicate drifting snow, deterministic and cheap
 for(let i=0;i<62;i++){let x=(rng(i*24+11)*WORLD.w+worldTime*(10+i%5))%WORLD.w,y=(rng(i*17+13)*WORLD.h+worldTime*(21+i%3))%WORLD.h;if(x>cam.x&&x<cam.x+vw&&y>cam.y&&y<cam.y+vh)rect(g,x,y,2,2,"#f6f8ff88")}}
 if(p.zone==="cave"){for(let i=0;i<8;i++){let x=220+i*205,y=120+(i%3)*350;circle(g,x,y,8+Math.sin(worldTime+i)*3,"#6ac2e044")}}
 g.restore();
 if(p.zone==="cave"){g.fillStyle="#10172928";g.fillRect(0,0,vw,vh)}
-else if(night>.65){g.fillStyle="rgba(13,22,48,"+((night-.65)*.54)+")";g.fillRect(0,0,vw,vh)}
+else if(p.zone!=="forge"&&night>.65){g.fillStyle="rgba(13,22,48,"+((night-.65)*.54)+")";g.fillRect(0,0,vw,vh)}
 shake*=.78;if(shake<.2)shake=0;if(toastTime>0){toastTime-=.016;if(toastTime<=0)$("toast").style.display="none"}
 }
 function frame(now){let dt=Math.min(.055,(now-last)/1000||.016);last=now;tick(dt);render(dt);requestAnimationFrame(frame)}
 load();
 Q.migrate(p);
-if(!p.artVersion){p.zone="village";p.x=925;p.y=620;p.artVersion=2;}
-if(p.zone==="forge"){p.zone="village";p.x=925;p.y=620;p.navVersion=4;}
+if(!p.artVersion&&p.zone!=="forge"){p.zone="village";p.x=925;p.y=620;p.artVersion=2;}
+if(p.zone==="forge"){
+ p.artVersion=2;
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.y))Object.assign(p,shopEntry)
+}
 if(p.sceneVersion!==6){
  // Reclassify old water/cliff saves without resetting the zone or quest.
  // safePosition below moves only the physical character coordinates if

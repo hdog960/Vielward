@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
+import { reviewVillagePreview, reviewVillageAdventure } from "./hollowreach_review.mjs";
 
 // Use a Pages-style subpath so the test exercises the deployed worker scope.
 const port = Number(process.env.VEILWARD_SURVEY_PORT || 8789);
@@ -1929,9 +1930,12 @@ try {
   return residentGroundSources.length===expected.length&&
    residentGroundSources.every((url,i)=>url===expected[i]);
  },hollowreachEntrySources);
+ const town=join(output,"hollowreach");
+ await reviewVillagePreview(page,town);
  await tap("#pauseBtn");
  await tap("#worldPreviewBtn");
  await page.waitForFunction(() => document.querySelector("#game").width===844);
+ await reviewVillageAdventure(page,town);
  await highDensity.close();
  assert.deepEqual(pageErrors, []);
  assert.deepEqual(failedRequests, []);

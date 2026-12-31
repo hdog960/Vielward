@@ -22,12 +22,17 @@ const zones={
     [611,343],[557,370],[482,378],[429,360],[390,326]],
    // Cabin entrance and the smith's walk-up
    [[383,275],[393,241],[411,230],[444,229],[471,243],[471,284]],
-   // Narrow stone staircase curving to the eastern shrine
-   [[586,264],[604,245],[623,219],[642,204],[663,185],
-    [693,173],[709,183],[712,198],[691,218],[666,238],[628,279]],
-   // Small actual snow forecourt by the monument, excluding the plinth
-   [[693,177],[707,149],[726,138],[756,145],[771,165],
-    [747,185],[715,197]],
+   // Descend the painted steps onto the clearing. Leave the timber,
+   // balustrades and the fence on the west side of the porch solid.
+   [[370,170],[398,158],[430,202],[454,228],[423,258],[392,222]],
+   // Snow lane between the blue banner and the shrine fence.
+   [[493,235],[502,170],[501,117],[483,94],[471,62],[486,37],
+    [529,39],[552,85],[557,157],[574,217],[551,247]],
+   // Stairs stop at the top of the risers. The narrow return path
+   // across the rear of the monument stays inside the upper terrace.
+   [[572,250],[626,184],[662,161],[695,173],[670,210],[632,251],[612,271]],
+   [[608,140],[650,99],[677,71],[693,45],[720,29],[781,33],
+    [808,73],[808,124],[791,156],[752,180],[706,199],[650,188],[625,172]],
    // The snow-covered north abutment of the wooden river bridge
    [[387,332],[419,335],[452,354],[472,370],[472,380],[451,398],[418,391]],
    // Sloping bridge DECK only (rails and lantern posts are not floor)
@@ -42,15 +47,19 @@ const zones={
    [[311,464],[357,463],[396,494],[427,531],[419,566],[335,552]]
   ],
   solids:[
-   // Cabin / upper plateau remains inaccessible, including its fence
-   [[0,0],[433,0],[440,174],[398,213],[351,231],[246,223],[0,244]],
+   // Walls end at the recessed workshop threshold.
+   [[0,0],[440,0],[425,141],[392,156],[371,166],[348,204],[246,223],[0,244]],
+   [[343,174],[361,159],[396,211],[366,227],[343,198]],
+   [[404,141],[419,139],[435,182],[422,188]],
    // Deep icy river and steep western waterfall wall
    [[0,214],[172,217],[290,260],[369,289],[379,334],[339,366],
     [237,383],[126,385],[0,376]],
    // Upper fenced ledge in screenshot: the Wanderer must NOT stand on posts
-   [[548,98],[603,94],[648,120],[653,170],[620,190],[586,183],[568,158]],
+   [[554,97],[600,90],[642,98],[611,139],[629,187],[597,185],[564,161]],
    // Stone marker and its plinth
-   [[707,30],[764,17],[800,47],[803,137],[779,159],[725,134]],
+   [[669,112],[691,93],[727,81],[772,98],[786,132],[751,156],[711,143]],
+   // Timber foot of the trail notice at the edge of the snow.
+   [[367,278],[382,278],[382,292],[367,292]],
    // Snow ridge to the right, cliff / river edge
    [[720,185],[900,170],[900,402],[854,405],[797,359],
     [710,345],[661,318],[673,274]],
@@ -59,16 +68,18 @@ const zones={
     [900,504],[799,533],[684,525],[561,487],[500,461],[469,442]]
   ],
   starts:[[925,620],[885,520],[780,1070]],
-  worldExit:[790,1090]
+  worldExit:[444,1104]
  },
  forge:{
   ground:[
    // Walkable workshop floor. Everything else is a wall, loft, bench or table.
-   [[210,367],[251,329],[304,303],[356,283],[416,255],[485,253],[539,268],[553,303],[534,341],[517,369],[565,379],[641,388],[702,416],[716,464],[703,519],[664,582],[401,582],[393,522],[297,502],[243,464],[211,433]]
+   [[199,395],[272,359],[367,339],[435,290],[497,282],[541,303],
+    [530,361],[556,390],[634,405],[689,406],[652,465],[605,477],
+    [557,500],[540,579],[405,579],[395,520],[289,458],[216,435]]
   ],
   solids:[
    // Foreground crafting desk: never allow standing on its surface.
-   [[0,416],[398,411],[421,502],[414,584],[0,584]],
+   [[0,452],[202,424],[245,428],[249,461],[394,519],[399,584],[0,584]],
    // Active forge, standing blacksmith and anvil.
    [[546,285],[672,274],[714,396],[556,413]],
    // Tools and ore bins near the southern right wall.

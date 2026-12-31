@@ -1,8 +1,16 @@
 # Recovery acceptance
 
-## R240 house correction · review pending
+## R241 Hollowreach and the workshop · pending
 
-Hunter rejected R239 with the observation “The house image is odd as the player clips through it.” The exact [Greenwood Hearth view](HANDOFF.md#r240-building-collision-and-depth) placed the traveller on the path behind the building. A face opening exposed the upper body through the roof. Separate movement tests also found real wall penetration. Review the same roof position, the full walk behind the house, the approach to the right wing and the second cottage in Hollowreach. At close range a building can hide the entire traveller. There must be no opening through the roof and no walking through a solid wall. The lantern, cliff and building review remains open. Hold Phase 12 for Hunter's approval.
+Original Phase 12 covers VW-011 through VW-015. Use the [play route](HANDOFF.md#r241-hollowreach-and-jorens-workshop) to check the blue banner trail, both sides of the upper watchstone, the pictured notice, a workshop visit and the road into Greenwood. Confirm the sign, steps, doorway and ground contact read naturally at phone size. Check the same visit from the streamed square. Hunter’s approval of the earlier roofs does not cover these changes. The village review, physical device checks and release decision remain open.
+
+## R240 roof clipping · approved
+
+Hunter approved [R240](https://github.com/hdog960/Vielward/commit/50643a194d8c13ed0ec97c987e6fc1ec76945ff3) at 3:02 PM CST on December 31, 2026. His exact decision was “Veilward roof clipping approved”. This resolves the R239 house rejection and authorizes original Phase 12. Physical iPhone verification, later visual reviews and release approval remain separate.
+
+### R239 rejection and corrective evidence
+
+Hunter rejected R239 with the observation “The house image is odd as the player clips through it.” The exact [Greenwood Hearth view](HANDOFF.md#r240-building-collision-and-depth) placed the traveller on the path behind the building. A face opening exposed the upper body through the roof. Separate movement tests also found real wall penetration. Review the same roof position, the full walk behind the house, the approach to the right wing and the second cottage in Hollowreach. At close range a building can hide the entire traveller. There must be no opening through the roof and no walking through a solid wall. The approval above applies specifically to the roof correction.
 
 ## R239 depth and perspective · house overlap rejected
 
