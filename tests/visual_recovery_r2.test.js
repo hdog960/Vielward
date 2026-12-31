@@ -119,8 +119,9 @@ ok(html.indexOf("world_setpieces.js?v=3")<html.indexOf("world_illustration.js?v=
  "order builds solid fixtures and artist before stream boot");
 ok(game.includes('const APP_VERSION="1.3.36";')&&
  game.includes('const SAVE="veilward-hollowreach-v01";'),"preserved legacy save and correct R2 build");
-ok(game.includes('!stream.setpieces')&&game.includes("show&&worldPreview.debug"),
- "real preview requires full R2 art and keeps debug diagnostics off gameplay screen");
+// The streaming integration test toggles the actual debug control and
+// checks its visibility outside, indoors and back in the saved adventure.
+ok(game.includes('!stream.setpieces'),"real preview requires full R2 art");
 ok(/const CACHE="veilward-r\d+-[^"]*hollowreach-v1336-greenwood-escarpment-r35/.test(sw),"iPhone offline cache invalidates R1 scene art");
 ok(source["visual.js"].includes('load("hero","hero_approved_8way_v12.webp"')&&
  source["visual.js"].includes('load("warden","warden_hal_v13.png"'),"approved hero and Warden sprite assets unchanged");

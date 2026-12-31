@@ -205,6 +205,19 @@ async function integration(){
   ok(Math.hypot(tx-stream.player.x,ty-stream.player.y)<.01,"clear workshop paving "+i);
  }
  ok(stream.blocked(door.x,door.y-110)&&!stream.blocked(door.x,door.y+81),"only the apron is walkable");
+ el("geometryDebugBtn").fire("click");
+ eq(el("streamStatus").style.display,"block","outdoor diagnostics opt-in works");
+ el("interactBtn").fire("click");
+ eq(qa.preview.room?.player.zone,"forge","touch control opens the real workshop");
+ eq(el("streamStatus").style.display,"none","indoor visitor sees no world diagnostics");
+ eq(el("geometryDebugBtn").style.display,"none","outdoor overlay control hidden indoors");
+ eq(el("reviewAtlasBtn").style.display,"none","outdoor atlas hidden indoors");
+ for(let i=0;i<11;i++)qa.tickWorldPreview(.05);
+ el("interactBtn").fire("click");
+ eq(qa.preview.room,null,"workshop exit reaches the original streamed world");
+ eq(el("streamStatus").style.display,"block","visitor keeps their outdoor preference");
+ el("geometryDebugBtn").fire("click");
+ eq(el("streamStatus").style.display,"none","diagnostics can still be disabled");
  eq(JSON.stringify(p),before,"preview does not mutate character inventory / quest / position");
  await qa.toggleWorldPreview();
  ok(!qa.preview.enabled,"preview closes back into saved adventure");
