@@ -1,5 +1,11 @@
 # Development handoff
 
+## R243 dialogue and choices
+
+The frame, speaker shields and action marks ship with the launch HTML and stylesheet. The shared dialogue keeps the original quest, replies and trade actions. Joren and his shop use the anvil, inscriptions use the open book and other speakers use the star. The native dialog isolates gameplay inputs. Touch, arrow keys, Space, Enter, Escape and the close button operate the conversation. Turning the phone upright during an open conversation preserves the choices. The ordinary portrait rotation prompt returns after dismissal.
+
+The offline survey covers the long notice, watchstone, order book, Joren, keyboard focus, trade and Mira. At 844 × 390 and 568 × 320 it checks for clipping and accepts no target smaller than 44 CSS pixels. It also checks 390 × 844 during an open conversation. The sword purchase uses a separate test save with 91 gold and checks that 26 remains after reload and a second attempt. No live save is modified. See the [review hold](ACCEPTANCE.md#r243-dialogue--pending).
+
 ## R241 Hollowreach and Joren’s workshop
 
 **R242 scale correction.** The original forge painting has a larger scale than the outdoor scenery. Both workshop visits enlarge the traveller, sole positions, shadows and stride by 1.9. The same 32 atlas masks serve both scales. The outdoor player stays at the original size, including when the adventure is saved in the workshop. Check the exit prompt and the Greenwood landing on the worn trail at (772, 1040). Previous valid saves stay at their existing coordinates.

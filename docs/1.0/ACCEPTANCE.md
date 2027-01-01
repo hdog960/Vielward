@@ -1,10 +1,16 @@
 # Recovery acceptance
 
-## R242 Hollowreach and the workshop · pending
+## R243 dialogue · pending
+
+Hunter’s review of [R242](https://github.com/hdog960/Vielward/actions/runs/53071313788) was “Vielward looks great! Just the UI in the last screenshot is quite bland and flavorless”. This accepts the world, characters, environment and proportions in that review. The remaining visual concern is Joren’s conversation in `smith.jpg`.
+
+Compare Joren at the same anvil, the long trail notice, the order book, the shop and Mira’s three responses. Check the speaker crest, text contrast, frame, choice spacing and touch feedback. Rotate during a conversation and return to landscape. The dialogue review and a physical iPhone pass are both required before Phase 13. Public R230 is unchanged.
+
+## R242 Hollowreach and the workshop · environment approved
 
 In the [R241 browser review](https://github.com/hdog960/Vielward/actions/runs/53039777978), the traveller appeared about half the painted smith’s height. R242 uses the room’s own scale. Compare the entry rug and anvil in both visits. Check that the taller figure stays grounded and returns to normal outdoor size. The exit should read **Exit to Hollowreach**.
 
-Original Phase 12 covers VW-011 through VW-015. Use the [play route](HANDOFF.md#r241-hollowreach-and-jorens-workshop) to check the blue banner trail, both sides of the upper watchstone, the pictured notice, a workshop visit and the road into Greenwood. Confirm the sign, steps, doorway and ground contact read naturally at phone size. Check the same visit from the streamed square. Hunter’s approval of the earlier roofs does not cover these changes. The village review, physical device checks and release decision remain open.
+Original Phase 12 covers VW-011 through VW-015. The [play route](HANDOFF.md#r241-hollowreach-and-jorens-workshop) covers the blue banner trail, both sides of the upper watchstone, the pictured notice, a workshop visit and the road into Greenwood. Check the same visit from the streamed square. The R242 approval is limited to the reviewed art.
 
 ## R240 roof clipping · approved
 

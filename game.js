@@ -795,7 +795,7 @@ function readLandmark(kind,preview=false){
   forge:["Joren the Blacksmith","Mind the sparks. The order book is on the west bench. I trade in the Hollowreach adventure, where your gold and supplies are kept."]
  };
  const page=pages[kind];if(!page)return false;
- showDialog(...page,[{text:"Continue",action:closeAll}]);return true
+ showDialog(...page,[{text:"Continue",action:closeAll}],kind==="forge"?"forge":"book");return true
 }
 function interact(){if(modal||!active)return;
  if(worldPreview.enabled){
@@ -857,24 +857,24 @@ if(target.interaction==="forge"){
   p.quest===2?"Find the bandits' cave. Drive back at least one raider and recover my missing crate.":
   "Raiders took my tools and ore. Would you help an old smith?";
  const choices=ready?[
-  {text:"Return the supplies (+80 gold)",action:()=>{
+  {text:"Return the supplies (+80 gold)",icon:"quest",action:()=>{
    if(Q.handIn(p)){
     giveXP(75,"survival");updateUI();save(true);closeAll();
     notify("Quest complete: The Missing Supplies · +80 gold");
    }else{closeAll();notify("The supplies were already delivered")}
   }},
-  {text:"Keep the supplies for now",action:closeAll}
+  {text:"Keep the supplies for now",icon:"leave",action:closeAll}
  ]:[
-  {text:"Show me your wares",action:()=>shop("Joren's Forge")},
-  {text:"I'll investigate",action:closeAll}
+  {text:"Show me your wares",icon:"trade",action:()=>shop("Joren's Forge")},
+  {text:"I'll investigate",icon:"quest",action:closeAll}
  ];
- showDialog("Joren the Blacksmith",speech,choices);return
+ showDialog("Joren the Blacksmith",speech,choices,"forge");return
 }
 if(target.interaction==="inn"){
  showDialog("Mira the Innkeeper",p.herbs>=2?
   "Those two blueleaf sprigs would make excellent medicine. I'll trade you a fresh potion.":
   "If you're headed beyond the bridge, take care. The forest hasn't been right since the storm.",
-  [{text:p.herbs>=2?"Trade 2 Blueleaf for a healing potion":"Buy a healing potion (20 gold)",action:()=>{
+  [{text:p.herbs>=2?"Trade 2 Blueleaf for a healing potion":"Buy a healing potion (20 gold)",icon:"trade",action:()=>{
    if(Q.herbTrade(p))notify("Traded 2 blueleaf sprigs for a potion");
    else if(p.gold>=20){p.gold-=20;p.potions++;notify("Purchased a healing potion")}
    else notify("Not enough gold");
@@ -884,7 +884,7 @@ if(target.interaction==="inn"){
    p.hp=p.hpMax;p.mp=p.mpMax;updateUI();save(true);closeAll();
    notify("Rested at Frostbridge campfire")
   }},
-  {text:"Goodbye",action:closeAll}]);return
+  {text:"Goodbye",icon:"leave",action:closeAll}]);return
 }
 if(target.interaction==="hunter"){showDialog("Eldric the Hunter","I lost a friend near the old stones in Greenwood. If you find tracks or clues, bring back word.",[{text:"Tell me about the forest",action:()=>showDialog("Eldric the Hunter","Wolves haunt the eastern groves. There's a strange light near the ruined altar, and a cave the guards won't enter.",[{text:"Thank you",action:closeAll}])},{text:"Farewell",action:closeAll}]);return}
 if(target.interaction==="guard"){showDialog("Warden Hal","Hollowreach is peaceful enough — unless you travel beyond the eastern trail. Keep that blade ready.",[{text:"Where should I explore?",action:()=>showDialog("Warden Hal","Cross the bridge south of the square for Greenwood. A broken tower guards the northern heights. Old stories speak of a fissure in the sky.",[{text:"Understood",action:closeAll}])},{text:"Take care",action:closeAll}]);return}
@@ -896,16 +896,41 @@ function shop(title){
   "That tempered blade should serve you well in the wilds.":
   "Joren offers a keenly balanced blade, forged here in Hollowreach.",
   [
-   {text:Q.hasSword(p)?"Tempered Sword equipped":"Buy Tempered Sword (65 gold)",
+   {text:Q.hasSword(p)?"Tempered Sword equipped":"Buy Tempered Sword (65 gold)",icon:"blade",
     action:()=>{
      if(Q.buySword(p)){save(true);closeAll();notify("Equipped: Tempered Steel Sword")}
      else{closeAll();notify(Q.hasSword(p)?"You already own this sword":"Not enough gold")}
     }},
-   {text:"Leave the forge",action:closeAll}
-  ])
+   {text:"Leave the forge",icon:"leave",action:closeAll}
+  ],"forge")
 }
-function showDialog(title,body,choices){clearJoystick();modal=true;$("dialogTitle").textContent=title;$("dialogText").textContent=body;const root=$("choices");root.innerHTML="";for(let ch of choices){let b=document.createElement("button");b.className="choice";b.textContent=ch.text;b.onclick=ch.action;root.appendChild(b)}$("dialog").style.display="block"}
-function closeAll(){modal=false;reviewState.epoch++;for(let id of ["dialog","pause","inventory","worldReview"])$(id).style.display="none"}
+function showDialog(title,body,choices,seal="star"){
+ clearJoystick();keys={};modal=true;
+ const panel=$("dialog"),root=$("choices"),heading=$("dialogTitle");
+ heading.textContent=title;$("dialogText").textContent=body;
+ panel.dataset.seal=seal;panel.dataset.active="true";
+ $("hud").dataset.conversation="true";
+ root.innerHTML="";
+ for(const ch of choices){
+  const b=document.createElement("button"),mark=document.createElement("span");
+  mark.className="mark";mark.setAttribute?.("aria-hidden","true");
+  b.type="button";b.className="choice";b.dataset.icon=ch.icon||"reply";
+  b.textContent=ch.text;b.insertBefore?.(mark,b.firstChild);
+  b.onclick=ch.action;root.appendChild(b)
+ }
+ panel.style.display="block";
+ // Preserve one modal through a nested reply or a trade. Its native
+ // backdrop blocks taps reaching the HUD and keeps focus in the dialogue.
+ if(!panel.open)panel.showModal?.();
+ panel.scrollTop=0;heading.focus?.({preventScroll:true})
+}
+function closeAll(){
+ modal=false;reviewState.epoch++;
+ const panel=$("dialog");
+ if(panel.open)panel.close();
+ delete panel.dataset.active;delete $("hud").dataset.conversation;
+ for(const id of ["dialog","pause","inventory","worldReview"])$(id).style.display="none"
+}
 function openInv(tab="pack"){if(!active)return;clearJoystick();closeAll();modal=true;invTab=tab;$("inventory").style.display="block";renderInventory()}
 function renderInventory(){document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("selected",t.dataset.tab===invTab));let s="",b=$("inventoryBody");
 if(invTab==="pack"){s='<p style="font-size:12px;color:#c1ba9d">Gold: '+p.gold+' ✦ &nbsp; • &nbsp; Equipped: '+p.weapon+'</p>';
@@ -993,6 +1018,18 @@ function bind(){
 // pointerdown lets WebKit deliver the same tap's click to the new panel.
 $("mapBtn").addEventListener("click",()=>worldPreview.enabled?openReviewAtlas():openInv("map"));
 $("reviewAtlasBtn").addEventListener("click",openReviewAtlas);
+$("dialog").addEventListener("cancel",e=>{e.preventDefault();closeAll()});
+$("dialog").addEventListener("keydown",e=>{
+ // Native Space/Return activate focused buttons. Do not turn them into
+ // combat input, even on the keypress that dismisses the conversation.
+ e.stopPropagation();
+ if(e.code==="Escape"){e.preventDefault();closeAll();return}
+ if(e.code!=="ArrowUp"&&e.code!=="ArrowDown")return;
+ e.preventDefault();
+ const list=Array.from($("choices").children),at=list.indexOf(document.activeElement);
+ const next=e.code==="ArrowDown"?at+1:at<0?list.length-1:at-1;
+ if(list.length)list[(next+list.length)%list.length].focus()
+});
 document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{invTab=t.dataset.tab;renderInventory()}));
 addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==="Escape"){closeAll();return}if(!active||modal)return;
  if(worldPreview.enabled){

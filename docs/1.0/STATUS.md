@@ -1,6 +1,6 @@
 # Veilward road to 1.0
 
-**December 31, 2026 · R242 in review.** Hunter approved the [R237 art direction](ACCEPTANCE.md#r237-overworld-appearance--approved) and the [R240 roof correction](ACCEPTANCE.md#r240-roof-clipping--approved). Original Phase 12 opens Joren’s workshop and revises the Hollowreach paths. The new village review and physical iPhone checks remain open. Public R230 stays on main.
+**December 31, 2026 · R243 dialogue review.** Hunter approved the [R237 art direction](ACCEPTANCE.md#r237-overworld-appearance--approved), the [R240 roof correction](ACCEPTANCE.md#r240-roof-clipping--approved) and the world and characters in R242. Original Phase 12 stays open for the [dialogue review](ACCEPTANCE.md#r243-dialogue--pending) and a physical iPhone pass. Public R230 stays on main.
 
 The client is v1.3.36. The recovery work is on `phase9-road-to-1.0`, starting from [main e9fb2f0](https://github.com/hdog960/Vielward/commit/e9fb2f03c6f34c4202e555e7ed0346f84113dd20). The original Home Screen shortcut uses GitHub Pages, which serves R230 from the root of `main`. [Public game](https://hdog960.github.io/Vielward/) · [Pages deployment](https://github.com/hdog960/Vielward/actions/runs/49025859642)
 

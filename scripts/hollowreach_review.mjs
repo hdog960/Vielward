@@ -87,13 +87,40 @@ export async function reviewVillagePreview(page,folder){
  return projected
 }
 
+// Inspect the actual modal after layout. Content must fit without a
+// scroll, hit targets must stay above the HUD, and gloved taps need room.
+async function dialogLayout(page,id,count){
+ const details=await page.locator("#dialog").evaluate(element=>{
+  const area=element.getBoundingClientRect();
+  const buttons=[...element.querySelectorAll("button")];
+  const fits=buttons.every(b=>{
+   const r=b.getBoundingClientRect();
+   const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+   return b.contains(hit)&&r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&
+    b.scrollWidth<=b.clientWidth+1
+  });
+  return {width:innerWidth,height:innerHeight,seal:element.dataset.seal,
+   controls:buttons.length,minHeight:Math.min(...buttons.map(b=>b.getBoundingClientRect().height)),
+   visible:element.open&&area.x>=0&&area.right<=innerWidth&&area.y>=0&&area.bottom<=innerHeight&&
+    element.scrollHeight<=element.clientHeight+1&&element.scrollWidth<=element.clientWidth+1&&fits&&
+    getComputedStyle(document.getElementById("rotate")).display==="none",
+   panelHeight:Math.round(area.height),contentHeight:element.scrollHeight};
+ });
+ assert.equal(details.controls,count+1,id+" includes a close button");
+ assert.ok(details.visible,id+" reachable without clipping "+JSON.stringify(details));
+ return {id,...details}
+}
+
 // Seed only matched exterior poses in the disposable test profile. From
 // the porch to the book, smith and back, all motion uses player controls.
 export async function reviewVillageAdventure(page,folder){
- const original=JSON.parse(await read(page)),poses=[];
+ const original=JSON.parse(await read(page)),poses=[],dialogs=[];
  const begin=()=>page.getByRole("button",{name:"ENTER HOLLOWREACH"}).tap();
  const use=()=>page.locator("#interactBtn").tap();
  const snap=name=>capture(page,folder,name);
+ const inspect=async(name,count)=>{
+  await snap(name);dialogs.push(await dialogLayout(page,name,count))
+ };
  const position=async(id,x,y)=>{
   const actor={...original,zone:"village",x:x*1850/900,y:y*1200/584,step:0,moving:false,facing:{x:0,y:-1}};
   await page.evaluate(([k,p])=>localStorage.setItem(k,JSON.stringify(p)),[key,actor]);
@@ -110,7 +137,11 @@ export async function reviewVillageAdventure(page,folder){
    await walk(page,"KeyW",async()=>{await waitText(page,"hint","Coldpine");await page.waitForTimeout(760)});
    await page.waitForTimeout(450);await snap("north-trail");
   }
-  await use();await waitText(page,"dialogTitle",title);await snap(id+"-use");
+  await use();await waitText(page,"dialogTitle",title);await inspect(id+"-use",1);
+  if(id==="notice"){
+   await page.setViewportSize({width:390,height:844});await inspect("notice-portrait",1);
+   await page.setViewportSize({width:844,height:390});
+  }
   await page.locator("#choices button").first().tap();
  }
  await position("road",216,539);
@@ -128,10 +159,15 @@ export async function reviewVillageAdventure(page,folder){
  await walk(page,"KeyA",()=>page.waitForTimeout(1150));
  await walk(page,"KeyW",()=>waitText(page,"hint","Order book"));
  await page.waitForTimeout(350);await snap("bench");await use();await waitText(page,"dialogTitle","order book");
- await snap("book");await page.locator("#choices button").first().tap();
+ await inspect("book",1);await page.locator("#choices button").first().tap();
  await walk(page,"KeyD",()=>waitText(page,"hint","Joren the Blacksmith"));
  await page.waitForTimeout(350);await snap("anvil");await use();
- await waitText(page,"dialogTitle","Joren the Blacksmith");await snap("smith");
+ await waitText(page,"dialogTitle","Joren the Blacksmith");await inspect("smith",2);
+ await page.setViewportSize({width:390,height:844});await inspect("smith-portrait",2);
+ await page.setViewportSize({width:844,height:390});
+ await page.keyboard.press("ArrowDown");await page.keyboard.press("ArrowDown");
+ assert.equal(await page.evaluate(()=>document.activeElement.textContent),"I'll investigate");
+ await inspect("smith-focus",2);
  await page.getByRole("button",{name:"I'll investigate"}).tap();
  await page.locator("#pauseBtn").tap();await page.locator("#saveBtn").tap();
  const quest=JSON.parse(await read(page));assert.equal(quest.zone,"forge");assert.equal(quest.quest,1);
@@ -141,9 +177,34 @@ export async function reviewVillageAdventure(page,folder){
  await page.reload();await begin();
  const outside=JSON.parse(await read(page));
  assert.deepEqual([outside.zone,outside.x,outside.y,outside.quest],["village",849,448,1]);
+ // Separate funded QA save. Exercise actual choices, including the guard
+ // against buying an already equipped sword, then verify offline reload.
+ const loadAt=async actor=>{
+  await page.evaluate(([k,p])=>localStorage.setItem(k,JSON.stringify(p)),[key,actor]);
+  await page.reload();await begin();await quiet(page);await use()
+ };
+ await loadAt({...quest,gold:91});
+ await page.getByRole("button",{name:"Show me your wares"}).tap();
+ await inspect("trade",2);
+ await page.getByRole("button",{name:"Buy Tempered Sword"}).tap();
+ const bought=JSON.parse(await read(page));
+ assert.deepEqual([bought.weapon,bought.gold,bought.quest],["Tempered Steel Sword",26,1]);
+ await page.reload();await begin();await quiet(page);await use();
+ await page.keyboard.press("ArrowDown");await page.keyboard.press("Enter");
+ await page.getByRole("button",{name:"Tempered Sword equipped"}).tap();
+ assert.equal(JSON.parse(await read(page)).gold,26,"Sword is charged once");
+ await loadAt({...outside,x:1210,y:665});
+ await waitText(page,"dialogTitle","Mira the Innkeeper");
+ await page.setViewportSize({width:568,height:320});await inspect("inn-compact",3);
+ await page.locator("#closeDialog").tap();
+ assert.equal(await page.locator("#dialog").isVisible(),false);
+ await use();await page.keyboard.press("Escape");
+ assert.equal(await page.locator("#dialog").isVisible(),false);
+ await page.setViewportSize({width:844,height:390});
  assert.equal(await page.evaluate(()=>navigator.onLine),false);
- await writeFile(join(folder,"town.json"),JSON.stringify({poses,projected,interior:[inside.x,inside.y],
+ await writeFile(join(folder,"town.json"),JSON.stringify({poses,projected,dialogs,interior:[inside.x,inside.y],
   savedAtSmith:[quest.x,quest.y],return:[outside.x,outside.y],quest:outside.quest,offline:true},null,2));
  console.log("Phase 12 adventure PASS · five matched views, northern trail, watchstone, notice, Greenwood, workshop, indoor offline resume, orders, quest, manual save, exit and reload");
+ console.log("Dialogue PASS ·",dialogs.length,"layouts, touch and keyboard, close and escape, sword purchase and repeat after offline reload");
  return projected
 }
