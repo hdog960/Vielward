@@ -18,6 +18,7 @@ const DEFAULT={zone:"village",x:925,y:620,artVersion:2,navVersion:4,sceneVersion
 let pendingTravel=null,travelCooldown=0,arrivalPulse=0,lastCombatNotice=-100;
 const worldPreview={enabled:false,loading:false,stream:null,room:null,lastDt:.016,debug:location.search.includes("debugWorld"),showcaseIndex:-1,crossingIndex:-1,review:null,night:false,lights:[]};
 const shopEntry={x:958,y:1020},shopReturn={x:849,y:448};
+function stride(zone){return zone==="forge"?68*(window.VeilwardArt?.workshopScale||1):68}
 const workshopObjects=[
  {zone:"forge",type:"threshold",verb:"Exit",x:963,y:1121,reach:135,label:"Hollowreach",to:"village",tx:shopReturn.x,ty:shopReturn.y},
  {zone:"forge",type:"forge",verb:"Talk",x:1149,y:736,reach:175,label:"Joren the Blacksmith"},
@@ -31,7 +32,8 @@ function promptFor(target,preview=false){
   button.innerHTML="✋<small>"+verb+"</small>"
  }
  const label=target?.label||target?.name;
- const text=label?"✋ "+(verb==="Travel"?"Travel to ":verb==="Talk"?"":verb+" ")+label:"";
+ const action=verb==="Talk"?"":verb==="Travel"||verb==="Exit"?verb+" to ":verb+" ";
+ const text=label?"✋ "+action+label:"";
  if(hint!==text)setHint(text)
 }
 const showcaseStops=[
@@ -295,7 +297,7 @@ function tickWorldPreview(dt){
   a.moving=travel>1e-6;
   if(a.moving){
    a.facing={x:(move.x-a.x)/travel,y:(move.y-a.y)/travel};
-   a.step=(a.step+travel*Math.PI*2/68)%(Math.PI*200);
+   a.step=(a.step+travel*Math.PI*2/stride(a.zone))%(Math.PI*200);
    a.x=move.x;a.y=move.y
   }
   promptFor(previewTarget(),true);return
@@ -429,7 +431,7 @@ newEnemy(1245,667,"bandit","wilds"),newEnemy(1480,850,"wolf","wilds")],
 cave:[newEnemy(1050,670,"bandit","cave"),newEnemy(1425,650,"bandit","cave"),
 newEnemy(1435,525,"wraith","cave")],forge:[]};
 npc=[
- {id:"joren",name:"Joren · Blacksmith",zone:"village",x:968,y:531,homeX:968,homeY:531,color:"#9b6244",role:"forge"},
+ {id:"joren",name:"Joren · Blacksmith",zone:"village",x:968,y:531,homeX:968,homeY:531,reach:142,color:"#9b6244",role:"forge"},
  {id:"mira",name:"Mira · Innkeeper",zone:"village",x:1210,y:665,homeX:1210,homeY:665,color:"#987db7",role:"inn"},
  {id:"eldric",name:"Eldric · Hunter",zone:"village",x:720,y:1015,homeX:720,homeY:1015,color:"#547f65",role:"hunter"},
  {id:"guard",name:"Warden Hal",zone:"village",x:1290,y:595,homeX:1290,homeY:595,color:"#6d87ae",role:"guard"},
@@ -439,10 +441,10 @@ npc=[
 objects=[
  // Native image is the original golden cabin-and-bridge, with no painted
  // characters: every named character now has its own live rendering and dialog.
- {zone:"village",type:"portal",x:444,y:1104,to:"wilds",tx:735,ty:991,label:"Greenwood Trail"},
+ {zone:"village",type:"portal",x:444,y:1104,to:"wilds",tx:772,ty:1040,label:"Greenwood Trail"},
  {zone:"village",type:"board",verb:"Read",x:771,y:590,label:"Frostbridge trail notice"},
  {zone:"village",type:"threshold",verb:"Enter",x:820,y:407,reach:97,label:"Joren’s workshop",to:"forge",tx:shopEntry.x,ty:shopEntry.y},
- {zone:"village",type:"memorial",verb:"Read",x:1508,y:268,reach:163,label:"The watchstone"},
+ {zone:"village",type:"memorial",verb:"Read",x:1508,y:268,reach:163,label:"the watchstone"},
  {zone:"village",type:"north",verb:"Read",x:1060,y:201,reach:150,label:"Coldpine trail marker"},
  ...workshopObjects,
  {zone:"wilds",type:"portal",x:540,y:1068,to:"village",tx:566,ty:984,label:"Frostbridge Outpost"},
@@ -1029,7 +1031,7 @@ else{const nx=clamp(p.x+ax*speed*dt,35,WORLD.w-35),ny=clamp(p.y+ay*speed*dt,72,W
 // Animate by ACTUAL travel distance: walking in place against a wall is no longer possible.
 const travelled=Math.hypot(p.x-previousX,p.y-previousY);
 p.moving=travelled>1e-6;
-if(p.moving)p.step=((p.step||0)+travelled*Math.PI*2/68)%(Math.PI*200);
+if(p.moving)p.step=((p.step||0)+travelled*Math.PI*2/stride(p.zone))%(Math.PI*200);
 const combat=window.VeilwardCombat;
 for(const e of enemies[p.zone]){
  if(e.dead)continue;
@@ -1082,9 +1084,10 @@ sizeGameCanvas();
 g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,vw,vh);
 const sceneImage=window.VeilwardArt?.background(p.zone);
 if(!terrainCache[p.zone]||(sceneImage&&terrainCache[p.zone]._sceneImage!==sceneImage))generate(p.zone);
-const zoom=p.zone==="forge"?Math.min(WORLD_ZOOM,Math.max(vw/WORLD.w,vh/760,.52)):WORLD_ZOOM;
+const zoom=p.zone==="forge"?Math.min(WORLD_ZOOM,Math.max(vw/WORLD.w,vh/840,.46)):WORLD_ZOOM;
 const viewW=vw/zoom,viewH=vh/zoom;
-const targetX=clamp(p.x-viewW*.5,0,Math.max(0,WORLD.w-viewW)),targetY=clamp(p.y-viewH*.51,p.zone==="village"?-156:0,Math.max(0,WORLD.h-viewH));
+const anchor=p.zone==="forge" ? .59 : .51;
+const targetX=clamp(p.x-viewW*.5,0,Math.max(0,WORLD.w-viewW)),targetY=clamp(p.y-viewH*anchor,p.zone==="village"?-156:0,Math.max(0,WORLD.h-viewH));
 const follow=1-Math.exp(-8.36*dt);
 cam.x+=(targetX-cam.x)*follow;cam.y+=(targetY-cam.y)*follow;
 if(p.zone==="forge"){

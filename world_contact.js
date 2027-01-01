@@ -134,10 +134,11 @@ function paint(c,{player:p,stream,time},pose,img,w,h,cell){
  const foreshorten=Math.max(.55,Math.min(1.14,1-rise*.64));
  c.save();c.translate(x,y);c.transform(1,0,-sx*foreshorten,-sy*foreshorten,0,0);
  c.globalAlpha*=.32+amount*(.03+light*.17)+.14*lamp;
- c.drawImage(silhouette(pose,img,cell),-w/2,pose.top,w,h);c.restore();
+ c.drawImage(silhouette(pose.source||pose,img,cell),-w/2,pose.top,w,h);c.restore();
  const mid=(pose.boots[0]+pose.boots[pose.boots.length-1])/2;
- pool(c,x+mid*.52,y-1,43,12,.31+amount*.1);
- for(const foot of pose.boots)pool(c,x+foot,y,18,4.8,.82);
+ const scale=pose.scale||1;
+ pool(c,x+mid*.52,y-1,43*scale,12*scale,.31+amount*.1);
+ for(const foot of pose.boots)pool(c,x+foot,y,18*scale,4.8*scale,.82);
  c.restore()
 }
 // Building depth comes from the same sill as collision. Along a side,

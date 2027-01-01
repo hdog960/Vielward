@@ -2,6 +2,8 @@
 
 ## R241 Hollowreach and Joren’s workshop
 
+**R242 scale correction.** The original forge painting has a larger scale than the outdoor scenery. Both workshop visits enlarge the traveller, sole positions, shadows and stride by 1.9. The same 32 atlas masks serve both scales. The outdoor player stays at the original size, including when the adventure is saved in the workshop. Check the exit prompt and the Greenwood landing on the worn trail at (772, 1040). Previous valid saves stay at their existing coordinates.
+
 From the campaign square, walk northwest to the sign beside the river. Read the board, then walk north to the cabin steps. Choose **Enter**. Save indoors and reopen offline. Walk west then north to the order book and east to the smith. The same quest, stock and rewards are available outside. Walk south to **Exit** and return to the porch. Check the northern trail between the blue banner and fence. Climb the eastern stairs and circle the watchstone in both directions. From the square cross the wooden bridge and bear left along the prints. **Travel** and continuing south on foot both lead to Greenwood. The return landing is on the same snow path.
 
 In the separate overworld preview, inspect the original Joren anchor and follow the flagstones east between the spruce roots to the double doors. Enter, inspect the bench, leave and confirm the same outdoor position. This visitor has no campaign inventory or quest writes. No new overworld nodes, roads or crossings were introduced.

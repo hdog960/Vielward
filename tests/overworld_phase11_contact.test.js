@@ -43,7 +43,22 @@ for(let row=0;row<8;row++)for(let col=0;col<4;col++){
  assert.ok(Math.abs(y+h*edge/sh-player.y)<=.5);
  for(const boot of pose.boots)assert(c.calls.some(([fn,bx,by])=>fn==="translate"&&
    bx===player.x+boot&&by===player.y));
- assert.equal(JSON.stringify(player),before)
+ assert.equal(JSON.stringify(player),before);
+ const room=context(),visitor={...state,x:999,y:822,zone:"forge"};
+ art.actor(room,visitor.x,visitor.y,"human",state.step,0,visitor,{player:visitor,time:1});
+ const [cast,body]=room.calls.filter(q=>q[0]==="drawImage");
+ const [width,height]=body.slice(-2);
+ assert.equal(width,150*art.workshopScale);
+ assert.equal(height,154*art.workshopScale);
+ assert.deepEqual(cast.slice(-2),body.slice(-2));
+ assert.ok(Math.abs(body[7]+height*edge/sh-visitor.y)<=.5,"sole over the exact floor point");
+ for(const boot of pose.boots)assert.ok(room.calls.some(([fn,bx,by])=>fn==="translate"&&
+   Math.abs(bx-visitor.x-boot*art.workshopScale)<.01&&by===visitor.y));
+ assert.equal(art.heroContact(visitor,true),art.heroContact(visitor,true),"room poses are cached");
+ const preview=context();
+ art.actor(preview,player.x,player.y,"human",state.step,0,visitor,{player,stream,time:1});
+ assert.deepEqual(preview.calls.filter(q=>q[0]==="drawImage").at(-1).slice(-2),[150,154],
+  "an indoor campaign save cannot enlarge the outdoor preview")
 }
 assert.equal(layers.length,32);
 function paint(x,y){

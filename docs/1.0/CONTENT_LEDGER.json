@@ -53,7 +53,9 @@
     "settlements": {"target": 3, "implemented": 1},
     "interiors": {"target": 8, "functionalTownInteriors": 1, "ids": ["forge"], "unusedInteriorSceneKeys": []},
     "hollowreachReview": {
-      "revision": "R241",
+      "revision": "R242",
+      "firstWorkshopReview": "https://github.com/hdog960/Vielward/actions/runs/53039777978",
+      "workshopActorScale": 1.9,
       "originalPhase": 12,
       "creatorReview": "pending",
       "physicalIPhone": "pending",

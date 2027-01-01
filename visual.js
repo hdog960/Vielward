@@ -203,14 +203,28 @@ const contacts=[
  const [w,h]=dimensions("human");
  return {row,col,top:-h*bottom/HERO.h,boots:boots.map(x=>(x/HERO.w-.5)*w)}
 }));
-function heroContact(state){return contacts[directionRow(state?.facing)][approvedSequence(state)]}
+// The smith in forge.jpg is painted directly into the room, at 131
+// source pixels from crown to boot. The outdoor hero is about 62 source
+// pixels tall. Match the interior’s units while leaving the smith taller.
+const workshopScale=1.9;
+const workshopContacts=contacts.map(row=>row.map(pose=>({
+ ...pose,source:pose,scale:workshopScale,top:pose.top*workshopScale,boots:pose.boots.map(x=>x*workshopScale)
+})));
+function heroContact(state,indoors=false){
+ const table=indoors?workshopContacts:contacts;
+ return table[directionRow(state?.facing)][approvedSequence(state)]
+}
 function actor(ctx,x,y,kind,step,attack,state,ground){
  const isHero=kind==="human";
  const img=isHero?heroAtlas:(kind==="npc_guard"?wardenSprite:npcAtlas);
  if(!img||!img.complete||!img.naturalWidth)return false;
- const [w,h]=dimensions(kind);
+ // The adventure can be saved indoors while the preview is outside.
+ // Select the drawing scale from the actor physically on this floor.
+ const indoors=isHero&&!ground?.stream&&ground?.player?.zone==="forge";
+ const scale=indoors?workshopScale:1;
+ const [width,height]=dimensions(kind),w=width*scale,h=height*scale;
  const posed=isHero&&img.naturalWidth===HERO.w*HERO.columns&&img.naturalHeight===HERO.h*HERO.rows;
- const pose=posed&&heroContact(state);
+ const pose=posed&&heroContact(state,indoors);
  if(pose&&ground&&window.VeilwardContact){
    window.VeilwardContact.paint(ctx,ground,pose,img,w,h,HERO)
  }else drawShadow(ctx,x,y,w,kind);
@@ -323,7 +337,7 @@ function snowTracks(c){
 function blocked(zone,x,y){return x<65||y<70||x>1815||y>1160}
 window.VeilwardArt={
  background,actor,glows,routeGlows,snowTracks,blocked,sceneReady,sceneError,retryScene,
- directionRow,sequence,approvedSequence,heroContact,actorTopOffset,
+ directionRow,sequence,approvedSequence,heroContact,actorTopOffset,workshopScale,
  actorMetrics:kind=>({...actorCellMetrics[kind]||FALLBACK_METRICS}),
  sheetDimensions:()=>({...HERO}),
  frontDimensions:()=>({...ADULT_FRONT}),

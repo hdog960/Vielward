@@ -62,6 +62,7 @@ const expectedRoutes=[
  ["village","return to Warden",[1030,675],[1290,595]],
  ["village","snow trail to Mira",[790,1090],[1210,665]],
  ["wilds","forest entry to cave",[735,991],[1700,745]],
+ ["wilds","road landing to return path",[772,1040],[540,1068]],
  ["wilds","cave return to village",[1520,720],[540,1068]],
  ["wilds","blueleaf to fracture",[500,920],[1480,420]],
  ["cave","cave entry to chest",[775,741],[888,689]],

@@ -17,6 +17,30 @@ async function walk(page,code,until){
  try{await until()}finally{await page.keyboard.up(code)}
 }
 
+// Measure a normal game frame. The approved atlas has up to 151
+// visible rows per 180-pixel cell. The smith occupies 131 of 584 rows.
+async function workshopFrame(page){
+ const frame=await page.evaluate(async()=>{
+  const ctx=document.getElementById("game").getContext("2d");
+  const draw=ctx.drawImage,result={};
+  ctx.drawImage=function(img,...args){
+   const unit=ctx.getTransform().d;
+   if(args.length===8&&img.naturalWidth===640&&img.naturalHeight===1440)
+    result.hero=unit*args[7]*151/180;
+   if(args.length===4&&img.width===1850&&img.height===1200)
+    result.smith=unit*1200*131/584;
+   return draw.call(this,img,...args)
+  };
+  try{await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))}
+  finally{delete ctx.drawImage}
+  return result
+ });
+ const ratio=frame.hero/frame.smith;
+ assert.ok(ratio>.86&&ratio<1,"Workshop crown-to-sole proportion "+JSON.stringify(frame));
+ console.log("Workshop frame · projected hero / painted smith",ratio.toFixed(3));
+ return frame
+}
+
 // Run on the existing offline phone survey. Sample the real painted post,
 // then walk the full paving with production movement before using the door.
 export async function reviewVillagePreview(page,folder){
@@ -49,8 +73,8 @@ export async function reviewVillagePreview(page,folder){
  });
  await waitText(page,"hint","Enter Joren");await page.waitForTimeout(650);
  await capture(page,folder,"preview-doors");await use();
- await waitText(page,"location","JOREN’S WORKSHOP");await waitText(page,"hint","Exit Hollowreach");
- await page.waitForTimeout(800);await capture(page,folder,"preview-room");await use();
+ await waitText(page,"location","JOREN’S WORKSHOP");await waitText(page,"hint","Exit to Hollowreach");
+ await page.waitForTimeout(800);await workshopFrame(page);await capture(page,folder,"preview-room");await use();
  await waitText(page,"hint","Enter Joren");
  assert.deepEqual(await page.evaluate(()=>[window.surveyStream.player.x,window.surveyStream.player.y]),stand);
  assert.equal(await read(page),before,"Preview visit must not write a campaign save");
@@ -85,12 +109,13 @@ export async function reviewVillageAdventure(page,folder){
  }
  await position("road",216,539);
  await walk(page,"KeyS",()=>waitText(page,"location","Greenwood"));
- assert.equal(JSON.parse(await read(page)).zone,"wilds","Walking off the track reaches Greenwood");
+ const landing=JSON.parse(await read(page));
+ assert.deepEqual([landing.zone,landing.x,landing.y],["wilds",772,1040],"Step onto the Greenwood track");
  await quiet(page);await snap("arrival");
  await position("door",410,240);await waitText(page,"hint","Enter Joren");
- await use();await waitText(page,"hint","Exit Hollowreach");await quiet(page);
+ await use();await waitText(page,"hint","Exit to Hollowreach");await quiet(page);
  const inside=JSON.parse(await read(page));assert.equal(inside.zone,"forge");
- await snap("door-use");
+ const projected=await workshopFrame(page);await snap("door-use");
  await page.reload();await begin();await quiet(page);
  const restored=JSON.parse(await read(page));
  for(const field of ["zone","x","y","quest","gold","hp"])assert.equal(restored[field],inside[field],field);
@@ -105,13 +130,13 @@ export async function reviewVillageAdventure(page,folder){
  await page.locator("#pauseBtn").tap();await page.locator("#saveBtn").tap();
  const quest=JSON.parse(await read(page));assert.equal(quest.zone,"forge");assert.equal(quest.quest,1);
  await page.locator("#resumeBtn").tap();
- await walk(page,"KeyS",()=>waitText(page,"hint","Exit Hollowreach"));await use();
+ await walk(page,"KeyS",()=>waitText(page,"hint","Exit to Hollowreach"));await use();
  await waitText(page,"location","Frostbridge Outpost");await quiet(page);await snap("return");
  await page.reload();await begin();
  const outside=JSON.parse(await read(page));
  assert.deepEqual([outside.zone,outside.x,outside.y,outside.quest],["village",849,448,1]);
  assert.equal(await page.evaluate(()=>navigator.onLine),false);
- await writeFile(join(folder,"town.json"),JSON.stringify({poses,interior:[inside.x,inside.y],
+ await writeFile(join(folder,"town.json"),JSON.stringify({poses,projected,interior:[inside.x,inside.y],
   savedAtSmith:[quest.x,quest.y],return:[outside.x,outside.y],quest:outside.quest,offline:true},null,2));
  console.log("Phase 12 adventure PASS · five matched views, northern trail, watchstone, notice, Greenwood, workshop, indoor offline resume, orders, quest, manual save, exit and reload");
 }

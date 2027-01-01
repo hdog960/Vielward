@@ -1,6 +1,8 @@
 # Recovery acceptance
 
-## R241 Hollowreach and the workshop · pending
+## R242 Hollowreach and the workshop · pending
+
+In the [R241 browser review](https://github.com/hdog960/Vielward/actions/runs/53039777978), the traveller appeared about half the painted smith’s height. R242 uses the room’s own scale. Compare the entry rug and anvil in both visits. Check that the taller figure stays grounded and returns to normal outdoor size. The exit should read **Exit to Hollowreach**.
 
 Original Phase 12 covers VW-011 through VW-015. Use the [play route](HANDOFF.md#r241-hollowreach-and-jorens-workshop) to check the blue banner trail, both sides of the upper watchstone, the pictured notice, a workshop visit and the road into Greenwood. Confirm the sign, steps, doorway and ground contact read naturally at phone size. Check the same visit from the streamed square. Hunter’s approval of the earlier roofs does not cover these changes. The village review, physical device checks and release decision remain open.
 
