@@ -243,7 +243,7 @@
  --plate:#273d4c;--edge:#af8953;--shine:#ffffff19;
  --mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23eac587' d='M12 1l3 8 7 3-7 3-3 8-3-8-7-3 7-3z'/%3E%3Cpath fill='%23233443' d='M12 8l2 4-2 4-2-4z'/%3E%3C/svg%3E");
  position:relative;isolation:isolate;display:grid;align-items:center;
- grid-template-columns:26px minmax(0,1fr) 11px;gap:12px;
+ grid-template-columns:26px minmax(0,1fr) 11px;column-gap:19px;
  padding:8px 16px 8px 12px;min-height:46px;touch-action:manipulation;
  font:600 16px/1.24 Georgia,"Times New Roman",serif;letter-spacing:.15px;
  color:#fff1cf;text-shadow:0 1px 2px #02050a;overflow-wrap:anywhere;
@@ -294,4 +294,16 @@
 @media(max-width:370px){
  #dialog h2{font-size:19px}
  #dialog .choice{font-size:15px}
+}
+/* Only the active conversation remains usable after turning upright.
+   Keep the location clear of the landscape HUD and the scene edges. */
+@media(orientation:portrait) and (max-width:750px){
+ #hud[data-conversation]>:not(#location){visibility:hidden}
+ #hud[data-conversation] #location{
+  width:max-content;max-width:92vw;min-width:0;white-space:normal;
+  top:max(16px,env(safe-area-inset-top));padding-inline:14px
+ }
+ #dialog::backdrop{
+  background:linear-gradient(#070e19a8,#080f194d 32%,#080f194d 62%,#0a111b 86%,#070d16)
+ }
 }

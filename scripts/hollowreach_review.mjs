@@ -92,6 +92,11 @@ export async function reviewVillagePreview(page,folder){
 async function dialogLayout(page,id,count){
  const details=await page.locator("#dialog").evaluate(element=>{
   const area=element.getBoundingClientRect();
+  const place=document.getElementById("location").getBoundingClientRect();
+  const portraitClear=innerWidth>=innerHeight||(
+   ["status","quest","actions","move"].every(id=>getComputedStyle(document.getElementById(id)).visibility==="hidden")&&
+   place.left>=0&&place.right<=innerWidth&&place.bottom<area.top
+  );
   const buttons=[...element.querySelectorAll("button")];
   const fits=buttons.every(b=>{
    const r=b.getBoundingClientRect();
@@ -101,7 +106,7 @@ async function dialogLayout(page,id,count){
   });
   return {width:innerWidth,height:innerHeight,seal:element.dataset.seal,
    controls:buttons.length,minHeight:Math.min(...buttons.map(b=>b.getBoundingClientRect().height)),
-   visible:element.open&&area.x>=0&&area.right<=innerWidth&&area.y>=0&&area.bottom<=innerHeight&&
+   visible:element.open&&portraitClear&&area.x>=0&&area.right<=innerWidth&&area.y>=0&&area.bottom<=innerHeight&&
     element.scrollHeight<=element.clientHeight+1&&element.scrollWidth<=element.clientWidth+1&&fits&&
     getComputedStyle(document.getElementById("rotate")).display==="none",
    panelHeight:Math.round(area.height),contentHeight:element.scrollHeight};
@@ -169,6 +174,7 @@ export async function reviewVillageAdventure(page,folder){
  assert.equal(await page.evaluate(()=>document.activeElement.textContent),"I'll investigate");
  await inspect("smith-focus",2);
  await page.getByRole("button",{name:"I'll investigate"}).tap();
+ assert.equal(await page.locator("#actions").isVisible(),true,"landscape controls restored after rotation");
  await page.locator("#pauseBtn").tap();await page.locator("#saveBtn").tap();
  const quest=JSON.parse(await read(page));assert.equal(quest.zone,"forge");assert.equal(quest.quest,1);
  await page.locator("#resumeBtn").tap();
