@@ -27,8 +27,12 @@ async function workshopFrame(page){
    const unit=ctx.getTransform().d;
    if(args.length===8&&img.naturalWidth===640&&img.naturalHeight===1440)
     result.hero=unit*args[7]*151/180;
-   if(args.length===4&&img.width===1850&&img.height===1200)
-    result.smith=unit*1200*131/584;
+   // The room is a pre-scaled terrain canvas drawn at (0,0) at its
+   // intrinsic size. An explicit destination rectangle can also scale it.
+   if(img._sceneImage&&img._sceneImage===window.VeilwardArt.background("forge")){
+    const drawnHeight=args.length===2?img.height:args.at(-1);
+    result.smith=unit*drawnHeight*131/584
+   }
    return draw.call(this,img,...args)
   };
   try{await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))}
@@ -74,11 +78,13 @@ export async function reviewVillagePreview(page,folder){
  await waitText(page,"hint","Enter Joren");await page.waitForTimeout(650);
  await capture(page,folder,"preview-doors");await use();
  await waitText(page,"location","JOREN’S WORKSHOP");await waitText(page,"hint","Exit to Hollowreach");
- await page.waitForTimeout(800);await workshopFrame(page);await capture(page,folder,"preview-room");await use();
+ await page.waitForTimeout(800);
+ const projected=await workshopFrame(page);await capture(page,folder,"preview-room");await use();
  await waitText(page,"hint","Enter Joren");
  assert.deepEqual(await page.evaluate(()=>[window.surveyStream.player.x,window.surveyStream.player.y]),stand);
  assert.equal(await read(page),before,"Preview visit must not write a campaign save");
  console.log("Phase 12 preview PASS · painted notice, 243 paving steps, touch Enter/Exit, unchanged save and outdoor position");
+ return projected
 }
 
 // Seed only matched exterior poses in the disposable test profile. From
@@ -139,4 +145,5 @@ export async function reviewVillageAdventure(page,folder){
  await writeFile(join(folder,"town.json"),JSON.stringify({poses,projected,interior:[inside.x,inside.y],
   savedAtSmith:[quest.x,quest.y],return:[outside.x,outside.y],quest:outside.quest,offline:true},null,2));
  console.log("Phase 12 adventure PASS · five matched views, northern trail, watchstone, notice, Greenwood, workshop, indoor offline resume, orders, quest, manual save, exit and reload");
+ return projected
 }

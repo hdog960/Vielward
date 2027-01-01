@@ -1931,11 +1931,12 @@ try {
    residentGroundSources.every((url,i)=>url===expected[i]);
  },hollowreachEntrySources);
  const town=join(output,"hollowreach");
- await reviewVillagePreview(page,town);
+ const visitorFrame=await reviewVillagePreview(page,town);
  await tap("#pauseBtn");
  await tap("#worldPreviewBtn");
  await page.waitForFunction(() => document.querySelector("#game").width===844);
- await reviewVillageAdventure(page,town);
+ const campaignFrame=await reviewVillageAdventure(page,town);
+ assert.deepEqual(visitorFrame,campaignFrame,"Both workshop visits must use the same scale");
  await highDensity.close();
  assert.deepEqual(pageErrors, []);
  assert.deepEqual(failedRequests, []);
